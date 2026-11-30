@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeviceAlert</string>
+    <string name="home_title">DeviceAlert</string>
+    <string name="home_tagline">Get an alert when a Bluetooth device on your list is nearby.</string>
+    <string name="home_status_label">Monitoring</string>
+    <string name="home_status_stopped">Stopped</string>
+    <string name="home_start">Start monitoring</string>
+    <string name="home_start_unavailable_description">Monitoring is not available yet. It is added in a later build phase.</string>
+    <string name="home_phase_note">Skeleton build. Scanning, the watch list and alerts are not implemented yet.</string>
+    <string name="home_limits_note">Detection can be delayed or missed, and a match does not prove a device\'s identity. Do not rely on this app for safety-critical alerts.</string>
+</resources>

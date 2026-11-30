@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration (machine-specific paths)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing material: never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Secrets and logs
+*.env
+*.log
+hs_err_pid*
