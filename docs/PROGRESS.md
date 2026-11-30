@@ -4,7 +4,7 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 
 ## Current status
 
-**Phase 1 (Skeleton): in progress.** Waiting on the first CI run to confirm an APK is produced.
+**Phase 1 (Skeleton): complete.** CI run 46520267971 on commit 8b58b31 passed (tests, lint, debug build) and uploaded the `devicealert-debug-apk` artifact. The APK has not been installed on a device.
 
 ## Phase log
 
