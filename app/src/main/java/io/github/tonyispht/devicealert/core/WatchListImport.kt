@@ -10,7 +10,8 @@ data class ImportResult(
 )
 
 /**
- * Reads one device per line. A line is either a MAC address (colon, dash or bare hex) or a device name.
+ * Reads one device per line. A line is a MAC address (colon, dash or bare hex), an address prefix of two to
+ * five bytes (`CC:61:E5`, `CC:61:E5:*`) or a device name.
  * `Label, value` sets the label, where value is a MAC or a name. Blank lines and lines starting with `#` are
  * ignored. Names are matched exactly (case-sensitive), the same default as adding a device by hand; MAC
  * entries and names use the default cooldown.
@@ -27,9 +28,17 @@ object WatchListImport {
             if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
 
             val (label, value) = split(line)
-            val type = if (MacAddress.isValid(value)) MatchType.MAC else MatchType.NAME
+            val type = when {
+                MacAddress.isValid(value) -> MatchType.MAC
+                MacAddress.normalizePrefix(value) != null -> MatchType.MAC_PREFIX
+                else -> MatchType.NAME
+            }
             val draft = WatchEntryDraft(
-                label = label ?: if (type == MatchType.MAC) MacAddress.normalize(value)!! else value,
+                label = label ?: when (type) {
+                    MatchType.MAC -> MacAddress.normalize(value)!!
+                    MatchType.MAC_PREFIX -> MacAddress.normalizePrefix(value)!! + ":*"
+                    MatchType.NAME -> value
+                },
                 matchType = type,
                 matchValue = value,
             )
@@ -40,20 +49,21 @@ object WatchListImport {
             val entry = result.entry
             when {
                 entry != null -> accepted += entry
-                ValidationError.MAC_DUPLICATE in result.errors || ValidationError.NAME_DUPLICATE in result.errors -> duplicates++
+                ValidationError.MAC_DUPLICATE in result.errors || ValidationError.NAME_DUPLICATE in result.errors ||
+                    ValidationError.PREFIX_DUPLICATE in result.errors -> duplicates++
                 else -> invalid += (index + 1) to result.errors.first()
             }
         }
         return ImportResult(accepted, duplicates, invalid)
     }
 
-    /** Splits `Label, value` when the part after the last comma is a MAC; otherwise the whole line is the value. */
+    /** Splits `Label, value` when the part after the last comma is a MAC or address prefix; otherwise the whole line is the value. */
     private fun split(line: String): Pair<String?, String> {
         val comma = line.lastIndexOf(',')
         if (comma > 0) {
             val tail = line.substring(comma + 1).trim()
             val head = line.substring(0, comma).trim()
-            if (head.isNotEmpty() && MacAddress.isValid(tail)) return head to tail
+            if (head.isNotEmpty() && (MacAddress.isValid(tail) || MacAddress.normalizePrefix(tail) != null)) return head to tail
         }
         return null to line
     }

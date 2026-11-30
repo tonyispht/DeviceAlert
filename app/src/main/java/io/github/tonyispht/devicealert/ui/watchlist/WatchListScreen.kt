@@ -167,6 +167,7 @@ private fun EntryCard(
 @Composable
 private fun matchSummary(entry: WatchEntry): String = when (entry.matchType) {
     MatchType.MAC -> stringResource(R.string.summary_mac, entry.matchValue)
+    MatchType.MAC_PREFIX -> stringResource(R.string.summary_prefix, entry.matchValue)
     MatchType.NAME -> {
         val mode = when {
             entry.nameContains && entry.nameIgnoreCase -> R.string.mode_contains_ignore_case

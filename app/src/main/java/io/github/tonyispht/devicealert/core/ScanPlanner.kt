@@ -22,8 +22,8 @@ sealed interface ScanPlan {
  *
  * - No enabled entries: no scan, ever (an unfiltered background scan is never started for an empty list).
  * - Screen on: a broad scan with software matching if any enabled entry is a MAC entry (the public SDK can
- *   only filter public addresses, so a device with a random address would be missed) or a loose name entry
- *   (contains / ignore-case). Otherwise a filtered scan.
+ *   only filter public addresses, so a device with a random address would be missed), an address prefix entry
+ *   (the filter API cannot match part of an address) or a loose name entry (contains / ignore-case). Otherwise a filtered scan.
  * - Screen off: only hardware filters (exact name and MAC entries). Loose name entries are skipped; if
  *   nothing is filterable the plan is [NoScanReason.WAITING_FOR_SCREEN_ON].
  */
@@ -47,6 +47,7 @@ object ScanPlanner {
             .mapNotNull { entry ->
                 when (entry.matchType) {
                     MatchType.MAC -> MacAddress.normalize(entry.matchValue)?.let { FilterSpec(address = it) }
+                    MatchType.MAC_PREFIX -> null // the scan filter API cannot match part of an address
                     MatchType.NAME ->
                         if (entry.needsSoftwareMatching || entry.matchValue.isEmpty()) null
                         else FilterSpec(name = entry.matchValue)

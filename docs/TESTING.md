@@ -142,6 +142,11 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P6-7 | Import pasted list | Watch list > Import list. Paste lines using a MAC, a name, and `My label, AA:BB:CC:DD:EE:FF`. | All added with the right type and label. Summary shows counts. | Not tested |
 | P6-8 | Import duplicates and bad lines | Import the same text again, plus a line like `ZZ:YY`. | Existing devices are skipped and counted as duplicates. `ZZ:YY` is treated as a device name (not an error). | Not tested |
 | P6-9 | Import from file | Save a .txt with one device per line, use Load from file. | Text fills the box and imports. | Not tested |
+| P6-10 | Address prefix, add by hand | Add device > Address prefix, enter the first 3 bytes of a device you own (for example CC:61:E5). Screen on, bring the device in range. | Detected. The entry shows "Address starts with CC:61:E5" and the screen-on-only warning. | Not tested |
+| P6-11 | Address prefix, screen off | Same entry, screen off 5 min, device in range. | Record the result. Expected from the design: not detected (software matching only works with the screen on). | Not tested |
+| P6-12 | Address prefix, noise | Use a prefix many devices share. Set a minimum signal of -70. | Only nearby matching devices alert. Each alerts once per cooldown. | Not tested |
+| P6-13 | Prefix import | Import `CC:61:E5`, `CC:61:E5:*` (duplicate) and `Brand, AA-BB-CC`. | Two prefix entries added, one duplicate skipped, label "Brand" used. | Not tested |
+| P6-14 | Random address device | Use a phone or watch that rotates its address with a manufacturer prefix. | Record whether it matches. Expected: usually not, since random addresses do not carry the manufacturer prefix. | Not tested |
 
 ## Log template
 

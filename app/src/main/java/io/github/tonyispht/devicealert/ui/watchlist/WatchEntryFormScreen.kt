@@ -85,6 +85,11 @@ fun WatchEntryFormScreen(
                     label = { Text(stringResource(R.string.form_type_mac)) },
                 )
                 FilterChip(
+                    selected = form.matchType == MatchType.MAC_PREFIX,
+                    onClick = { viewModel.update { it.copy(matchType = MatchType.MAC_PREFIX) } },
+                    label = { Text(stringResource(R.string.form_type_prefix)) },
+                )
+                FilterChip(
                     selected = form.matchType == MatchType.NAME,
                     onClick = { viewModel.update { it.copy(matchType = MatchType.NAME) } },
                     label = { Text(stringResource(R.string.form_type_name)) },
@@ -92,18 +97,23 @@ fun WatchEntryFormScreen(
             }
 
             val isMac = form.matchType == MatchType.MAC
+            val isPrefix = form.matchType == MatchType.MAC_PREFIX
+            val isAddress = isMac || isPrefix
             OutlinedTextField(
                 value = form.matchValue,
                 onValueChange = { v -> viewModel.update { it.copy(matchValue = v) } },
-                label = { Text(stringResource(if (isMac) R.string.form_value_mac else R.string.form_value_name)) },
-                placeholder = { if (isMac) Text("AA:BB:CC:DD:EE:FF") },
+                label = {
+                    Text(stringResource(if (isPrefix) R.string.form_value_prefix else if (isMac) R.string.form_value_mac else R.string.form_value_name))
+                },
+                placeholder = { if (isPrefix) Text("CC:61:E5") else if (isMac) Text("AA:BB:CC:DD:EE:FF") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
-                    capitalization = if (isMac) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
+                    capitalization = if (isAddress) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
                 ),
                 isError = errors.any {
                     it == ValidationError.VALUE_EMPTY || it == ValidationError.MAC_INVALID ||
-                        it == ValidationError.MAC_DUPLICATE || it == ValidationError.NAME_DUPLICATE
+                        it == ValidationError.MAC_DUPLICATE || it == ValidationError.NAME_DUPLICATE ||
+                        it == ValidationError.PREFIX_INVALID || it == ValidationError.PREFIX_DUPLICATE
                 },
                 supportingText = errorText(
                     errors,
@@ -111,11 +121,20 @@ fun WatchEntryFormScreen(
                     ValidationError.MAC_INVALID to R.string.error_mac_invalid,
                     ValidationError.MAC_DUPLICATE to R.string.error_mac_duplicate,
                     ValidationError.NAME_DUPLICATE to R.string.error_name_duplicate,
+                    ValidationError.PREFIX_INVALID to R.string.error_prefix_invalid,
+                    ValidationError.PREFIX_DUPLICATE to R.string.error_prefix_duplicate,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            if (isMac) {
+            if (isPrefix) {
+                Text(stringResource(R.string.form_prefix_note), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.warning_screen_on_only),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else if (isMac) {
                 Text(stringResource(R.string.form_mac_rotation_note), style = MaterialTheme.typography.bodySmall)
             } else {
                 Text(stringResource(R.string.form_name_exact_note), style = MaterialTheme.typography.bodySmall)

@@ -1,6 +1,7 @@
 package io.github.tonyispht.devicealert.core
 
-enum class MatchType { MAC, NAME }
+/** MAC_PREFIX matches the first 2 to 5 bytes of the address, for example the manufacturer part CC:61:E5. */
+enum class MatchType { MAC, NAME, MAC_PREFIX }
 
 const val DEFAULT_COOLDOWN_SECONDS = 300
 const val MAX_COOLDOWN_SECONDS = 86_400
@@ -31,7 +32,7 @@ data class WatchEntry(
      * broader scan, which only works reliably with the screen on.
      */
     val needsSoftwareMatching: Boolean
-        get() = matchType == MatchType.NAME && (nameContains || nameIgnoreCase)
+        get() = matchType == MatchType.MAC_PREFIX || (matchType == MatchType.NAME && (nameContains || nameIgnoreCase))
 }
 
 /** What the scanner saw in one advertisement. Addresses are expected in any MAC form. */

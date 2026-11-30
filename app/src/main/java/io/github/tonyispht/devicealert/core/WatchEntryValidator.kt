@@ -19,6 +19,8 @@ enum class ValidationError {
     VALUE_EMPTY,
     MAC_INVALID,
     MAC_DUPLICATE,
+    PREFIX_INVALID,
+    PREFIX_DUPLICATE,
     NAME_DUPLICATE,
     COOLDOWN_INVALID,
     RSSI_INVALID,
@@ -51,6 +53,17 @@ object WatchEntryValidator {
                     others.any {
                         it.matchType == MatchType.MAC && MacAddress.normalize(it.matchValue) == normalized
                     } -> errors += ValidationError.MAC_DUPLICATE
+                }
+                value = normalized ?: draft.matchValue
+            }
+            MatchType.MAC_PREFIX -> {
+                val normalized = MacAddress.normalizePrefix(draft.matchValue)
+                when {
+                    draft.matchValue.isBlank() -> errors += ValidationError.VALUE_EMPTY
+                    normalized == null -> errors += ValidationError.PREFIX_INVALID
+                    others.any {
+                        it.matchType == MatchType.MAC_PREFIX && MacAddress.normalizePrefix(it.matchValue) == normalized
+                    } -> errors += ValidationError.PREFIX_DUPLICATE
                 }
                 value = normalized ?: draft.matchValue
             }
