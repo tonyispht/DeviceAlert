@@ -238,4 +238,22 @@
     <string name="details_rssi">Signal: %1$d dBm (not an accurate distance)</string>
     <string name="details_time">Time: %1$s</string>
     <string name="details_note">A match does not prove a device\'s identity: names and addresses can be shared, changed or spoofed.</string>
+    <string name="diag_device">Device: %1$s, Android %2$s (API %3$d)</string>
+    <string name="diag_permissions">System state</string>
+    <string name="diag_perm_line">%1$s: %2$s</string>
+    <string name="diag_yes">yes</string>
+    <string name="diag_no">no</string>
+    <string name="diag_perm_scan">Bluetooth scan permission</string>
+    <string name="diag_perm_location">Fine location permission</string>
+    <string name="diag_perm_bg_location">Background location permission</string>
+    <string name="diag_perm_bluetooth">Bluetooth on</string>
+    <string name="diag_perm_location_services">Location services on</string>
+    <string name="diag_perm_notifications">Notifications allowed</string>
+    <string name="diag_perm_battery">Battery optimization exempt</string>
+    <string name="diag_events">Event log</string>
+    <string name="diag_events_empty">No events recorded yet.</string>
+    <string name="diag_export">Share redacted log</string>
+    <string name="diag_clear_log">Clear event log</string>
+    <string name="diag_export_note">The shared text contains status information only. MAC addresses and device names are removed. Review it before sending.</string>
+    <string name="diag_export_title">DeviceAlert diagnostics</string>
 </resources>

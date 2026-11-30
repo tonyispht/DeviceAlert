@@ -123,6 +123,15 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P4-15 | Notification tap | Tap the alert notification body. | App opens on that detection's Details screen. | Not tested |
 | P4-16 | Cooldown | Keep a device in range 10 min. | One alert, not repeated until it was gone for the "gone" time and returns. | Not tested |
 | P4-17 | Notifications blocked per channel | Disable the Alerts channel in system settings. | Home or Settings tells you; no crash. Record whether sound still plays. | Not tested |
+| P5-1 | Resume after reboot | Monitoring on. `adb reboot`. Unlock (or not) and wait 2 min. Open Diagnostics. | Record whether the service is running without opening the app, and whether the event log shows "boot: resume start requested". If Android refused, a notification should offer to open the app. | Not tested |
+| P5-2 | Reboot with monitoring off | Stop monitoring. Reboot. | Service does not start. Log shows "monitoring was off". | Not tested |
+| P5-3 | Alert after reboot, no app opened | Do P5-1, do not open the app, bring Test A in range. | Record: detected or not, and whether sound played or only the notification (Android 17 boot start has no while-in-use audio). | Not tested |
+| P5-4 | Update keeps monitoring | With monitoring on, install a newer build over it (`adb install -r`). | Log shows "app update: resume start requested". Service runs again. | Not tested |
+| P5-5 | Diagnostics page | Open Diagnostics while monitoring. | Device line, permission states, restart count and event log are shown and match reality. | Not tested |
+| P5-6 | Redacted export | Add an entry by MAC and one by name, trigger a detection, tap Share redacted log, send it to yourself. | Text contains no MAC addresses and neither the entry names nor device names. Send me the text if something is wrong. | Not tested |
+| P5-7 | Clear event log | Tap Clear event log. | Log is empty. Monitoring unaffected. | Not tested |
+| P5-8 | Overnight run | Monitoring on, charging or not, screen off 8 h, with a device that is in range part of the night. | Record Diagnostics and event log in the morning: scanner status changes, errors, whether detections happened. | Not tested |
+| P5-9 | Battery exemption | Run P5-8 once without and once with the battery exemption. | Record the difference. | Not tested |
 
 ## Log template
 
