@@ -5,6 +5,7 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 ## Current status
 
 - Phase 1 (Skeleton): complete. Phase 2 (Core logic): complete.
+- CI note: run 46525380118 (commit 4e1b584) failed once resolving the Kotlin Compose plugin from the plugin repositories (a network flake; nothing changed in the plugin setup) and passed on rerun.
 - **Phase 3 (Scanning): built, awaiting hardware results.** Not called complete until the P3 tests in `docs/TESTING.md` are run on a phone.
 
 ## Phase log
