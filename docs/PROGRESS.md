@@ -39,7 +39,7 @@ Verified locally in the authoring workspace (not on a phone): `./gradlew testDeb
 
 ## Open items
 
-- License: waiting for the owner's choice (no LICENSE file yet).
+- License: MIT chosen by the owner and added.
 - Debug APKs from CI are signed with a runner-specific debug key. See README "Installing".
 
 ## Next

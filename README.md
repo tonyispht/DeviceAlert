@@ -74,4 +74,4 @@ Nothing to troubleshoot at runtime yet. For build problems:
 
 ## License
 
-Not yet chosen.
+MIT. See [LICENSE](LICENSE).
