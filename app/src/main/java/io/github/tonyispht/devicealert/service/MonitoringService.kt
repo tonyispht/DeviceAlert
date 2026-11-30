@@ -1,0 +1,253 @@
+package io.github.tonyispht.devicealert.service
+
+import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.location.LocationManager
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import io.github.tonyispht.devicealert.DeviceAlertApp
+import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.core.AppSettings
+import io.github.tonyispht.devicealert.core.Detection
+import io.github.tonyispht.devicealert.core.DetectionProcessor
+import io.github.tonyispht.devicealert.core.MonotonicClock
+import io.github.tonyispht.devicealert.core.PresenceTracker
+import io.github.tonyispht.devicealert.core.ScanPlanner
+import io.github.tonyispht.devicealert.core.WatchEntry
+import io.github.tonyispht.devicealert.scan.BleScanController
+import io.github.tonyispht.devicealert.scan.ScanSupport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Foreground service (type connectedDevice) that keeps the BLE scan alive with the app closed or the screen
+ * off. It restores itself after the system restarts it (START_STICKY, state read from storage) and never
+ * needs the UI. Everything runs on the main thread.
+ */
+class MonitoringService : Service() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var container: io.github.tonyispht.devicealert.AppContainer
+    private lateinit var notifications: ServiceNotifications
+    private lateinit var controller: BleScanController
+    private lateinit var tracker: PresenceTracker
+    private lateinit var processor: DetectionProcessor
+
+    private val screenOn = MutableStateFlow(true)
+    private var settings = AppSettings()
+    private var started = false
+    private var receiversRegistered = false
+
+    private val systemReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_ON -> screenOn.value = true
+                Intent.ACTION_SCREEN_OFF -> screenOn.value = false
+                else -> controller.onEnvironmentChanged() // Bluetooth or location state changed
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        container = (application as DeviceAlertApp).container
+        notifications = ServiceNotifications(this)
+        notifications.ensureChannels()
+        tracker = PresenceTracker(MonotonicClock)
+        processor = DetectionProcessor(tracker, MonotonicClock)
+        controller = BleScanController(
+            context = this,
+            scope = scope,
+            rateLimiter = container.scanRateLimiter,
+            monoClock = MonotonicClock,
+            state = container.monitoringState,
+            onObservation = ::onObservation,
+        )
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopMonitoring()
+            return START_NOT_STICKY
+        }
+        // intent == null means the system restarted us after the process was killed.
+        if (!enterForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!started) {
+            started = true
+            scope.launch { begin(restoredBySystem = intent == null) }
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        unregisterReceivers()
+        controller.shutdown()
+        container.monitoringState.update {
+            it.copy(serviceRunning = false, scanner = ScannerStatus.STOPPED, devices = emptyList())
+        }
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    /** Must be called within a few seconds of startForegroundService. Returns false if it was not possible. */
+    private fun enterForeground(): Boolean {
+        val snapshot = container.monitoringState.snapshot.value
+        return try {
+            ServiceCompat.startForeground(
+                this,
+                ServiceNotifications.ID_MONITORING,
+                notifications.buildMonitoring(snapshot.copy(serviceRunning = true)),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+            container.monitoringState.update { it.copy(serviceRunning = true) }
+            true
+        } catch (e: Exception) {
+            // SecurityException (permission revoked) or ForegroundServiceStartNotAllowedException (system restart
+            // in the background). Do not crash; tell the user how to resume.
+            val reason = e.javaClass.simpleName
+            container.monitoringState.update { it.copy(serviceRunning = false, lastError = "Could not enter foreground: $reason") }
+            notifications.postProblem(getString(R.string.notification_problem_restart))
+            false
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private suspend fun begin(restoredBySystem: Boolean) {
+        settings = container.settingsRepository.settings.first()
+        if (restoredBySystem && !settings.monitoringDesired) {
+            stopMonitoring()
+            return
+        }
+        notifications.clearProblem()
+        tracker.goneMillis = settings.goneSeconds * 1000L
+        screenOn.value = getSystemService(PowerManager::class.java).isInteractive
+        registerReceivers()
+        controller.start()
+
+        // Debounce so rapid watch list edits do not cause a burst of scan restarts.
+        scope.launch {
+            combine(
+                container.watchListRepository.entries,
+                container.settingsRepository.settings,
+                screenOn,
+            ) { entries, newSettings, screen -> Triple(entries, newSettings, screen) }
+                .debounce(EDIT_DEBOUNCE_MILLIS)
+                .collect { (entries, newSettings, screen) -> applyConfiguration(entries, newSettings, screen) }
+        }
+        scope.launch {
+            while (isActive) {
+                publish()
+                delay(PUBLISH_PERIOD_MILLIS)
+            }
+        }
+    }
+
+    private fun applyConfiguration(entries: List<WatchEntry>, newSettings: AppSettings, screen: Boolean) {
+        settings = newSettings
+        tracker.goneMillis = newSettings.goneSeconds * 1000L
+        processor.setEntries(entries)
+        container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
+        controller.setPlan(ScanPlanner.plan(entries, screen), newSettings.scanMode, screen)
+        publish()
+    }
+
+    private fun onObservation(observation: io.github.tonyispht.devicealert.core.Observation) {
+        val detection = processor.process(observation) ?: return
+        onDetection(detection)
+    }
+
+    private fun onDetection(detection: Detection) {
+        container.monitoringState.update {
+            it.copy(
+                lastDetection = LastDetection(
+                    label = detection.entry.label,
+                    address = detection.address,
+                    advertisedName = detection.advertisedName,
+                    rssi = detection.rssi,
+                    wallTimeMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+        publish()
+    }
+
+    /** Pushes current devices to the UI state and refreshes the notification. */
+    private fun publish() {
+        container.monitoringState.update { it.copy(devices = processor.currentDevices()) }
+        notifications.update(container.monitoringState.snapshot.value)
+    }
+
+    private fun stopMonitoring() {
+        // Use the app scope: this service's scope is cancelled in onDestroy, before the write could finish.
+        container.appScope.launch { container.settingsRepository.setMonitoringDesired(false) }
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun registerReceivers() {
+        if (receiversRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+        }
+        ContextCompat.registerReceiver(this, systemReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        receiversRegistered = true
+    }
+
+    private fun unregisterReceivers() {
+        if (!receiversRegistered) return
+        runCatching { unregisterReceiver(systemReceiver) }
+        receiversRegistered = false
+    }
+
+    companion object {
+        private const val ACTION_START = "io.github.tonyispht.devicealert.action.START"
+        private const val ACTION_STOP = "io.github.tonyispht.devicealert.action.STOP"
+        private const val EDIT_DEBOUNCE_MILLIS = 500L
+        private const val PUBLISH_PERIOD_MILLIS = 5_000L
+
+        fun startIntent(context: Context) = Intent(context, MonitoringService::class.java).setAction(ACTION_START)
+
+        fun stopIntent(context: Context) = Intent(context, MonitoringService::class.java).setAction(ACTION_STOP)
+
+        /**
+         * Call from a visible user action. Records that monitoring is wanted, then starts the service.
+         * Returns false if Android refused to start it.
+         */
+        fun start(context: Context): Boolean = try {
+            ContextCompat.startForegroundService(context, startIntent(context))
+            true
+        } catch (e: Exception) {
+            false
+        }
+
+        fun stop(context: Context) {
+            context.startService(stopIntent(context))
+        }
+    }
+}

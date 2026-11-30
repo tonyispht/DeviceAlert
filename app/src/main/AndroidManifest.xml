@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions yet (through Phase 2). Bluetooth, notification and
-         foreground service permissions are added in Phase 3. This app never
-         requests the INTERNET permission. -->
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="true" />
+
+    <!-- Scan for Bluetooth LE devices. Deliberately NOT marked neverForLocation: that flag can make Android
+         filter out some BLE beacons, so location permission is requested instead. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <!-- Read cached device names. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Optional: may be needed for scanning with the screen off. Verified only by the hardware test plan. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Lets the app show the system prompt to exempt it from battery optimization. The user can decline. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- This app never requests the INTERNET permission. -->
 
     <application
         android:name=".DeviceAlertApp"
@@ -23,6 +39,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".service.MonitoringService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
     </application>
 
 </manifest>
