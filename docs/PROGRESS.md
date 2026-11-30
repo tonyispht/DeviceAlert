@@ -103,6 +103,10 @@ Not verified: everything on hardware (TESTING.md P5-1 to P5-9). Whether Android 
 - Address prefix match type (2 to 5 bytes, for example CC:61:E5): form option and import. Matched in software, so with the screen on only; a prefix entry alone gives no scan with the screen off. Exact MAC wins over prefix when both match. No database migration needed.
 - Tests P6-1 to P6-14 in TESTING.md, all Not tested.
 
-## Next
+## Phase 6 (built apart from release, awaiting your approval for release steps)
+
+Done: dark theme and dynamic color already follow the system setting; switch rows in the device form and Settings are now one touch target with a spoken label; known limits updated in the README; release signing proposal in docs/RELEASE.md. Not done on purpose: the signing workflow and any release, which need your keystore and approval. Screen reader and dark-theme behaviour are not verified on hardware (TESTING.md P6-15, P6-16).
+
+## Next (old plan, superseded by the Phase 6 note above)
 
 Phase 6: accessibility and dark theme review, final docs and known limits, release signing proposal. No release is published without your approval.

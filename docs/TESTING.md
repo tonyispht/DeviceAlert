@@ -147,6 +147,8 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P6-12 | Address prefix, noise | Use a prefix many devices share. Set a minimum signal of -70. | Only nearby matching devices alert. Each alerts once per cooldown. | Not tested |
 | P6-13 | Prefix import | Import `CC:61:E5`, `CC:61:E5:*` (duplicate) and `Brand, AA-BB-CC`. | Two prefix entries added, one duplicate skipped, label "Brand" used. | Not tested |
 | P6-14 | Random address device | Use a phone or watch that rotates its address with a manufacturer prefix. | Record whether it matches. Expected: usually not, since random addresses do not carry the manufacturer prefix. | Not tested |
+| P6-15 | Screen reader | Turn on TalkBack. Walk Home, Watch list, the device form and Settings. | Every control is announced with a meaningful label; the Enabled and Vibrate rows toggle by double tap on the row. | Not tested |
+| P6-16 | Dark and light theme | Switch the system between dark and light, and use a large font size. | All text is readable, nothing is cut off, readiness warnings are still distinguishable. | Not tested |
 
 ## Log template
 
