@@ -8,6 +8,7 @@ import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.core.ScanRateLimiter
 import io.github.tonyispht.devicealert.core.SnoozeBook
 import io.github.tonyispht.devicealert.data.AppDatabase
+import io.github.tonyispht.devicealert.data.EventLogStore
 import io.github.tonyispht.devicealert.data.HistoryRepository
 import io.github.tonyispht.devicealert.data.SettingsRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val monitoringState: MonitoringState = MonitoringState()
+    val eventLog: EventLogStore = EventLogStore(context)
 
     /** The single limiter every BLE scan start (monitoring and Scan nearby) must go through. */
     val scanRateLimiter: ScanRateLimiter = ScanRateLimiter(MonotonicClock)

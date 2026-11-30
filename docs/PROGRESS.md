@@ -86,6 +86,14 @@ Added: alert coordinator, audio player with focus-failure detection, two notific
 
 Not verified: all of it on hardware (TESTING.md P4-1 to P4-17). Android 17 behaviour is described in ANDROID17_AUDIO.md and is unverified.
 
+## Phase 5 (built, awaiting hardware results)
+
+Added: BootReceiver (resume after reboot and app update, with a notification if Android refuses the start), persistent event log (status only, no addresses or names), expanded Diagnostics (device, permission and battery state, event log), Share redacted log (plain text share sheet, MAC addresses and watch list labels and values removed). Battery guidance already existed on Home since Phase 3.
+
+Not implemented: optional Classic Bluetooth discovery. It was marked optional and off by default in the prompt; left out to keep the scan path simple and the permission set small. Say if you want it.
+
+Not verified: everything on hardware (TESTING.md P5-1 to P5-9). Whether Android allows a connectedDevice foreground service to start from BOOT_COMPLETED on your device is unknown until P5-1.
+
 ## Next
 
-Phase 5: reboot resume, battery guidance, diagnostics and log export.
+Phase 6: accessibility and dark theme review, final docs and known limits, release signing proposal. No release is published without your approval.

@@ -167,6 +167,8 @@ fun AppRoot() {
         }
         Route.DIAGNOSTICS -> DiagnosticsScreen(
             state = container.monitoringState,
+            eventLog = container.eventLog,
+            watchList = container.watchListRepository,
             onBack = { route = Route.SETTINGS },
         )
     }

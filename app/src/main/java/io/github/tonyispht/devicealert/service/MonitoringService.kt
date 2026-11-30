@@ -54,6 +54,8 @@ class MonitoringService : Service() {
     private var settings = AppSettings()
     private var started = false
     private var receiversRegistered = false
+    private var lastLoggedStatus: ScannerStatus? = null
+    private var lastLoggedError: String? = null
 
     private val systemReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -88,6 +90,7 @@ class MonitoringService : Service() {
             return START_NOT_STICKY
         }
         // intent == null means the system restarted us after the process was killed.
+        if (!started) container.eventLog.add(if (intent == null) "service restarted by system" else "service start requested")
         if (!enterForeground()) {
             stopSelf()
             return START_NOT_STICKY
@@ -102,6 +105,7 @@ class MonitoringService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        container.eventLog.add("service destroyed")
         unregisterReceivers()
         controller.shutdown()
         container.monitoringState.update {
@@ -128,6 +132,7 @@ class MonitoringService : Service() {
             // in the background). Do not crash; tell the user how to resume.
             val reason = e.javaClass.simpleName
             container.monitoringState.update { it.copy(serviceRunning = false, lastError = "Could not enter foreground: $reason") }
+            container.eventLog.add("could not enter foreground: $reason")
             notifications.postProblem(getString(R.string.notification_problem_restart))
             false
         }
@@ -179,6 +184,7 @@ class MonitoringService : Service() {
     }
 
     private fun onDetection(detection: Detection) {
+        container.eventLog.add("detection alerted")
         container.monitoringState.update {
             it.copy(
                 lastDetection = LastDetection(
@@ -197,11 +203,21 @@ class MonitoringService : Service() {
     /** Pushes current devices to the UI state and refreshes the notification. */
     private fun publish() {
         container.monitoringState.update { it.copy(devices = processor.currentDevices()) }
+        val snap = container.monitoringState.snapshot.value
+        if (snap.scanner != lastLoggedStatus) {
+            lastLoggedStatus = snap.scanner
+            container.eventLog.add("scanner status: ${snap.scanner}")
+        }
+        if (snap.lastError != lastLoggedError) {
+            lastLoggedError = snap.lastError
+            snap.lastError?.let { container.eventLog.add("error: $it") }
+        }
         notifications.update(container.monitoringState.snapshot.value)
     }
 
     private fun stopMonitoring() {
         // Use the app scope: this service's scope is cancelled in onDestroy, before the write could finish.
+        container.eventLog.add("monitoring stopped by user")
         container.appScope.launch { container.settingsRepository.setMonitoringDesired(false) }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
