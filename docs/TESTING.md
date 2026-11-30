@@ -132,6 +132,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P5-7 | Clear event log | Tap Clear event log. | Log is empty. Monitoring unaffected. | Not tested |
 | P5-8 | Overnight run | Monitoring on, charging or not, screen off 8 h, with a device that is in range part of the night. | Record Diagnostics and event log in the morning: scanner status changes, errors, whether detections happened. | Not tested |
 | P5-9 | Battery exemption | Run P5-8 once without and once with the battery exemption. | Record the difference. | Not tested |
+| P3-15 | Hidden OK items | Open Home with everything granted, then revoke one permission. | OK items are hidden; with all OK Home shows "Everything is set up"; revoking one shows only that item. | Not tested |
 
 ## Log template
 
