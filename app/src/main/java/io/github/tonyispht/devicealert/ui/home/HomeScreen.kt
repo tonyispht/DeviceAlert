@@ -162,8 +162,14 @@ fun HomeScreen(
                 )
             }
 
-            Text(stringResource(R.string.home_checklist_title), style = MaterialTheme.typography.titleMedium)
-            state.readiness.forEach { item -> ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) } }
+            // Items that are OK are hidden; only what still needs attention is listed.
+            val pending = state.readiness.filter { !it.ok }
+            if (pending.isEmpty()) {
+                Text(stringResource(R.string.home_checklist_all_ok), style = MaterialTheme.typography.titleMedium)
+            } else {
+                Text(stringResource(R.string.home_checklist_title), style = MaterialTheme.typography.titleMedium)
+                pending.forEach { item -> ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) } }
+            }
             TextButton(onClick = {
                 openSettings(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com")))
             }) { Text(stringResource(R.string.home_battery_help)) }
