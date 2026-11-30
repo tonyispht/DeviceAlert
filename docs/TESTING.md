@@ -83,6 +83,30 @@ Always bring the test device into range **after** any waiting period, so it trig
 | 39 | Battery optimization | Check scanning with and without the battery exemption. | Record whether alerts are delayed without it. Help link for the ROM is present. | Not tested |
 | 40 | Dark theme and TalkBack | Enable dark theme and TalkBack. Walk through every screen. | Readable colors. Every control has a spoken label. | Not tested |
 
+
+## Phase 3 tests (scanning, service, permissions)
+
+Run these first. They need the Phase 3 APK. Alerts (sound, notifications for detections, History) do **not** exist yet in this build: "detected" means the device appears under **Detected now** and **Last detection** on the Home screen, and in Diagnostics (Settings > Diagnostics).
+
+Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home shows the detection". Tests 8-11 (reboot) and 28-34, 38 (sound, snooze, Classic discovery) are for later phases.
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| P3-1 | Permission flow | Fresh install. On Home, tap Fix on each item in order. | Each Fix shows only its own explanation and system prompt. Denying a permission opens app settings. No crash. Start stays disabled until required items are OK. | Not tested |
+| P3-2 | Location services off | Turn the Location switch off, start monitoring (if possible), bring Test A near. Then turn it on. | Home shows Location services off as required. After turning it on, scanning works. **Record whether scanning also works with it off.** | Not tested |
+| P3-3 | Background location, screen off | Without "Allow all the time", run test 5 (screen off 15 min). Then grant "Allow all the time" and repeat. | Record whether screen-off detection works without it. If it only works with it, tell me; the checklist wording will change. | Not tested |
+| P3-4 | MAC filter: public address | Add a device you know uses a public address by MAC. Screen off, bring it in range. | Detected. | Not tested |
+| P3-5 | MAC filter: random address | Add a phone or watch by MAC (it likely uses a random address). Screen on, then screen off. | Record both results. Expected from the design: found with screen on (broad scan), possibly missed with screen off. | Not tested |
+| P3-6 | Name filter, screen off | Add Test B by exact name. Screen off 5 min, bring it in range. | Detected. | Not tested |
+| P3-7 | Scan restarts | Monitor 30 min screen on, then Diagnostics. | Restart count is about 7 (one per 4 min). No "Scanning too frequently" errors. Detection still works after the restarts. | Not tested |
+| P3-8 | Rapid watch list edits | While monitoring, toggle several entries quickly. | Scan restarts at most a few times. No crash. Last error stays empty or shows only a rate-limit message that recovers. | Not tested |
+| P3-9 | Service survives idle and Recents | Remove the app from Recents, idle 1 h screen off, bring the device in range, reopen the app. | Detected device shows in Last detection. Notification still present throughout. | Not tested |
+| P3-10 | Hardware filter limit | Add 10+ exact name entries, enable all, screen off. | Either works, or Diagnostics shows "Out of hardware filter resources" and Home shows the "Too many filters" status. With screen on, scanning continues via the broad fallback. Record the count where it failed. | Not tested |
+| P3-11 | Scan nearby | Open Scan nearby with the screen on. | Devices appear with name, address and signal. Tapping one offers Add by address / Add by name and opens the prefilled form. Leaving the screen stops the scan. | Not tested |
+| P3-12 | Notification permission denied | Deny notifications, start monitoring. | Monitoring runs. Home explains notifications are recommended. | Not tested |
+| P3-13 | Android 12 vs 13+ | If you can, test the notification Fix button on Android 12. | It opens notification settings (no runtime prompt exists there). | Not tested |
+| P3-14 | Reopen after force stop | Force stop, reopen the app. | Home says monitoring was on but is not running and offers Start. | Not tested |
+
 ## Log template
 
 ```

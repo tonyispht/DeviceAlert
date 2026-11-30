@@ -26,13 +26,19 @@ data class FormState(
     val errors: Set<ValidationError> = emptySet(),
 )
 
+/** Values from Scan nearby used to start a new entry. */
+data class FormPrefill(val matchType: MatchType, val matchValue: String, val label: String)
+
 /** Drives the add/edit form. [editId] is null when adding a new entry. */
 class WatchEntryFormViewModel(
     private val repository: WatchListRepository,
     private val editId: Long?,
+    prefill: FormPrefill? = null,
 ) : ViewModel() {
 
-    var form by mutableStateOf(FormState())
+    var form by mutableStateOf(
+        prefill?.let { FormState(label = it.label, matchType = it.matchType, matchValue = it.matchValue) } ?: FormState(),
+    )
         private set
     var loading by mutableStateOf(editId != null)
         private set

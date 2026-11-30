@@ -2,11 +2,9 @@
 <resources>
     <string name="app_name">DeviceAlert</string>
     <string name="home_title">DeviceAlert</string>
-    <string name="home_tagline">Get an alert when a Bluetooth device on your list is nearby.</string>
     <string name="home_status_label">Monitoring</string>
     <string name="home_status_stopped">Stopped</string>
     <string name="home_start">Start monitoring</string>
-    <string name="home_start_unavailable_description">Monitoring is not available yet. It is added in a later build phase.</string>
     <string name="home_phase_note">Early build. You can manage the watch list, but scanning and alerts are not implemented yet.</string>
     <string name="home_limits_note">Detection can be delayed or missed, and a match does not prove a device\'s identity. Do not rely on this app for safety-critical alerts.</string>
     <string name="home_open_watchlist">Watch list</string>
@@ -15,6 +13,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
+    <string name="action_stop">Stop</string>
 
     <string name="watchlist_title">Watch list</string>
     <string name="watchlist_add">Add device</string>
@@ -61,4 +60,126 @@
     <string name="error_name_duplicate">An entry with this name and matching mode already exists.</string>
     <string name="error_cooldown_invalid">Enter a whole number from 0 to 86400.</string>
     <string name="error_rssi_invalid">Enter a whole number from -127 to 0, or leave empty.</string>
+
+    <string name="channel_monitoring_name">Monitoring</string>
+    <string name="channel_monitoring_description">Shows that DeviceAlert is watching for devices in the background.</string>
+    <string name="notification_monitoring_title">DeviceAlert is monitoring</string>
+    <plurals name="notification_entry_count">
+        <item quantity="one">%d device on the list</item>
+        <item quantity="other">%d devices on the list</item>
+    </plurals>
+    <string name="notification_last_detection">Last detection: %1$s at %2$s</string>
+    <string name="notification_no_detection">No detections yet</string>
+    <string name="notification_problem_title">Monitoring stopped</string>
+    <string name="notification_problem_restart">Android stopped DeviceAlert. Open the app and tap Start to resume monitoring.</string>
+
+    <string name="status_stopped">Not scanning</string>
+    <string name="status_scanning_filtered">Scanning (hardware filters)</string>
+    <string name="status_scanning_broad">Scanning (all devices, screen on)</string>
+    <string name="status_no_entries">No enabled devices on the list</string>
+    <string name="status_waiting_screen">Waiting for the screen to turn on (loose name matching needs it)</string>
+    <string name="status_bluetooth_off">Bluetooth is off</string>
+    <string name="status_permission_missing">A permission is missing</string>
+    <string name="status_location_off">Location services are off</string>
+    <string name="status_rate_limited">Waiting to restart the scan (Android limits scan starts)</string>
+    <string name="status_retrying">Scan problem, retrying</string>
+    <string name="status_hardware_limit">Too many filters for this phone\'s Bluetooth chip</string>
+
+    <string name="home_running">Running</string>
+    <string name="home_stop">Stop monitoring</string>
+    <string name="home_start_blocked">Fix the required items below to start.</string>
+    <string name="home_start_failed">Android would not start monitoring. Keep the app open and try again.</string>
+    <string name="home_was_running">Monitoring was on but is not running now (for example after Force stop or a restart). Tap Start to resume.</string>
+    <string name="home_scanner_label">Scanner: %1$s</string>
+    <string name="home_entries_label">Enabled devices: %1$d</string>
+    <string name="home_detected_title">Detected now</string>
+    <string name="home_detected_none">No listed device is in range.</string>
+    <string name="home_last_detection_title">Last detection</string>
+    <string name="home_last_detection_none">None yet.</string>
+    <string name="home_device_line">%1$s · %2$s</string>
+    <string name="home_device_detail">%1$s · %2$d dBm</string>
+    <string name="home_unnamed">unnamed</string>
+    <string name="home_open_scan_nearby">Scan nearby</string>
+    <string name="home_open_settings">Settings</string>
+    <string name="home_filter_warning">%1$d hardware filters would be needed with the screen off. Many phones support only a few; if scanning fails, disable some exact-match entries.</string>
+    <string name="home_checklist_title">Readiness</string>
+    <string name="home_required">Required</string>
+    <string name="home_recommended">Recommended</string>
+    <string name="home_ok">OK</string>
+    <string name="home_fix">Fix</string>
+    <string name="home_battery_help">Battery help for your phone</string>
+
+    <string name="ready_watch_list_title">At least one enabled device</string>
+    <string name="ready_watch_list_text">Add and enable a device on the watch list. Monitoring never scans with an empty list.</string>
+    <string name="ready_watch_list_fix">Open watch list</string>
+    <string name="ready_scan_title">Nearby devices permission</string>
+    <string name="ready_scan_text">Lets the app look for Bluetooth devices around you.</string>
+    <string name="ready_scan_fix">Allow</string>
+    <string name="ready_location_title">Precise location permission</string>
+    <string name="ready_location_text">Android requires location permission for Bluetooth scanning here. The app does not read or store your location.</string>
+    <string name="ready_location_fix">Allow</string>
+    <string name="ready_bluetooth_title">Bluetooth is on</string>
+    <string name="ready_bluetooth_text">Turn Bluetooth on to scan.</string>
+    <string name="ready_bluetooth_fix">Bluetooth settings</string>
+    <string name="ready_location_services_title">Location services are on</string>
+    <string name="ready_location_services_text">Android may return no scan results while the Location switch is off.</string>
+    <string name="ready_location_services_fix">Location settings</string>
+    <string name="ready_connect_title">Device names permission</string>
+    <string name="ready_connect_text">Lets the app read the saved name of a device. Without it only names in the advertisement are used.</string>
+    <string name="ready_connect_fix">Allow</string>
+    <string name="ready_notifications_title">Notifications</string>
+    <string name="ready_notifications_text">Shows the monitoring status and, later, detection alerts. Monitoring still runs without it, but you will not see the status.</string>
+    <string name="ready_notifications_fix">Allow</string>
+    <string name="ready_background_location_title">Location "Allow all the time"</string>
+    <string name="ready_background_location_text">Some phones need this to keep scanning with the screen off. Whether yours does is checked by the hardware tests.</string>
+    <string name="ready_background_location_fix">Allow</string>
+    <string name="ready_battery_title">Unrestricted battery use</string>
+    <string name="ready_battery_text">Prevents the phone from limiting background scanning. Some phone makers add extra restrictions.</string>
+    <string name="ready_battery_fix">Allow</string>
+    <string name="ready_permission_denied_settings">Permission denied. Opening app settings so you can allow it there.</string>
+
+    <string name="nearby_title">Scan nearby</string>
+    <string name="nearby_intro">Tap a device to add it to the watch list. Scanning stops when you leave this screen.</string>
+    <string name="nearby_empty">No devices seen yet.</string>
+    <string name="nearby_rescan">Scan again</string>
+    <string name="nearby_status_idle">Not scanning.</string>
+    <string name="nearby_status_scanning">Scanning…</string>
+    <string name="nearby_status_permission">Allow the Nearby devices and Precise location permissions on the Home screen first.</string>
+    <string name="nearby_status_bluetooth">Turn Bluetooth on.</string>
+    <string name="nearby_status_location">Turn Location services on.</string>
+    <string name="nearby_status_rate">Android limits how often scans can start. Wait a few seconds and tap Scan again.</string>
+    <string name="nearby_status_failed">The scan failed. Tap Scan again.</string>
+    <string name="nearby_device_unnamed">(unnamed)</string>
+    <string name="nearby_device_detail">%1$s · %2$d dBm</string>
+    <string name="nearby_pick_title">Add this device</string>
+    <string name="nearby_pick_by_address">Add by address</string>
+    <string name="nearby_pick_by_name">Add by name</string>
+    <string name="nearby_pick_address_warning">Many devices change their address regularly, so this may stop matching.</string>
+    <string name="nearby_pick_name_warning">Names can be shared or spoofed, so a match does not prove identity.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_scan_mode_title">Scan mode</string>
+    <string name="settings_scan_mode_low_latency">Low latency: fastest detection, uses the most battery</string>
+    <string name="settings_scan_mode_balanced">Balanced (default): moderate speed and battery use</string>
+    <string name="settings_scan_mode_low_power">Low power: least battery use, slowest and most likely to miss short appearances</string>
+    <string name="settings_gone_title">Gone period (seconds)</string>
+    <string name="settings_gone_text">A device alerts again only after it has not been seen for this long (and its cooldown has passed).</string>
+    <string name="settings_gone_error">Enter a whole number from 10 to 3600.</string>
+    <string name="settings_apply">Apply</string>
+    <string name="settings_open_diagnostics">Diagnostics</string>
+    <string name="settings_limits_title">Limits</string>
+    <string name="settings_limits_text">Many devices change their MAC address, so a saved address may stop matching. Names can be missing, shared or spoofed. A device that is not advertising may not be detected. Detection can be delayed or missed, and signal strength is not an accurate distance. Do not rely on this app for safety-critical alerts. Force stop ends monitoring until you open the app again.</string>
+
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_service">Service: %1$s</string>
+    <string name="diag_service_running">running</string>
+    <string name="diag_service_stopped">not running</string>
+    <string name="diag_scanner">Scanner: %1$s</string>
+    <string name="diag_last_start">Last scan start: %1$s</string>
+    <string name="diag_last_result">Last scan result: %1$s</string>
+    <string name="diag_restarts">Scan restarts: %1$d</string>
+    <string name="diag_last_error">Last error: %1$s</string>
+    <string name="diag_never">never</string>
+    <string name="diag_none">none</string>
+    <string name="diag_no_results_note">No results does not mean a failure: it can simply mean no listed device is nearby.</string>
 </resources>

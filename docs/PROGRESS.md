@@ -4,9 +4,8 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 
 ## Current status
 
-**Phase 2 (Core logic): complete.** CI run 46522338757 on commit e5294af passed (76 unit tests, lint, debug APK). Phase 1 (Skeleton) is complete.
-
-**Phase 1:** CI run 46520267971 on commit 8b58b31 passed (tests, lint, debug build) and uploaded the `devicealert-debug-apk` artifact. The APK has not been installed on a device.
+- Phase 1 (Skeleton): complete. Phase 2 (Core logic): complete.
+- **Phase 3 (Scanning): built, awaiting hardware results.** Not called complete until the P3 tests in `docs/TESTING.md` are run on a phone.
 
 ## Phase log
 
@@ -38,6 +37,23 @@ Behavior decisions to confirm:
 - Not added yet: detection history table (Phase 4) and DataStore settings (added when the settings screen is built, Phase 3 to 5). Not needed by Phase 2 logic.
 - Scan nearby, permissions and the service are Phase 3.
 
+### Phase 3: Scanning
+
+- Permission checklist on Home with a Fix button per item (required: watch list entry, Nearby devices, precise location, Bluetooth on, Location services on; recommended: device names, notifications, "Allow all the time" location, battery exemption).
+- `ScanPlanner` (tested): one real hardware filter per enabled exact entry (`setDeviceName` / `setDeviceAddress`); never a scan with an empty or all-disabled list; loose name modes and MAC entries use a broad software-matched scan **only while the screen is on**.
+- `BleScanController`: every start through one shared `ScanRateLimiter` (4 per 30 s); restart about every 4 minutes; watchdog; exponential backoff on `onScanFailed`; hardware-limit fallback (broad scan, screen on only); Bluetooth/location/permission state handled without crashing.
+- `MonitoringService`: foreground service type `connectedDevice`, ongoing notification (status, count, last detection, Stop), START_STICKY with state restored from DataStore, no UI needed. Starts only from a visible Start tap.
+- `DetectionProcessor`: matches again in code (advertised and cached name), one alert per device even if several entries match.
+- Scan nearby screen, Settings (scan mode, gone period), Diagnostics (service, scanner, last start/result, restarts, last error).
+- 108 unit tests pass locally.
+- `docs/PENDING_INTENT_SCAN.md`: evaluation of a PendingIntent scan fallback (not implemented).
+
+Public SDK finding: in the API 37.2 `android.jar`, `ScanFilter.Builder` has only `setDeviceAddress(String)`; there is no public address-type overload. So hardware filtering of random (private) addresses is not possible with public APIs. Design response: while the screen is on, MAC entries use a broad scan with software matching; with the screen off, a MAC filter works only for devices that use a public address. Hardware tests P3-4 and P3-5 check this.
+
+Sound, vibration, alert notifications and History are NOT in this build. A detection only shows on Home ("Detected now", "Last detection") until Phase 4.
+
+Untested (needs hardware): everything that touches Bluetooth, the service on a real phone, whether location services must be on, whether background location is needed with the screen off, scan restarts, rate limiting, filter limits.
+
 ## Version decisions (checked 2026-11-30)
 
 | Item | Version | Why |
@@ -63,4 +79,4 @@ Behavior decisions to confirm:
 
 ## Next
 
-Phase 3: permissions, Scan nearby, foreground service, filtered scanning and recovery. Needs your approval of Phase 2 first.
+Phase 4: alerts (sound, vibration, notifications with Silence/Snooze, History) and Android 17 background audio handling.

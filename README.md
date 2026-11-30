@@ -2,7 +2,7 @@
 
 An Android app that watches in the background for Bluetooth devices on a list you define. When one is detected it sounds an alert and shows which device it was.
 
-> **Status: early development (Phase 2 of 6).** You can add, edit, delete and enable/disable watch list entries. Scanning, monitoring and alerts are not implemented yet. Nothing here has been tested on a phone. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: early development (Phase 3 of 6).** You can manage the watch list, scan nearby, and start background monitoring that shows detected devices on the Home screen. Sound and notification alerts are not implemented yet. **Bluetooth behavior has not been tested on a phone.** See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Planned features
 
@@ -17,18 +17,19 @@ No internet permission, no analytics, no ads, no Google Play Services.
 
 ## Permissions
 
-The current build declares **no permissions**. Planned for later phases, each requested step by step with an explanation:
+Each is requested step by step from the Home checklist, with an explanation.
 
 | Permission | Why |
 |---|---|
-| `BLUETOOTH_SCAN` | Scan for nearby Bluetooth LE devices. |
-| `BLUETOOTH_CONNECT` | Read cached device names and Bluetooth state. |
-| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Needed by Android for scanning without the `neverForLocation` flag, which can hide some beacons. Background location needs are still being researched. |
-| `POST_NOTIFICATIONS` | Show the monitoring and alert notifications. |
+| `BLUETOOTH_SCAN` | Scan for nearby Bluetooth LE devices. Not marked `neverForLocation`, because that flag can hide some BLE beacons. |
+| `BLUETOOTH_CONNECT` | Read cached device names. Optional. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Needed by Android for scanning without `neverForLocation`. The app does not read or store your location. Location services (the system switch) must also be on. |
+| `ACCESS_BACKGROUND_LOCATION` | Optional. May be needed for scanning with the screen off on some phones; not yet verified (see `docs/TESTING.md`, P3-3). |
+| `POST_NOTIFICATIONS` | Show the monitoring status notification. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Run the scanner in the background. |
-| `VIBRATE` | Vibrate on alert. |
-| `RECEIVE_BOOT_COMPLETED` | Optional resume after reboot. |
-| Exact alarm permission | Android 17 background audio rules (choice between `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` still to be decided and explained). |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Lets the app show the system prompt for a battery exemption. Optional; you can decline. |
+
+No internet permission. Planned for later phases: vibration, boot resume, exact alarm.
 
 ## Installing
 
