@@ -98,7 +98,7 @@ Not verified: everything on hardware (TESTING.md P5-1 to P5-9). Whether Android 
 
 - Home hides readiness items that are OK.
 - Alert sound routes only to connected headphones (wired, USB, Bluetooth A2DP/LE, hearing aid); vibration unchanged; no headphones means speaker. If routing fails or audio is blocked with headphones connected, no sound plays.
-- Default alert sound is the bundled cricket chirp (res/raw). The sound fallback channel was renamed (alerts_sound_v2) because a channel's sound cannot change.
+- The cricket chirp default sound was added and then removed at the owner's request (license). The default alert sound is the phone's alarm sound again. The sound fallback channel stays renamed (alerts_sound_v2). The mp3 still exists in git history (commit 'Headphone-only alert sound, bundled default sound, watch list import'); history was not rewritten.
 - Watch list import: one device per line, MAC or name, optional `Label, MAC`, paste or load a text file. Names import as exact match.
 - Address prefix match type (2 to 5 bytes, for example CC:61:E5): form option and import. Matched in software, so with the screen on only; a prefix entry alone gives no scan with the screen off. Exact MAC wins over prefix when both match. No database migration needed.
 - Tests P6-1 to P6-14 in TESTING.md, all Not tested.
@@ -110,3 +110,8 @@ Done: dark theme and dynamic color already follow the system setting; switch row
 ## Next (old plan, superseded by the Phase 6 note above)
 
 Phase 6: accessibility and dark theme review, final docs and known limits, release signing proposal. No release is published without your approval.
+
+## Classic Bluetooth and neon theme
+
+- Optional Classic Bluetooth discovery (Settings, off by default): short inquiry every 60 s with the screen on and 180 s with it off, only while monitoring with at least one enabled entry. Devices found are matched by the same watch list in software. Tests P7-1 to P7-5, all Not tested; behaviour with the screen off is unknown.
+- Neon hacker theme: always dark, green/cyan/magenta on near-black, monospace text, small corner radii. The old dynamic color and light theme are gone. Test P7-6.

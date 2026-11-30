@@ -97,7 +97,7 @@ class AlertPlayer(private val context: Context, private val scope: CoroutineScop
         try {
             // Headphones connected: the sound goes only to them, never the phone speaker.
             val headphones = SoundSupport.headphoneOutput(audioManager)
-            val candidates = listOfNotNull(request.uri, SoundSupport.defaultAlarmUri(context), SoundSupport.systemAlarmUri()).distinct()
+            val candidates = listOfNotNull(request.uri, SoundSupport.defaultAlarmUri()).distinct()
             for (uri in candidates) {
                 player = prepare(uri)
                 if (player != null) break

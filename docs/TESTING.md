@@ -137,8 +137,8 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P6-2 | Headphones unplugged mid-alert | Start an alert with headphones, then disconnect them. | Sound stops; it does not jump to the speaker. Vibration continues until the duration ends or Silence. | Not tested |
 | P6-3 | No headphones | Disconnect headphones, trigger an alert. | Sound plays from the phone speaker. | Not tested |
 | P6-4 | Headphones, audio blocked | With headphones connected, run `adb shell cmd audio set-enable-hardening enable`, trigger an alert from the background. | Heads-up notification only, no sound from the speaker. Diagnostics shows the headphone error text. | Not tested |
-| P6-5 | Default sound | Fresh install, Test alert with no custom sound. | The cricket chirp plays (about 1.3 s, repeated for the alert duration). | Not tested |
-| P6-6 | Notification-sound fallback | With no headphones and hardening enabled, trigger an alert from the background. | Notification plays the cricket chirp on the "Alert (sound fallback)" channel. | Not tested |
+| P6-5 | Default sound | Fresh install, Test alert with no custom sound. | The phone's default alarm sound plays, repeated for the alert duration. | Not tested |
+| P6-6 | Notification-sound fallback | With no headphones and hardening enabled, trigger an alert from the background. | The notification plays the phone's default alarm sound on the "Alert (sound fallback)" channel. | Not tested |
 | P6-7 | Import pasted list | Watch list > Import list. Paste lines using a MAC, a name, and `My label, AA:BB:CC:DD:EE:FF`. | All added with the right type and label. Summary shows counts. | Not tested |
 | P6-8 | Import duplicates and bad lines | Import the same text again, plus a line like `ZZ:YY`. | Existing devices are skipped and counted as duplicates. `ZZ:YY` is treated as a device name (not an error). | Not tested |
 | P6-9 | Import from file | Save a .txt with one device per line, use Load from file. | Text fills the box and imports. | Not tested |
@@ -149,6 +149,12 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P6-14 | Random address device | Use a phone or watch that rotates its address with a manufacturer prefix. | Record whether it matches. Expected: usually not, since random addresses do not carry the manufacturer prefix. | Not tested |
 | P6-15 | Screen reader | Turn on TalkBack. Walk Home, Watch list, the device form and Settings. | Every control is announced with a meaningful label; the Enabled and Vibrate rows toggle by double tap on the row. | Not tested |
 | P6-16 | Dark and light theme | Switch the system between dark and light, and use a large font size. | All text is readable, nothing is cut off, readiness warnings are still distinguishable. | Not tested |
+| P7-1 | Classic discovery off | Fresh install, monitor with a Classic-only device (for example an older speaker in pairing mode) on the list. | Not detected, since Classic discovery is off by default. | Not tested |
+| P7-2 | Classic discovery on, screen on | Turn on Classic Bluetooth in Settings. Put a discoverable Classic device in range, add it by MAC or name, screen on, wait 2 min. | Detected within a few minutes. Event log shows "classic discovery started". | Not tested |
+| P7-3 | Classic discovery, screen off | Same, screen off 10 min. | Record the result. It may not work. | Not tested |
+| P7-4 | Classic discovery vs LE scan | With Classic on and an LE entry on the list, watch for missed LE detections. | LE detection still works. Record any change. | Not tested |
+| P7-5 | Classic discovery off again | Turn it off. | Event log shows "classic discovery stopped"; no inquiry runs. | Not tested |
+| P7-6 | Neon theme | Open every screen in system light and dark mode, with a large font. | Neon dark theme everywhere, monospace text, all text readable, warnings and errors distinguishable. | Not tested |
 
 ## Log template
 

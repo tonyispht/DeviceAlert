@@ -47,9 +47,9 @@ class AlertNotifications(private val context: Context) {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.channel_alerts_sound_description)
-                // A channel's sound is fixed once created, so this fallback always uses the built-in default sound.
+                // A channel's sound is fixed once created, so this fallback always uses the phone's default alarm sound.
                 setSound(
-                    SoundSupport.defaultAlarmUri(context),
+                    SoundSupport.defaultAlarmUri(),
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)

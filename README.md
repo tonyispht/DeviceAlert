@@ -59,7 +59,7 @@ These apply to the finished app and will also be shown in it.
 - Many phones, watches and privacy-focused devices rotate their MAC address, so a saved MAC may stop matching.
 - Names can be missing, change, be shared or be spoofed. A match does not prove a device's identity.
 - A device that is not advertising or discoverable may not be detected, including some devices already connected to another device.
-- Bluetooth LE scanning does not find every Bluetooth device. Classic discovery is optional and limited.
+- Bluetooth LE scanning does not find every Bluetooth device. Optional Classic discovery (Settings, off by default) finds more but only devices that are discoverable, uses more battery and may not work with the screen off.
 - Name matching with "contains" or ignore-case, and address prefix matching, may not work with the screen off.
 - On Android 17, background alert sound depends on an exception for alarm apps that is unverified; if Android blocks it the app falls back to the notification sound, or to no sound when headphones are connected.
 - Resuming after a reboot may be refused by Android; the app then shows a notification to open it.
@@ -78,7 +78,3 @@ Nothing to troubleshoot at runtime yet. For build problems:
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## Credits
-
-The built-in default alert sound is "cricket chirp" by freesound_community, supplied by the project owner. Check its license terms before redistributing the app publicly.
