@@ -4,7 +4,7 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 
 ## Current status
 
-**Phase 2 (Core logic): code complete, CI result below.** Phase 1 (Skeleton) is complete.
+**Phase 2 (Core logic): complete.** CI run 46522338757 on commit e5294af passed (76 unit tests, lint, debug APK). Phase 1 (Skeleton) is complete.
 
 **Phase 1:** CI run 46520267971 on commit 8b58b31 passed (tests, lint, debug build) and uploaded the `devicealert-debug-apk` artifact. The APK has not been installed on a device.
 
