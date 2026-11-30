@@ -1,0 +1,43 @@
+package io.github.tonyispht.devicealert.core
+
+enum class MatchType { MAC, NAME }
+
+const val DEFAULT_COOLDOWN_SECONDS = 300
+const val MAX_COOLDOWN_SECONDS = 86_400
+const val MIN_RSSI_LOWER_BOUND = -127
+const val MIN_RSSI_UPPER_BOUND = 0
+
+/**
+ * One entry on the watch list.
+ *
+ * For [MatchType.MAC], [matchValue] is a normalized address and the name flags are unused.
+ * For [MatchType.NAME], matching is exact and case-sensitive unless [nameContains] or [nameIgnoreCase] is set.
+ * [minRssi] is a lower signal bound in dBm; null means no limit.
+ */
+data class WatchEntry(
+    val id: Long = 0,
+    val label: String,
+    val matchType: MatchType,
+    val matchValue: String,
+    val nameContains: Boolean = false,
+    val nameIgnoreCase: Boolean = false,
+    val cooldownSeconds: Int = DEFAULT_COOLDOWN_SECONDS,
+    val soundUri: String? = null,
+    val minRssi: Int? = null,
+    val enabled: Boolean = true,
+) {
+    /**
+     * True when this entry cannot use a hardware scan filter and needs software matching on a
+     * broader scan, which only works reliably with the screen on.
+     */
+    val needsSoftwareMatching: Boolean
+        get() = matchType == MatchType.NAME && (nameContains || nameIgnoreCase)
+}
+
+/** What the scanner saw in one advertisement. Addresses are expected in any MAC form. */
+data class Observation(
+    val address: String,
+    val scanRecordName: String?,
+    val cachedName: String?,
+    val rssi: Int,
+)

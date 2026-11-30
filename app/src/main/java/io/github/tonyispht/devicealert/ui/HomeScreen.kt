@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,11 +24,11 @@ import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.ui.theme.DeviceAlertTheme
 
 /**
- * Phase 1 placeholder home screen. It shows the fixed "Stopped" state only; the Start button
- * is disabled because no monitoring exists yet.
+ * Placeholder home screen. It shows the fixed "Stopped" state only; the Start button is disabled
+ * because no monitoring exists yet. The watch list is reachable from here.
  */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(onOpenWatchList: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -66,6 +67,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
                 Text(stringResource(R.string.home_start))
             }
 
+            OutlinedButton(onClick = onOpenWatchList) {
+                Text(stringResource(R.string.home_open_watchlist))
+            }
+
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.home_phase_note),
@@ -82,5 +87,5 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
-    DeviceAlertTheme { HomeScreen() }
+    DeviceAlertTheme { HomeScreen(onOpenWatchList = {}) }
 }

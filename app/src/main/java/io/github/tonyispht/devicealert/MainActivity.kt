@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import io.github.tonyispht.devicealert.ui.HomeScreen
+import io.github.tonyispht.devicealert.ui.AppRoot
 import io.github.tonyispht.devicealert.ui.theme.DeviceAlertTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DeviceAlertTheme {
-                HomeScreen()
+                AppRoot()
             }
         }
     }
