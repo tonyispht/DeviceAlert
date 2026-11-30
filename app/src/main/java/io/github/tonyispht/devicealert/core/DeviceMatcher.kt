@@ -11,6 +11,10 @@ object DeviceMatcher {
                 val wanted = MacAddress.normalize(entry.matchValue) ?: return false
                 MacAddress.normalize(observation.address) == wanted
             }
+            MatchType.MAC_PREFIX -> {
+                val prefix = MacAddress.normalizePrefix(entry.matchValue) ?: return false
+                MacAddress.hasPrefix(observation.address, prefix)
+            }
             MatchType.NAME -> {
                 if (entry.matchValue.isEmpty()) return false
                 // Check both the advertised name and the cached device name when available.
@@ -30,8 +34,15 @@ object DeviceMatcher {
      */
     fun primaryMatch(entries: List<WatchEntry>, observation: Observation): WatchEntry? =
         matchingEntries(entries, observation)
-            .sortedWith(compareBy<WatchEntry> { it.matchType != MatchType.MAC }.thenBy { it.id })
+            .sortedWith(compareBy<WatchEntry> { rank(it.matchType) }.thenBy { it.id })
             .firstOrNull()
+
+    // Exact address first, then address prefix, then name.
+    private fun rank(type: MatchType) = when (type) {
+        MatchType.MAC -> 0
+        MatchType.MAC_PREFIX -> 1
+        MatchType.NAME -> 2
+    }
 
     private fun nameMatches(entry: WatchEntry, name: String): Boolean = when {
         entry.nameContains -> name.contains(entry.matchValue, ignoreCase = entry.nameIgnoreCase)

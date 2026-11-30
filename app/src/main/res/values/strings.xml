@@ -262,7 +262,7 @@
     <string name="settings_headphones_note">When headphones are connected, alert sound plays only through them, never the phone speaker. Vibration still happens.</string>
     <string name="import_button">Import list</string>
     <string name="import_title">Import devices</string>
-    <string name="import_help">One device per line: a MAC address (AA:BB:CC:DD:EE:FF, dashes or no separators) or a device name. Use "Label, MAC" to set a label. Blank lines and lines starting with # are ignored. Names are matched exactly.</string>
+    <string name="import_help">One device per line: a MAC address (AA:BB:CC:DD:EE:FF, dashes or no separators) or a device name. Use "Label, MAC" to set a label. A partial address like CC:61:E5 or CC:61:E5:* (2 to 5 pairs) imports as an address prefix. Blank lines and lines starting with # are ignored. Names are matched exactly.</string>
     <string name="import_hint">Paste your list here</string>
     <string name="import_load_file">Load from file</string>
     <string name="import_confirm">Import</string>
@@ -270,4 +270,10 @@
     <string name="import_invalid_lines">Lines not read: %1$s</string>
     <string name="import_nothing">Nothing to import.</string>
     <string name="import_file_error">Could not read that file.</string>
+    <string name="summary_prefix">Address starts with %1$s</string>
+    <string name="form_type_prefix">Address prefix</string>
+    <string name="form_value_prefix">Address prefix</string>
+    <string name="form_prefix_note">Matches every device whose address starts with these 2 to 5 bytes, for example the manufacturer part CC:61:E5. This can match many devices nearby; consider a minimum signal strength below. Devices with random addresses will not match a manufacturer prefix.</string>
+    <string name="error_prefix_invalid">Not a valid prefix. Use 2 to 5 pairs of hex digits, like CC:61:E5.</string>
+    <string name="error_prefix_duplicate">This prefix is already on the list.</string>
 </resources>
