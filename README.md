@@ -76,3 +76,7 @@ Nothing to troubleshoot at runtime yet. For build problems:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+The built-in default alert sound is "cricket chirp" by freesound_community, supplied by the project owner. Check its license terms before redistributing the app publicly.

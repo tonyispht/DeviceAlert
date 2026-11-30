@@ -133,6 +133,15 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P5-8 | Overnight run | Monitoring on, charging or not, screen off 8 h, with a device that is in range part of the night. | Record Diagnostics and event log in the morning: scanner status changes, errors, whether detections happened. | Not tested |
 | P5-9 | Battery exemption | Run P5-8 once without and once with the battery exemption. | Record the difference. | Not tested |
 | P3-15 | Hidden OK items | Open Home with everything granted, then revoke one permission. | OK items are hidden; with all OK Home shows "Everything is set up"; revoking one shows only that item. | Not tested |
+| P6-1 | Headphones only | Connect wired or Bluetooth headphones. Trigger an alert (Test alert and a real detection). | Sound plays only in the headphones, nothing from the phone speaker. Vibration still happens. | Not tested |
+| P6-2 | Headphones unplugged mid-alert | Start an alert with headphones, then disconnect them. | Sound stops; it does not jump to the speaker. Vibration continues until the duration ends or Silence. | Not tested |
+| P6-3 | No headphones | Disconnect headphones, trigger an alert. | Sound plays from the phone speaker. | Not tested |
+| P6-4 | Headphones, audio blocked | With headphones connected, run `adb shell cmd audio set-enable-hardening enable`, trigger an alert from the background. | Heads-up notification only, no sound from the speaker. Diagnostics shows the headphone error text. | Not tested |
+| P6-5 | Default sound | Fresh install, Test alert with no custom sound. | The cricket chirp plays (about 1.3 s, repeated for the alert duration). | Not tested |
+| P6-6 | Notification-sound fallback | With no headphones and hardening enabled, trigger an alert from the background. | Notification plays the cricket chirp on the "Alert (sound fallback)" channel. | Not tested |
+| P6-7 | Import pasted list | Watch list > Import list. Paste lines using a MAC, a name, and `My label, AA:BB:CC:DD:EE:FF`. | All added with the right type and label. Summary shows counts. | Not tested |
+| P6-8 | Import duplicates and bad lines | Import the same text again, plus a line like `ZZ:YY`. | Existing devices are skipped and counted as duplicates. `ZZ:YY` is treated as a device name (not an error). | Not tested |
+| P6-9 | Import from file | Save a .txt with one device per line, use Load from file. | Text fills the box and imports. | Not tested |
 
 ## Log template
 

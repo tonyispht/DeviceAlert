@@ -26,5 +26,5 @@ adb shell cmd audio set-enable-hardening throw
 ## Known unknowns
 
 - Whether USE_EXACT_ALARM qualifies the app after a reboot before the user opens it.
-- Whether the channel sound path respects the custom per-entry sound (channel sounds are per channel, so it uses the default sound).
+- The notification-channel fallback always plays the built-in default sound (a channel's sound is fixed). With headphones connected the fallback is skipped so nothing comes out of the speaker.
 - Do Not Disturb behaviour for the alarm usage.

@@ -94,6 +94,14 @@ Not implemented: optional Classic Bluetooth discovery. It was marked optional an
 
 Not verified: everything on hardware (TESTING.md P5-1 to P5-9). Whether Android allows a connectedDevice foreground service to start from BOOT_COMPLETED on your device is unknown until P5-1.
 
+## Between phases
+
+- Home hides readiness items that are OK.
+- Alert sound routes only to connected headphones (wired, USB, Bluetooth A2DP/LE, hearing aid); vibration unchanged; no headphones means speaker. If routing fails or audio is blocked with headphones connected, no sound plays.
+- Default alert sound is the bundled cricket chirp (res/raw). The sound fallback channel was renamed (alerts_sound_v2) because a channel's sound cannot change.
+- Watch list import: one device per line, MAC or name, optional `Label, MAC`, paste or load a text file. Names import as exact match.
+- Tests P6-1 to P6-9 in TESTING.md, all Not tested.
+
 ## Next
 
 Phase 6: accessibility and dark theme review, final docs and known limits, release signing proposal. No release is published without your approval.

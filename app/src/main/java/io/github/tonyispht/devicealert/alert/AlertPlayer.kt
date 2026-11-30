@@ -2,6 +2,8 @@ package io.github.tonyispht.devicealert.alert
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -30,6 +32,9 @@ enum class PlayResult {
 
     /** No sound could be loaded, including the default alarm. */
     FAILED,
+
+    /** Headphones are connected but the sound could not be routed to them, so it was not played (never the speaker). */
+    NO_ROUTE,
 }
 
 /**
@@ -88,13 +93,26 @@ class AlertPlayer(private val context: Context, private val scope: CoroutineScop
             return PlayResult.BLOCKED
         }
         var player: MediaPlayer? = null
+        var callback: AudioDeviceCallback? = null
         try {
-            val candidates = listOfNotNull(request.uri, SoundSupport.defaultAlarmUri()).distinct()
+            // Headphones connected: the sound goes only to them, never the phone speaker.
+            val headphones = SoundSupport.headphoneOutput(audioManager)
+            val candidates = listOfNotNull(request.uri, SoundSupport.defaultAlarmUri(context), SoundSupport.systemAlarmUri()).distinct()
             for (uri in candidates) {
                 player = prepare(uri)
                 if (player != null) break
             }
             val ready = player ?: return PlayResult.FAILED
+            if (headphones != null) {
+                if (!ready.setPreferredDevice(headphones)) return PlayResult.NO_ROUTE
+                // If the headphones are unplugged mid-alert, stop the sound instead of letting it move to the speaker.
+                callback = object : AudioDeviceCallback() {
+                    override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) {
+                        if (SoundSupport.headphoneOutput(audioManager) == null) runCatching { ready.pause() }
+                    }
+                }
+                audioManager.registerAudioDeviceCallback(callback, null)
+            }
             ready.isLooping = true
             ready.start()
             if (request.vibrate) startVibration()
@@ -102,6 +120,7 @@ class AlertPlayer(private val context: Context, private val scope: CoroutineScop
             return PlayResult.PLAYED
         } finally {
             // Also runs when Silence cancels the coroutine.
+            callback?.let { audioManager.unregisterAudioDeviceCallback(it) }
             runCatching { player?.stop() }
             runCatching { player?.release() }
             stopVibration()

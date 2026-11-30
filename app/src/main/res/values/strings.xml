@@ -10,6 +10,7 @@
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>
     <string name="action_stop">Stop</string>
@@ -202,7 +203,7 @@
     <string name="alert_action_silence">Silence</string>
     <string name="alert_action_snooze">Snooze this device</string>
 
-    <string name="sound_default">Default alarm sound</string>
+    <string name="sound_default">Cricket chirp (built in)</string>
     <string name="sound_unknown">Custom sound</string>
     <string name="sound_current">Sound: %1$s</string>
     <string name="sound_pick_system">System sounds</string>
@@ -257,4 +258,16 @@
     <string name="diag_export_note">The shared text contains status information only. MAC addresses and device names are removed. Review it before sending.</string>
     <string name="diag_export_title">DeviceAlert diagnostics</string>
     <string name="home_checklist_all_ok">Everything is set up</string>
+    <string name="settings_test_no_route">Headphones are connected but the sound could not be sent to them, so nothing was played.</string>
+    <string name="settings_headphones_note">When headphones are connected, alert sound plays only through them, never the phone speaker. Vibration still happens.</string>
+    <string name="import_button">Import list</string>
+    <string name="import_title">Import devices</string>
+    <string name="import_help">One device per line: a MAC address (AA:BB:CC:DD:EE:FF, dashes or no separators) or a device name. Use "Label, MAC" to set a label. Blank lines and lines starting with # are ignored. Names are matched exactly.</string>
+    <string name="import_hint">Paste your list here</string>
+    <string name="import_load_file">Load from file</string>
+    <string name="import_confirm">Import</string>
+    <string name="import_result">Added %1$d, skipped %2$d already on the list, %3$d could not be read.</string>
+    <string name="import_invalid_lines">Lines not read: %1$s</string>
+    <string name="import_nothing">Nothing to import.</string>
+    <string name="import_file_error">Could not read that file.</string>
 </resources>
