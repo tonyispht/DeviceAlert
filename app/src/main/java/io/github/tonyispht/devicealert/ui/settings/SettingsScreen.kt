@@ -15,21 +15,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.alert.PlayResult
+import io.github.tonyispht.devicealert.alert.SoundSupport
 import io.github.tonyispht.devicealert.core.ScanModeSetting
+import io.github.tonyispht.devicealert.ui.common.SoundChooser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +48,13 @@ fun SettingsScreen(
     onOpenDiagnostics: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var resumeTick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumeTick++
+        onPauseOrDispose { }
+    }
+    val volumeZero = remember(resumeTick) { SoundSupport.isAlarmVolumeZero(context) }
 
     Scaffold(
         topBar = {
@@ -62,22 +78,60 @@ fun SettingsScreen(
                 ScanModeOption(ScanModeSetting.LOW_POWER, R.string.settings_scan_mode_low_power, settings.scanMode, viewModel::setScanMode)
             }
 
-            Text(stringResource(R.string.settings_gone_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_gone_text), style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = viewModel.goneInput ?: settings.goneSeconds.toString(),
-                onValueChange = viewModel::editGone,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                isError = viewModel.goneError,
-                supportingText = if (viewModel.goneError) {
-                    { Text(stringResource(R.string.settings_gone_error)) }
-                } else null,
-                modifier = Modifier.fillMaxWidth(),
+            NumberSetting(
+                title = R.string.settings_gone_title,
+                help = R.string.settings_gone_text,
+                error = R.string.settings_gone_error,
+                current = settings.goneSeconds,
+                field = viewModel.gone,
             )
-            OutlinedButton(onClick = viewModel::applyGone, enabled = viewModel.goneInput != null) {
-                Text(stringResource(R.string.settings_apply))
+
+            Text(stringResource(R.string.settings_sound_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_sound_text), style = MaterialTheme.typography.bodySmall)
+            SoundChooser(uri = settings.soundUri, onChange = viewModel::setSound)
+            if (volumeZero) {
+                Text(
+                    stringResource(R.string.settings_volume_warning),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = viewModel::testSound) { Text(stringResource(R.string.settings_test_sound)) }
+                OutlinedButton(onClick = viewModel::silenceTest) { Text(stringResource(R.string.alert_action_silence)) }
+            }
+            viewModel.testResult?.let {
+                Text(
+                    stringResource(
+                        when (it) {
+                            PlayResult.PLAYED -> R.string.settings_test_played
+                            PlayResult.BLOCKED -> R.string.settings_test_blocked
+                            PlayResult.FAILED -> R.string.settings_test_failed
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(stringResource(R.string.settings_dnd_note), style = MaterialTheme.typography.bodySmall)
+
+            NumberSetting(
+                title = R.string.settings_duration_title,
+                help = null,
+                error = R.string.settings_duration_error,
+                current = settings.alertSeconds,
+                field = viewModel.duration,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.vibrate, onCheckedChange = viewModel::setVibrate)
+            }
+            NumberSetting(
+                title = R.string.settings_snooze_title,
+                help = null,
+                error = R.string.settings_snooze_error,
+                current = settings.snoozeMinutes,
+                field = viewModel.snooze,
+            )
 
             OutlinedButton(onClick = onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
 
@@ -103,5 +157,27 @@ private fun ScanModeOption(
     ) {
         RadioButton(selected = mode == selected, onClick = null)
         Text(stringResource(label), modifier = Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun NumberSetting(title: Int, help: Int?, error: Int, current: Int, field: NumberField) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = field.input ?: current.toString(),
+            onValueChange = field::edit,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = field.error,
+            supportingText = if (field.error) {
+                { Text(stringResource(error)) }
+            } else null,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(onClick = field::apply, enabled = field.input != null) {
+            Text(stringResource(R.string.settings_apply))
+        }
     }
 }

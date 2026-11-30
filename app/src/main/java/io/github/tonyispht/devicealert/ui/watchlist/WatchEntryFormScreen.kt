@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.MatchType
 import io.github.tonyispht.devicealert.core.ValidationError
+import io.github.tonyispht.devicealert.ui.common.SoundChooser
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,7 +160,8 @@ fun WatchEntryFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text(stringResource(R.string.form_sound_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.form_sound_title), style = MaterialTheme.typography.labelLarge)
+            SoundChooser(uri = form.soundUri, onChange = { u -> viewModel.update { it.copy(soundUri = u) } })
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

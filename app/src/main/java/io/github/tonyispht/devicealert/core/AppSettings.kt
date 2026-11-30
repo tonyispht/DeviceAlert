@@ -6,10 +6,23 @@ const val DEFAULT_GONE_SECONDS = 60
 const val MIN_GONE_SECONDS = 10
 const val MAX_GONE_SECONDS = 3_600
 
+const val DEFAULT_ALERT_SECONDS = 10
+const val MIN_ALERT_SECONDS = 1
+const val MAX_ALERT_SECONDS = 120
+
+const val DEFAULT_SNOOZE_MINUTES = 30
+const val MIN_SNOOZE_MINUTES = 1
+const val MAX_SNOOZE_MINUTES = 1_440
+
 /** User settings. Stored with DataStore; see SettingsRepository. */
 data class AppSettings(
     /** True from the user's Start until the user's Stop. The service restores itself from this. */
     val monitoringDesired: Boolean = false,
     val scanMode: ScanModeSetting = ScanModeSetting.BALANCED,
     val goneSeconds: Int = DEFAULT_GONE_SECONDS,
+    /** Content or system sound URI as text; null means the default alarm sound. */
+    val soundUri: String? = null,
+    val alertSeconds: Int = DEFAULT_ALERT_SECONDS,
+    val vibrate: Boolean = true,
+    val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
 )

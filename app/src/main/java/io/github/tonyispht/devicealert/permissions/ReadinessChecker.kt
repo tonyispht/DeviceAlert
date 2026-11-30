@@ -1,11 +1,13 @@
 package io.github.tonyispht.devicealert.permissions
 
 import android.Manifest
+import android.app.AlarmManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import io.github.tonyispht.devicealert.alert.SoundSupport
 import io.github.tonyispht.devicealert.core.ReadinessId
 import io.github.tonyispht.devicealert.core.ReadinessItem
 import io.github.tonyispht.devicealert.scan.ScanSupport
@@ -23,6 +25,9 @@ class ReadinessChecker(private val context: Context) {
         ReadinessItem(ReadinessId.NOTIFICATIONS, NotificationManagerCompat.from(context).areNotificationsEnabled(), required = false),
         ReadinessItem(ReadinessId.BACKGROUND_LOCATION, granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION), required = false),
         ReadinessItem(ReadinessId.BATTERY, isIgnoringBatteryOptimizations(), required = false),
+        ReadinessItem(ReadinessId.ALARM_VOLUME, !SoundSupport.isAlarmVolumeZero(context), required = false),
+        ReadinessItem(ReadinessId.DO_NOT_DISTURB, !SoundSupport.isDoNotDisturbActive(context), required = false),
+        ReadinessItem(ReadinessId.EXACT_ALARM, context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms(), required = false),
     )
 
     private fun granted(permission: String) =

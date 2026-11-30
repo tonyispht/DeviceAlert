@@ -1,27 +1,53 @@
 package io.github.tonyispht.devicealert
 
 import android.content.Context
+import io.github.tonyispht.devicealert.alert.AlertCoordinator
+import io.github.tonyispht.devicealert.alert.AlertNotifications
+import io.github.tonyispht.devicealert.alert.AlertPlayer
 import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.core.ScanRateLimiter
+import io.github.tonyispht.devicealert.core.SnoozeBook
 import io.github.tonyispht.devicealert.data.AppDatabase
+import io.github.tonyispht.devicealert.data.HistoryRepository
 import io.github.tonyispht.devicealert.data.SettingsRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.service.MonitoringState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Manual dependency injection: one place that builds long-lived objects. */
 class AppContainer(context: Context) {
     private val database: AppDatabase = AppDatabase.create(context)
 
-    /** For work that must outlive a screen or the service, such as persisting a setting. */
+    /** For background work that must outlive a screen or the service, such as persisting a setting. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Main-thread scope for audio and notifications. */
+    private val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     val watchListRepository: WatchListRepository = WatchListRepository(database.watchEntryDao())
+    val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val monitoringState: MonitoringState = MonitoringState()
 
     /** The single limiter every BLE scan start (monitoring and Scan nearby) must go through. */
     val scanRateLimiter: ScanRateLimiter = ScanRateLimiter(MonotonicClock)
+
+    val snoozeBook: SnoozeBook = SnoozeBook(MonotonicClock)
+    val alertPlayer: AlertPlayer = AlertPlayer(context, mainScope)
+    val alertCoordinator: AlertCoordinator = AlertCoordinator(
+        context = context,
+        scope = mainScope,
+        history = historyRepository,
+        settings = settingsRepository,
+        player = alertPlayer,
+        notifications = AlertNotifications(context),
+        snoozes = snoozeBook,
+        state = monitoringState,
+    )
+
+    /** Set when a notification asks to open a stored detection; the UI navigates and clears it. */
+    val openDetectionRequests: MutableStateFlow<Long?> = MutableStateFlow(null)
 }

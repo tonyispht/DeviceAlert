@@ -2,6 +2,8 @@ package io.github.tonyispht.devicealert.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +18,10 @@ import io.github.tonyispht.devicealert.DeviceAlertApp
 import io.github.tonyispht.devicealert.core.MatchType
 import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.scan.NearbyScanner
+import io.github.tonyispht.devicealert.ui.history.DetectionDetailsScreen
+import io.github.tonyispht.devicealert.ui.history.DetectionDetailsViewModel
+import io.github.tonyispht.devicealert.ui.history.HistoryScreen
+import io.github.tonyispht.devicealert.ui.history.HistoryViewModel
 import io.github.tonyispht.devicealert.ui.home.HomeScreen
 import io.github.tonyispht.devicealert.ui.home.HomeViewModel
 import io.github.tonyispht.devicealert.ui.nearby.NearbyScreen
@@ -32,7 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, NEARBY, SETTINGS, DIAGNOSTICS }
+private enum class Route { HOME, WATCH_LIST, FORM, NEARBY, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS }
 
 private const val NEW_ENTRY = 0L
 
@@ -46,11 +52,23 @@ fun AppRoot() {
     var prefillType by rememberSaveable { mutableStateOf("") }
     var prefillValue by rememberSaveable { mutableStateOf("") }
     var prefillLabel by rememberSaveable { mutableStateOf("") }
+    var detailsId by rememberSaveable { mutableLongStateOf(0L) }
+
+    // A tap on an alert notification asks to open that stored detection.
+    val requested by container.openDetectionRequests.collectAsState()
+    LaunchedEffect(requested) {
+        requested?.let { id ->
+            detailsId = id
+            route = Route.DETAILS
+            container.openDetectionRequests.value = null
+        }
+    }
 
     BackHandler(enabled = route != Route.HOME) {
         route = when (route) {
             Route.FORM -> Route.WATCH_LIST
             Route.DIAGNOSTICS -> Route.SETTINGS
+            Route.DETAILS -> Route.HISTORY
             else -> Route.HOME
         }
     }
@@ -64,6 +82,7 @@ fun AppRoot() {
                 viewModel = vm,
                 onOpenWatchList = { route = Route.WATCH_LIST },
                 onOpenNearby = { route = Route.NEARBY },
+                onOpenHistory = { route = Route.HISTORY },
                 onOpenSettings = { route = Route.SETTINGS },
             )
         }
@@ -124,13 +143,27 @@ fun AppRoot() {
         }
         Route.SETTINGS -> {
             val vm = viewModel<SettingsViewModel>(factory = viewModelFactory {
-                initializer { SettingsViewModel(container.settingsRepository) }
+                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator) }
             })
             SettingsScreen(
                 viewModel = vm,
                 onBack = { route = Route.HOME },
                 onOpenDiagnostics = { route = Route.DIAGNOSTICS },
             )
+        }
+        Route.HISTORY -> {
+            val vm = viewModel<HistoryViewModel>(factory = viewModelFactory {
+                initializer { HistoryViewModel(container.historyRepository) }
+            })
+            HistoryScreen(viewModel = vm, onBack = { route = Route.HOME }, onOpen = { id -> detailsId = id; route = Route.DETAILS })
+        }
+        Route.DETAILS -> {
+            val id = detailsId
+            val vm = viewModel<DetectionDetailsViewModel>(
+                key = "details-$id",
+                factory = viewModelFactory { initializer { DetectionDetailsViewModel(container.historyRepository, id) } },
+            )
+            DetectionDetailsScreen(viewModel = vm, onBack = { route = Route.HISTORY })
         }
         Route.DIAGNOSTICS -> DiagnosticsScreen(
             state = container.monitoringState,

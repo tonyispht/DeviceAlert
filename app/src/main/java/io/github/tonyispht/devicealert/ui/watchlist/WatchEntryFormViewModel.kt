@@ -23,6 +23,8 @@ data class FormState(
     val cooldownText: String = DEFAULT_COOLDOWN_SECONDS.toString(),
     val minRssiText: String = "",
     val enabled: Boolean = true,
+    /** Null means use the default sound from Settings. */
+    val soundUri: String? = null,
     val errors: Set<ValidationError> = emptySet(),
 )
 
@@ -52,9 +54,6 @@ class WatchEntryFormViewModel(
     var saved by mutableStateOf(false)
         private set
 
-    // Not editable yet (custom sounds arrive in a later phase), but kept so editing never drops it.
-    private var soundUri: String? = null
-
     init {
         if (editId != null) {
             viewModelScope.launch {
@@ -62,7 +61,6 @@ class WatchEntryFormViewModel(
                 if (entry == null) {
                     notFound = true
                 } else {
-                    soundUri = entry.soundUri
                     form = FormState(
                         label = entry.label,
                         matchType = entry.matchType,
@@ -72,6 +70,7 @@ class WatchEntryFormViewModel(
                         cooldownText = entry.cooldownSeconds.toString(),
                         minRssiText = entry.minRssi?.toString() ?: "",
                         enabled = entry.enabled,
+                        soundUri = entry.soundUri,
                     )
                 }
                 loading = false
@@ -99,7 +98,7 @@ class WatchEntryFormViewModel(
                     nameIgnoreCase = form.nameIgnoreCase,
                     cooldownText = form.cooldownText,
                     minRssiText = form.minRssiText,
-                    soundUri = soundUri,
+                    soundUri = form.soundUri,
                     enabled = form.enabled,
                 )
                 val result = WatchEntryValidator.validate(draft, repository.entries.first())

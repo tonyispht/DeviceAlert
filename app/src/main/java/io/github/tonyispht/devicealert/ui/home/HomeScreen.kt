@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,11 +45,13 @@ import io.github.tonyispht.devicealert.service.ServiceNotifications
 import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenWatchList: () -> Unit,
     onOpenNearby: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -95,6 +99,9 @@ fun HomeScreen(
                 }
             ReadinessId.BLUETOOTH_ON -> openSettings(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             ReadinessId.LOCATION_SERVICES -> openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            ReadinessId.ALARM_VOLUME -> openSettings(Intent(Settings.ACTION_SOUND_SETTINGS))
+            ReadinessId.DO_NOT_DISTURB -> openSettings(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS))
+            ReadinessId.EXACT_ALARM -> openAppDetails()
             ReadinessId.BATTERY -> openSettings(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri()),
             )
@@ -140,9 +147,10 @@ fun HomeScreen(
 
             DetectedCard(state)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onOpenWatchList) { Text(stringResource(R.string.home_open_watchlist)) }
                 OutlinedButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_open_scan_nearby)) }
+                OutlinedButton(onClick = onOpenHistory) { Text(stringResource(R.string.home_open_history)) }
                 OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.home_open_settings)) }
             }
 
@@ -263,5 +271,8 @@ private fun readinessText(id: ReadinessId): Triple<String, String, String> = whe
     ReadinessId.BLUETOOTH_CONNECT -> Triple(stringResource(R.string.ready_connect_title), stringResource(R.string.ready_connect_text), stringResource(R.string.ready_connect_fix))
     ReadinessId.NOTIFICATIONS -> Triple(stringResource(R.string.ready_notifications_title), stringResource(R.string.ready_notifications_text), stringResource(R.string.ready_notifications_fix))
     ReadinessId.BACKGROUND_LOCATION -> Triple(stringResource(R.string.ready_background_location_title), stringResource(R.string.ready_background_location_text), stringResource(R.string.ready_background_location_fix))
+    ReadinessId.ALARM_VOLUME -> Triple(stringResource(R.string.ready_volume_title), stringResource(R.string.ready_volume_text), stringResource(R.string.ready_volume_fix))
+    ReadinessId.DO_NOT_DISTURB -> Triple(stringResource(R.string.ready_dnd_title), stringResource(R.string.ready_dnd_text), stringResource(R.string.ready_dnd_fix))
+    ReadinessId.EXACT_ALARM -> Triple(stringResource(R.string.ready_exact_title), stringResource(R.string.ready_exact_text), stringResource(R.string.ready_exact_fix))
     ReadinessId.BATTERY -> Triple(stringResource(R.string.ready_battery_title), stringResource(R.string.ready_battery_text), stringResource(R.string.ready_battery_fix))
 }
