@@ -36,6 +36,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             soundUri = p[Keys.SOUND_URI],
             alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
             vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
+            classicDiscovery = p[Keys.CLASSIC] ?: defaults.classicDiscovery,
             snoozeMinutes = (p[Keys.SNOOZE_MINUTES] ?: defaults.snoozeMinutes).coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES),
         )
     }
@@ -69,7 +70,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.SNOOZE_MINUTES] = minutes.coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES) }
     }
 
+    suspend fun setClassicDiscovery(value: Boolean) {
+        store.edit { it[Keys.CLASSIC] = value }
+    }
+
     private object Keys {
+        val CLASSIC = booleanPreferencesKey("classic_discovery")
         val MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
         val SCAN_MODE = stringPreferencesKey("scan_mode")
         val GONE_SECONDS = intPreferencesKey("gone_seconds")

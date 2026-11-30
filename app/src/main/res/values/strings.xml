@@ -203,7 +203,7 @@
     <string name="alert_action_silence">Silence</string>
     <string name="alert_action_snooze">Snooze this device</string>
 
-    <string name="sound_default">Cricket chirp (built in)</string>
+    <string name="sound_default">Default alarm sound</string>
     <string name="sound_unknown">Custom sound</string>
     <string name="sound_current">Sound: %1$s</string>
     <string name="sound_pick_system">System sounds</string>
@@ -276,4 +276,7 @@
     <string name="form_prefix_note">Matches every device whose address starts with these 2 to 5 bytes, for example the manufacturer part CC:61:E5. This can match many devices nearby; consider a minimum signal strength below. Devices with random addresses will not match a manufacturer prefix.</string>
     <string name="error_prefix_invalid">Not a valid prefix. Use 2 to 5 pairs of hex digits, like CC:61:E5.</string>
     <string name="error_prefix_duplicate">This prefix is already on the list.</string>
+    <string name="settings_classic_title">Classic Bluetooth (experimental)</string>
+    <string name="settings_classic_switch">Also look for Classic Bluetooth devices</string>
+    <string name="settings_classic_text">Off by default. Runs a short Bluetooth inquiry about once a minute (every 3 minutes with the screen off) to find devices that do not advertise over Bluetooth LE, such as some older headsets and speakers. It uses more battery, devices must be discoverable, and it may not work with the screen off. Matching uses the same watch list.</string>
 </resources>

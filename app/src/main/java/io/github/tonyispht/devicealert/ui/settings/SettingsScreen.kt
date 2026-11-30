@@ -131,6 +131,15 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.vibrate, onCheckedChange = null)
             }
+            Text(stringResource(R.string.settings_classic_title), style = MaterialTheme.typography.titleMedium)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.classicDiscovery, role = Role.Switch, onValueChange = viewModel::setClassicDiscovery),
+            ) {
+                Text(stringResource(R.string.settings_classic_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.classicDiscovery, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_classic_text), style = MaterialTheme.typography.bodySmall)
             NumberSetting(
                 title = R.string.settings_snooze_title,
                 help = null,

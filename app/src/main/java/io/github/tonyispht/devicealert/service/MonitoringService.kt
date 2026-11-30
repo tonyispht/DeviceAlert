@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import io.github.tonyispht.devicealert.DeviceAlertApp
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.AppSettings
+import io.github.tonyispht.devicealert.core.ClassicDiscoveryPlan
 import io.github.tonyispht.devicealert.core.Detection
 import io.github.tonyispht.devicealert.core.DetectionProcessor
 import io.github.tonyispht.devicealert.core.MonotonicClock
@@ -22,6 +23,7 @@ import io.github.tonyispht.devicealert.core.PresenceTracker
 import io.github.tonyispht.devicealert.core.ScanPlanner
 import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.scan.BleScanController
+import io.github.tonyispht.devicealert.scan.ClassicDiscovery
 import io.github.tonyispht.devicealert.scan.ScanSupport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +51,7 @@ class MonitoringService : Service() {
     private lateinit var controller: BleScanController
     private lateinit var tracker: PresenceTracker
     private lateinit var processor: DetectionProcessor
+    private lateinit var classic: ClassicDiscovery
 
     private val screenOn = MutableStateFlow(true)
     private var settings = AppSettings()
@@ -74,6 +77,12 @@ class MonitoringService : Service() {
         notifications.ensureChannels()
         tracker = PresenceTracker(MonotonicClock)
         processor = DetectionProcessor(tracker, MonotonicClock)
+        classic = ClassicDiscovery(
+            context = this,
+            scope = scope,
+            onObservation = ::onObservation,
+            log = { container.eventLog.add(it) },
+        )
         controller = BleScanController(
             context = this,
             scope = scope,
@@ -107,6 +116,7 @@ class MonitoringService : Service() {
     override fun onDestroy() {
         container.eventLog.add("service destroyed")
         unregisterReceivers()
+        classic.shutdown()
         controller.shutdown()
         container.monitoringState.update {
             it.copy(serviceRunning = false, scanner = ScannerStatus.STOPPED, devices = emptyList())
@@ -175,6 +185,10 @@ class MonitoringService : Service() {
         processor.setEntries(entries)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
         controller.setPlan(ScanPlanner.plan(entries, screen), newSettings.scanMode, screen)
+        classic.update(
+            shouldRun = ClassicDiscoveryPlan.shouldRun(newSettings.classicDiscovery, entries.count { it.enabled }),
+            isScreenOn = screen,
+        )
         publish()
     }
 

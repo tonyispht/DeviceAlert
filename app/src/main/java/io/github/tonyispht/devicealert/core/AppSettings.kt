@@ -25,4 +25,6 @@ data class AppSettings(
     val alertSeconds: Int = DEFAULT_ALERT_SECONDS,
     val vibrate: Boolean = true,
     val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
+    /** Optional Classic Bluetooth discovery, off by default. */
+    val classicDiscovery: Boolean = false,
 )

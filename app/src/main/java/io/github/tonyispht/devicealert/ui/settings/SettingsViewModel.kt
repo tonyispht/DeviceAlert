@@ -68,6 +68,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setSoundUri(uri) }
     }
 
+    fun setClassicDiscovery(value: Boolean) {
+        viewModelScope.launch { repository.setClassicDiscovery(value) }
+    }
+
     fun setVibrate(value: Boolean) {
         viewModelScope.launch { repository.setVibrate(value) }
     }

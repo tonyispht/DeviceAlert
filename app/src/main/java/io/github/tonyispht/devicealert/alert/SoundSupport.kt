@@ -12,12 +12,8 @@ import io.github.tonyispht.devicealert.R
 /** Helpers about the alert sound and the conditions that can silence it. */
 object SoundSupport {
 
-    /** The built-in cricket chirp, bundled in the app. This is the default alert sound. */
-    fun defaultAlarmUri(context: Context): Uri =
-        Uri.parse("android.resource://${context.packageName}/${R.raw.cricket_chirp}")
-
-    /** The phone's own alarm sound, used only if the bundled sound or the chosen one cannot be played. */
-    fun systemAlarmUri(): Uri? =
+    /** The phone's own default alarm sound. This is the default alert sound; no sound file is bundled in the app. */
+    fun defaultAlarmUri(): Uri? =
         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
 
