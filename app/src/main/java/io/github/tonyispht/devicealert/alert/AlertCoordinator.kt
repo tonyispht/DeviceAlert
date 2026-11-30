@@ -1,6 +1,7 @@
 package io.github.tonyispht.devicealert.alert
 
 import android.content.Context
+import android.media.AudioManager
 import android.net.Uri
 import io.github.tonyispht.devicealert.core.Detection
 import io.github.tonyispht.devicealert.core.SnoozeBook
@@ -45,18 +46,23 @@ class AlertCoordinator(
             val uri = (detection.entry.soundUri ?: s.soundUri)?.let { runCatching { Uri.parse(it) }.getOrNull() }
             player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate)) { result ->
                 if (result != PlayResult.PLAYED) {
+                    // With headphones connected the notification sound would come out of the speaker, so skip it.
+                    val headphones = SoundSupport.headphoneOutput(context.getSystemService(AudioManager::class.java)) != null
                     state.update {
                         it.copy(
-                            lastError = if (result == PlayResult.BLOCKED) {
-                                "Alarm audio blocked by Android; used the notification sound instead"
-                            } else {
-                                "Alarm sound could not be played; used the notification sound instead"
+                            lastError = when {
+                                result == PlayResult.NO_ROUTE -> "Could not route the alert sound to the headphones; no sound played"
+                                headphones -> "Alarm audio blocked or failed with headphones connected; no sound played"
+                                result == PlayResult.BLOCKED -> "Alarm audio blocked by Android; used the notification sound instead"
+                                else -> "Alarm sound could not be played; used the notification sound instead"
                             },
                         )
                     }
-                    // Re-post on the sound channel so the system plays it. Cancel first so it alerts again.
-                    notifications.cancel(detection.address)
-                    notifications.post(detection, historyId, now, withChannelSound = true, alarmVolumeZero = volumeZero)
+                    if (!headphones) {
+                        // Re-post on the sound channel so the system plays it. Cancel first so it alerts again.
+                        notifications.cancel(detection.address)
+                        notifications.post(detection, historyId, now, withChannelSound = true, alarmVolumeZero = volumeZero)
+                    }
                 }
             }
         }

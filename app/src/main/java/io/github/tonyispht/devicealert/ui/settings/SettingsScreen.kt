@@ -107,12 +107,14 @@ fun SettingsScreen(
                             PlayResult.PLAYED -> R.string.settings_test_played
                             PlayResult.BLOCKED -> R.string.settings_test_blocked
                             PlayResult.FAILED -> R.string.settings_test_failed
+                            PlayResult.NO_ROUTE -> R.string.settings_test_no_route
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             Text(stringResource(R.string.settings_dnd_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.settings_headphones_note), style = MaterialTheme.typography.bodySmall)
 
             NumberSetting(
                 title = R.string.settings_duration_title,

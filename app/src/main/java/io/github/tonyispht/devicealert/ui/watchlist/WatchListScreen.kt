@@ -1,5 +1,7 @@
 package io.github.tonyispht.devicealert.ui.watchlist
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,12 +50,15 @@ fun WatchListScreen(
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<WatchEntry?>(null) }
+    var showImport by remember { mutableStateOf(false) }
+    val summary = viewModel.importSummary
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.watchlist_title)) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
+                actions = { TextButton(onClick = { showImport = true }) { Text(stringResource(R.string.import_button)) } },
             )
         },
         floatingActionButton = {
@@ -79,6 +86,31 @@ fun WatchListScreen(
                 }
             }
         }
+    }
+
+    if (showImport) {
+        ImportDialog(
+            onDismiss = { showImport = false },
+            onImport = {
+                viewModel.import(it)
+                showImport = false
+            },
+        )
+    }
+    if (summary != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::clearImportSummary,
+            title = { Text(stringResource(R.string.import_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.import_result, summary.entries.size, summary.duplicates, summary.invalid.size))
+                    if (summary.invalid.isNotEmpty()) {
+                        Text(stringResource(R.string.import_invalid_lines, summary.invalid.joinToString { it.first.toString() }))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::clearImportSummary) { Text(stringResource(R.string.action_ok)) } },
+        )
     }
 
     pendingDelete?.let { entry ->
@@ -152,3 +184,46 @@ private fun detailSummary(entry: WatchEntry): String {
     val rssi = entry.minRssi?.let { stringResource(R.string.summary_min_rssi, it) }
     return listOfNotNull(cooldown, rssi).joinToString(" · ")
 }
+
+@Composable
+private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var fileError by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val loaded = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(MAX_IMPORT_CHARS) }
+            }.getOrNull()
+            if (loaded == null) fileError = true else {
+                fileError = false
+                text = loaded
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.import_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text(stringResource(R.string.import_hint)) },
+                    minLines = 5,
+                    maxLines = 10,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (fileError) Text(stringResource(R.string.import_file_error), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { picker.launch(arrayOf("text/*")) }) { Text(stringResource(R.string.import_load_file)) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onImport(text) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.import_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+private const val MAX_IMPORT_CHARS = 200_000

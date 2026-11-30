@@ -38,6 +38,8 @@ class AlertNotifications(private val context: Context) {
                 enableVibration(false)
             },
         )
+        // The first builds used the system alarm sound on this channel; a channel's sound cannot change, so it was replaced.
+        system.deleteNotificationChannel("alerts_sound")
         system.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_SOUND,
@@ -45,9 +47,9 @@ class AlertNotifications(private val context: Context) {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.channel_alerts_sound_description)
-                // A channel's sound is fixed once created, so this fallback always uses the default alarm sound.
+                // A channel's sound is fixed once created, so this fallback always uses the built-in default sound.
                 setSound(
-                    SoundSupport.defaultAlarmUri(),
+                    SoundSupport.defaultAlarmUri(context),
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -114,7 +116,7 @@ class AlertNotifications(private val context: Context) {
 
     companion object {
         const val CHANNEL_SILENT = "alerts"
-        const val CHANNEL_SOUND = "alerts_sound"
+        const val CHANNEL_SOUND = "alerts_sound_v2"
         const val EXTRA_DETECTION_ID = "io.github.tonyispht.devicealert.extra.DETECTION_ID"
 
         /** One notification per device, in a range that never collides with the service notifications (1, 2). */
