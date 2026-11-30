@@ -4,7 +4,9 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 
 ## Current status
 
-**Phase 1 (Skeleton): complete.** CI run 46520267971 on commit 8b58b31 passed (tests, lint, debug build) and uploaded the `devicealert-debug-apk` artifact. The APK has not been installed on a device.
+**Phase 2 (Core logic): code complete, CI result below.** Phase 1 (Skeleton) is complete.
+
+**Phase 1:** CI run 46520267971 on commit 8b58b31 passed (tests, lint, debug build) and uploaded the `devicealert-debug-apk` artifact. The APK has not been installed on a device.
 
 ## Phase log
 
@@ -18,6 +20,23 @@ Source of truth for build state. Read this and `PROMPT.md` at the start of every
 - Docs: README, TESTING (hardware test plan, all Not tested), this file.
 
 Verified locally in the authoring workspace (not on a phone): `./gradlew testDebugUnitTest lintDebug assembleDebug` succeeded and produced `app-debug.apk`. No unit tests exist yet. The app has not been installed or run on any device or emulator.
+
+### Phase 2: Core logic
+
+- Plain Kotlin classes in `core/` with an injectable `Clock`: `MacAddress`, `DeviceMatcher`, `PresenceTracker`, `ScanRateLimiter`, `WatchEntryValidator`.
+- Room storage for the watch list (`data/`), schema exported to `app/schemas/`. Manual DI via `AppContainer`.
+- Watch list UI (add, edit, delete, enable/disable) with MVVM ViewModels; Home links to it.
+- 76 unit tests, all passing locally (`./gradlew testDebugUnitTest`): MAC normalization, matching (exact, contains, ignore-case, cached name, min RSSI, disabled), MAC+name on one device alerts once, presence/cooldown boundaries, repeated packets, scan-restart gaps, rate limiter window boundaries, validation.
+- Lint and debug build succeed locally. The UI has not been run on a device or emulator; Room storage and the screens are untested beyond compiling.
+
+Behavior decisions to confirm:
+
+- A device alerts on first sighting. Later it alerts only if the gap since its previous sighting is at least the gone period (default 60 s) AND at least the entry's cooldown has passed since the last alert. Boundaries are inclusive.
+- If a device returns after the gone period but before the cooldown ends, it is suppressed, and stays suppressed while it keeps advertising; it must leave and return again to alert.
+- One device matching several entries alerts once: devices are keyed by MAC address, and the MAC entry is the primary entry (else lowest id); its label and cooldown apply.
+- Timing uses a monotonic clock, so after a process restart devices are treated as new and may alert again.
+- Not added yet: detection history table (Phase 4) and DataStore settings (added when the settings screen is built, Phase 3 to 5). Not needed by Phase 2 logic.
+- Scan nearby, permissions and the service are Phase 3.
 
 ## Version decisions (checked 2026-11-30)
 
@@ -35,7 +54,7 @@ Verified locally in the authoring workspace (not on a phone): `./gradlew testDeb
 ## Differences from the prompt
 
 - The prompt says "compile and target the latest stable SDK (API 37 or newer)". compileSdk is 37.2 (a minor API release of 37) because libraries demand it; targetSdk is 37.
-- Room and DataStore are not added yet (Phase 2), to keep the Phase 1 build small.
+- DataStore is not added yet; no settings exist to store. Room is in for the watch list. The history table arrives in Phase 4.
 
 ## Open items
 
@@ -44,4 +63,4 @@ Verified locally in the authoring workspace (not on a phone): `./gradlew testDeb
 
 ## Next
 
-Phase 2: storage, watch list UI, matching, presence and rate limiter, with unit tests.
+Phase 3: permissions, Scan nearby, foreground service, filtered scanning and recovery. Needs your approval of Phase 2 first.

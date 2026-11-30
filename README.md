@@ -2,7 +2,7 @@
 
 An Android app that watches in the background for Bluetooth devices on a list you define. When one is detected it sounds an alert and shows which device it was.
 
-> **Status: early development (Phase 1 of 6, skeleton).** The current build only shows a placeholder screen. Scanning, the watch list and alerts are not implemented yet. Nothing here has been tested on a phone. See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: early development (Phase 2 of 6).** You can add, edit, delete and enable/disable watch list entries. Scanning, monitoring and alerts are not implemented yet. Nothing here has been tested on a phone. See [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Planned features
 
@@ -17,7 +17,7 @@ No internet permission, no analytics, no ads, no Google Play Services.
 
 ## Permissions
 
-The Phase 1 build declares **no permissions**. Planned for later phases, each requested step by step with an explanation:
+The current build declares **no permissions**. Planned for later phases, each requested step by step with an explanation:
 
 | Permission | Why |
 |---|---|

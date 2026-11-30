@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Phase 1 skeleton: no permissions yet. Bluetooth, notification and
+    <!-- No permissions yet (through Phase 2). Bluetooth, notification and
          foreground service permissions are added in Phase 3. This app never
          requests the INTERNET permission. -->
 
     <application
+        android:name=".DeviceAlertApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

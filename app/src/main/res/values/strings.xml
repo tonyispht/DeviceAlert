@@ -7,6 +7,58 @@
     <string name="home_status_stopped">Stopped</string>
     <string name="home_start">Start monitoring</string>
     <string name="home_start_unavailable_description">Monitoring is not available yet. It is added in a later build phase.</string>
-    <string name="home_phase_note">Skeleton build. Scanning, the watch list and alerts are not implemented yet.</string>
+    <string name="home_phase_note">Early build. You can manage the watch list, but scanning and alerts are not implemented yet.</string>
     <string name="home_limits_note">Detection can be delayed or missed, and a match does not prove a device\'s identity. Do not rely on this app for safety-critical alerts.</string>
+    <string name="home_open_watchlist">Watch list</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+
+    <string name="watchlist_title">Watch list</string>
+    <string name="watchlist_add">Add device</string>
+    <string name="watchlist_empty">No devices yet. Tap "Add device" to watch for a Bluetooth device by its address or name.</string>
+    <string name="watchlist_delete_title">Delete entry?</string>
+    <string name="watchlist_delete_message">"%1$s" will be removed from the watch list.</string>
+    <string name="watchlist_toggle_on">%1$s is enabled. Double tap to disable.</string>
+    <string name="watchlist_toggle_off">%1$s is disabled. Double tap to enable.</string>
+
+    <string name="summary_mac">Address %1$s</string>
+    <string name="summary_name">Name "%1$s" (%2$s)</string>
+    <string name="summary_cooldown">Cooldown %1$d s</string>
+    <string name="summary_min_rssi">Minimum signal %1$d dBm</string>
+    <string name="mode_exact">exact, case-sensitive</string>
+    <string name="mode_contains">contains</string>
+    <string name="mode_ignore_case">ignore case</string>
+    <string name="mode_contains_ignore_case">contains, ignore case</string>
+
+    <string name="form_title_add">Add device</string>
+    <string name="form_title_edit">Edit device</string>
+    <string name="form_not_found">This entry no longer exists.</string>
+    <string name="form_label">Label</string>
+    <string name="form_match_type">Match by</string>
+    <string name="form_type_mac">Address (MAC)</string>
+    <string name="form_type_name">Name</string>
+    <string name="form_value_mac">MAC address</string>
+    <string name="form_value_name">Device name</string>
+    <string name="form_mac_rotation_note">Many phones, watches and privacy-focused devices change their address regularly, so a saved address may stop matching.</string>
+    <string name="form_name_exact_note">Names match exactly and case-sensitively by default. Names can be missing, shared or spoofed, so a match does not prove identity.</string>
+    <string name="form_name_contains">Name contains this text</string>
+    <string name="form_name_ignore_case">Ignore upper/lower case</string>
+    <string name="warning_screen_on_only">May not work with screen off.</string>
+    <string name="form_cooldown">Cooldown (seconds)</string>
+    <string name="form_min_rssi">Minimum signal strength (dBm, optional)</string>
+    <string name="form_min_rssi_hint">Between -127 and 0, for example -70. Leave empty for no limit. Signal strength is not an accurate distance.</string>
+    <string name="form_sound_note">Alert sound: the default alarm sound is used. Choosing a sound comes in a later version.</string>
+    <string name="form_enabled">Enabled</string>
+    <string name="form_save_failed">Could not save. Try again.</string>
+
+    <string name="error_label_empty">Enter a label.</string>
+    <string name="error_value_empty">Enter a value.</string>
+    <string name="error_mac_invalid">Not a valid MAC address. Use six pairs of hex digits, like AA:BB:CC:DD:EE:FF.</string>
+    <string name="error_mac_duplicate">This address is already on the list.</string>
+    <string name="error_name_duplicate">An entry with this name and matching mode already exists.</string>
+    <string name="error_cooldown_invalid">Enter a whole number from 0 to 86400.</string>
+    <string name="error_rssi_invalid">Enter a whole number from -127 to 0, or leave empty.</string>
 </resources>
