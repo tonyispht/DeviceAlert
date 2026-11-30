@@ -106,6 +106,23 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P3-12 | Notification permission denied | Deny notifications, start monitoring. | Monitoring runs. Home explains notifications are recommended. | Not tested |
 | P3-13 | Android 12 vs 13+ | If you can, test the notification Fix button on Android 12. | It opens notification settings (no runtime prompt exists there). | Not tested |
 | P3-14 | Reopen after force stop | Force stop, reopen the app. | Home says monitoring was on but is not running and offers Start. | Not tested |
+| P4-1 | Alert while app closed | Monitoring on, app removed from Recents, screen off. Bring Test A in range. | Heads-up notification appears with device label, name, address, signal. Sound plays. Vibration if enabled. | Not tested |
+| P4-2 | Alert while screen on, other app in front | Use another app, bring Test A in range. | Heads-up notification and sound. Record whether audio played or only the notification. | Not tested |
+| P4-3 | Silence button | During a sounding alert, tap Silence in the notification. | Sound and vibration stop at once. Notification stays or dismisses as designed. | Not tested |
+| P4-4 | Snooze button | Tap Snooze on an alert. Keep the device in range. | No further alerts for that entry for the snooze time. Other entries still alert. Alerts resume after. | Not tested |
+| P4-5 | Alert duration | Set duration to 10 s. Trigger an alert, do nothing. | Sound stops by itself after about 10 s. | Not tested |
+| P4-6 | Per-entry sound | Give one entry a custom sound (system alarm, then a file). Trigger it and another entry. | Each plays its own sound. Custom file still plays after a reboot. | Not tested |
+| P4-7 | Test alert button | Settings > Test alert, with app in foreground and then with the screen off (press, lock quickly). | Result text says played, blocked or failed. Record the result for each case. | Not tested |
+| P4-8 | Alarm volume zero | Set alarm volume to 0. | Settings and Home show a warning. Raising the volume clears it after returning to the app. | Not tested |
+| P4-9 | Do Not Disturb | Turn on Do Not Disturb (priority only). Trigger an alert. | Record whether sound and heads-up appear. Note the wording shown in Settings matches what happened. | Not tested |
+| P4-10 | Android 17 hardening on | `adb shell cmd audio set-enable-hardening enable`. Trigger an alert with app closed, screen off. | Record whether sound plays. If blocked, the notification channel sound plays instead, once, never both. | Not tested |
+| P4-11 | Android 17 hardening throw | `adb shell cmd audio set-enable-hardening throw`. Trigger an alert. | No crash. Alert still shown. Record logcat: `adb logcat -d | grep -i devicealert`. | Not tested |
+| P4-12 | Android 17 hardening off | `adb shell cmd audio set-enable-hardening disable`. Trigger an alert. | Sound plays. Compare with P4-10. | Not tested |
+| P4-13 | No double sound | In P4-10 and P4-12, listen for the sound once only. | Exactly one sound per alert. | Not tested |
+| P4-14 | History | Trigger a few alerts. Open History, tap a row. | Rows newest first with label, name, address, signal, time. Details screen opens. Clear History asks to confirm, then empties. | Not tested |
+| P4-15 | Notification tap | Tap the alert notification body. | App opens on that detection's Details screen. | Not tested |
+| P4-16 | Cooldown | Keep a device in range 10 min. | One alert, not repeated until it was gone for the "gone" time and returns. | Not tested |
+| P4-17 | Notifications blocked per channel | Disable the Alerts channel in system settings. | Home or Settings tells you; no crash. Record whether sound still plays. | Not tested |
 
 ## Log template
 

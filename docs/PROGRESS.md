@@ -80,4 +80,12 @@ Untested (needs hardware): everything that touches Bluetooth, the service on a r
 
 ## Next
 
-Phase 4: alerts (sound, vibration, notifications with Silence/Snooze, History) and Android 17 background audio handling.
+## Phase 4 (built, awaiting hardware results)
+
+Added: alert coordinator, audio player with focus-failure detection, two notification channels, Silence/Snooze actions, per-entry and default sounds, duration, vibration, snooze, Test alert, History and Details screens, readiness items for alarm volume, Do Not Disturb and exact alarm. Database v2 with a migration. 
+
+Not verified: all of it on hardware (TESTING.md P4-1 to P4-17). Android 17 behaviour is described in ANDROID17_AUDIO.md and is unverified.
+
+## Next
+
+Phase 5: reboot resume, battery guidance, diagnostics and log export.

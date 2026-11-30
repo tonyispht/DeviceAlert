@@ -9,8 +9,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tonyispht.devicealert.core.AppSettings
+import io.github.tonyispht.devicealert.core.MAX_ALERT_SECONDS
 import io.github.tonyispht.devicealert.core.MAX_GONE_SECONDS
+import io.github.tonyispht.devicealert.core.MAX_SNOOZE_MINUTES
+import io.github.tonyispht.devicealert.core.MIN_ALERT_SECONDS
 import io.github.tonyispht.devicealert.core.MIN_GONE_SECONDS
+import io.github.tonyispht.devicealert.core.MIN_SNOOZE_MINUTES
 import io.github.tonyispht.devicealert.core.ScanModeSetting
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,6 +33,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 ?.let { name -> runCatching { ScanModeSetting.valueOf(name) }.getOrNull() }
                 ?: defaults.scanMode,
             goneSeconds = (p[Keys.GONE_SECONDS] ?: defaults.goneSeconds).coerceIn(MIN_GONE_SECONDS, MAX_GONE_SECONDS),
+            soundUri = p[Keys.SOUND_URI],
+            alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
+            vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
+            snoozeMinutes = (p[Keys.SNOOZE_MINUTES] ?: defaults.snoozeMinutes).coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES),
         )
     }
 
@@ -44,9 +52,30 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.GONE_SECONDS] = seconds.coerceIn(MIN_GONE_SECONDS, MAX_GONE_SECONDS) }
     }
 
+    /** Null selects the default alarm sound. */
+    suspend fun setSoundUri(uri: String?) {
+        store.edit { if (uri == null) it.remove(Keys.SOUND_URI) else it[Keys.SOUND_URI] = uri }
+    }
+
+    suspend fun setAlertSeconds(seconds: Int) {
+        store.edit { it[Keys.ALERT_SECONDS] = seconds.coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS) }
+    }
+
+    suspend fun setVibrate(value: Boolean) {
+        store.edit { it[Keys.VIBRATE] = value }
+    }
+
+    suspend fun setSnoozeMinutes(minutes: Int) {
+        store.edit { it[Keys.SNOOZE_MINUTES] = minutes.coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES) }
+    }
+
     private object Keys {
         val MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
         val SCAN_MODE = stringPreferencesKey("scan_mode")
         val GONE_SECONDS = intPreferencesKey("gone_seconds")
+        val SOUND_URI = stringPreferencesKey("sound_uri")
+        val ALERT_SECONDS = intPreferencesKey("alert_seconds")
+        val VIBRATE = booleanPreferencesKey("vibrate")
+        val SNOOZE_MINUTES = intPreferencesKey("snooze_minutes")
     }
 }

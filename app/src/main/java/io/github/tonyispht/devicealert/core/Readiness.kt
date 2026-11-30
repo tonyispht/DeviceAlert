@@ -10,6 +10,9 @@ enum class ReadinessId {
     NOTIFICATIONS,
     BACKGROUND_LOCATION,
     BATTERY,
+    ALARM_VOLUME,
+    DO_NOT_DISTURB,
+    EXACT_ALARM,
 }
 
 /** One line of the Home checklist. Required items block Start; the others only reduce reliability. */

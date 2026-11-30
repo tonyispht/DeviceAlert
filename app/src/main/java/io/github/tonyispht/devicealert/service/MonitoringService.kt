@@ -190,6 +190,7 @@ class MonitoringService : Service() {
                 ),
             )
         }
+        container.alertCoordinator.onDetection(detection)
         publish()
     }
 
