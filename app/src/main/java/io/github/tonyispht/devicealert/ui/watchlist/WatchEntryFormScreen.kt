@@ -1,6 +1,8 @@
 package io.github.tonyispht.devicealert.ui.watchlist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -182,16 +184,20 @@ fun WatchEntryFormScreen(
             Text(stringResource(R.string.form_sound_title), style = MaterialTheme.typography.labelLarge)
             SoundChooser(uri = form.soundUri, onChange = { u -> viewModel.update { it.copy(soundUri = u) } })
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(
+                    value = form.enabled,
+                    role = Role.Switch,
+                    onValueChange = { c -> viewModel.update { it.copy(enabled = c) } },
+                ),
+            ) {
                 Text(
                     stringResource(R.string.form_enabled),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                Switch(
-                    checked = form.enabled,
-                    onCheckedChange = { c -> viewModel.update { it.copy(enabled = c) } },
-                )
+                Switch(checked = form.enabled, onCheckedChange = null)
             }
 
             if (viewModel.saveFailed) {

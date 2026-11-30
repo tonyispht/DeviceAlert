@@ -1,6 +1,7 @@
 package io.github.tonyispht.devicealert.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -123,9 +124,12 @@ fun SettingsScreen(
                 current = settings.alertSeconds,
                 field = viewModel.duration,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.vibrate, role = Role.Switch, onValueChange = viewModel::setVibrate),
+            ) {
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = settings.vibrate, onCheckedChange = viewModel::setVibrate)
+                Switch(checked = settings.vibrate, onCheckedChange = null)
             }
             NumberSetting(
                 title = R.string.settings_snooze_title,

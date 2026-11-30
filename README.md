@@ -60,7 +60,9 @@ These apply to the finished app and will also be shown in it.
 - Names can be missing, change, be shared or be spoofed. A match does not prove a device's identity.
 - A device that is not advertising or discoverable may not be detected, including some devices already connected to another device.
 - Bluetooth LE scanning does not find every Bluetooth device. Classic discovery is optional and limited.
-- Name matching with "contains" or ignore-case may not work with the screen off.
+- Name matching with "contains" or ignore-case, and address prefix matching, may not work with the screen off.
+- On Android 17, background alert sound depends on an exception for alarm apps that is unverified; if Android blocks it the app falls back to the notification sound, or to no sound when headphones are connected.
+- Resuming after a reboot may be refused by Android; the app then shows a notification to open it.
 - Detection can be delayed or missed. Signal strength (RSSI) is not an accurate distance. **Do not use this as a safety-critical alarm.**
 - Force stop ends monitoring until you open the app again.
 - Phone-maker battery restrictions can stop background scanning. See https://dontkillmyapp.com for device-specific steps.
