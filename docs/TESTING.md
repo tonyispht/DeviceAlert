@@ -1,0 +1,95 @@
+# Hardware test plan
+
+These tests need a real phone and real Bluetooth devices. None have been run. Every result starts as **Not tested**. Record Pass, Fail or Not tested for each, with the app version and Android version.
+
+This plan covers the finished app. Tests that depend on a phase that is not built yet will fail or not apply until that phase ships (see `docs/PROGRESS.md`).
+
+## Setup
+
+- Phone model / ROM / Android version: ________
+- App version (Settings > Diagnostics): ________
+- Test device A (BLE, advertises a name): label it "Test A" in the watch list. Use a device you own.
+- Test device B (second BLE device): label "Test B".
+- Add Test A by **MAC** and Test B by **name** unless a test says otherwise. Use "Scan nearby" to add them.
+- Set alarm volume above zero. Disable Do Not Disturb unless the test says otherwise.
+- Grant all permissions and the battery optimization exemption unless the test says otherwise.
+
+## Useful adb commands
+
+Enable USB debugging, connect, then (replace `io.github.tonyispht.devicealert` only if the package changes):
+
+```
+adb devices
+adb logcat -s DeviceAlert                                   # app log tag (planned)
+adb shell dumpsys activity services io.github.tonyispht.devicealert
+adb shell dumpsys bluetooth_manager | grep -i -A5 scan      # active scans (output varies by ROM)
+adb shell dumpsys power | grep -i -E "Display Power|mWakefulness"
+adb shell dumpsys deviceidle whitelist | grep devicealert   # battery exemption
+adb shell cmd appops get io.github.tonyispht.devicealert
+adb shell dumpsys notification --noredact | grep -i devicealert
+adb shell am force-stop io.github.tonyispht.devicealert     # test 21
+adb shell svc bluetooth disable ; adb shell svc bluetooth enable   # tests 15-16
+adb shell pm revoke io.github.tonyispht.devicealert android.permission.BLUETOOTH_SCAN
+adb shell pm grant  io.github.tonyispht.devicealert android.permission.BLUETOOTH_SCAN
+adb shell input keyevent KEYCODE_POWER                      # toggle screen
+adb shell settings get global zen_mode                      # Do Not Disturb state
+adb reboot
+```
+
+Always bring the test device into range **after** any waiting period, so it triggers a new detection. Before each test, make sure the device has been out of range for longer than the "gone" period (default 60 s) and cooldown (default 5 min).
+
+## Tests
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| 1 | App open, MAC match | Start monitoring with app visible. Bring Test A into range. | Alert sound plays for about 10 s, vibration, high-priority notification with label, name, address, RSSI, time. Home shows Test A as detected. Detection appears in History. | Not tested |
+| 2 | App open, name match | Same as 1 with Test B (name entry). | Same as 1. | Not tested |
+| 3 | Closed from Recents | Start monitoring. Swipe the app out of Recents. Wait 2 min. Bring Test A into range. | Ongoing notification stays. Alert fires. Tapping the notification opens detection details. | Not tested |
+| 4 | Screen off 1 min | Start monitoring, turn the screen off, wait 1 min, bring Test A into range. | Alert fires within a few seconds to tens of seconds. | Not tested |
+| 5 | Screen off 15 min | As 4 but wait 15 min. | Alert fires. Diagnostics shows scan restarts about every 4 min and a restart count that increased. | Not tested |
+| 6 | Screen off 60 min | As 4 but wait 60 min. | Alert fires. No unbounded restart count, no rate-limit errors in Diagnostics. | Not tested |
+| 7 | Idle overnight | Start monitoring, leave the phone idle (screen off, unplugged) about 8 h. Then bring Test A into range. Note battery drop. | Service still running, alert fires. Record battery percent used. | Not tested |
+| 8 | Reboot with resume on | Enable "Resume after reboot", start monitoring, reboot, unlock once if the ROM requires, wait 2 min, bring Test A into range. | Service restarts without opening the app. Alert fires, or the app clearly shows what must be re-armed (see 9). | Not tested |
+| 9 | Reboot, Android 17 audio | Same as 8. Check whether alarm sound plays. | Either sound plays, or a notification asks the user to tap to re-arm and the Home readiness checklist says alarms are not ready. Never a silent failure with "ready" shown. No double sound. | Not tested |
+| 10 | Reboot with resume off | Disable resume, start monitoring, reboot. | Monitoring stays stopped. No service notification. | Not tested |
+| 11 | Reboot after Stop | Start, then Stop monitoring, reboot with resume on. | Monitoring stays stopped (resume only if it was on before). | Not tested |
+| 12 | Device leaving and returning (short) | Alert once. Take Test A out of range and back within 30 s. | No second alert (gone period not elapsed). | Not tested |
+| 13 | Device leaving and returning (long) | Alert once. Take Test A out of range for more than 6 min, then back. | Second alert fires (gone period and cooldown elapsed). | Not tested |
+| 14 | Device gone but cooldown not elapsed | Set cooldown to 10 min. Alert, leave for 2 min, return. | No alert until the cooldown has passed. | Not tested |
+| 15 | Bluetooth off then on | While monitoring, turn Bluetooth off for 1 min, then on. Bring Test A into range. | Home shows Bluetooth off while off. Scanning resumes automatically after it comes on. Alert fires. Notification status reflects both states. | Not tested |
+| 16 | Bluetooth toggled rapidly | Toggle Bluetooth off/on 5 times quickly. | No crash. Scanning recovers. No rate-limit errors persist. | Not tested |
+| 17 | Revoked permission | While monitoring, revoke `BLUETOOTH_SCAN` (adb or Settings). | No crash. Monitoring stops or pauses and says why. Readiness checklist shows the fix button. After re-granting, monitoring can be restarted. | Not tested |
+| 18 | Notification permission denied | Revoke notifications, start monitoring. | App explains the limit. Foreground service behavior matches the explanation. No crash. | Not tested |
+| 19 | Two devices at once | Bring Test A and Test B into range together. | Both listed in Home and History. Sounds do not overlap. One notification per device. | Not tested |
+| 20 | Device matching both MAC and name | Add Test A twice (one MAC entry, one name entry). Trigger detection. | One alert only. | Not tested |
+| 21 | Force stop | `adb shell am force-stop ...` while monitoring. Bring Test A into range. | No alert and no notification (expected Android behavior). After opening the app, Home shows monitoring stopped. | Not tested |
+| 22 | Name matching: exact | Entry with the exact advertised name, correct case. Then wrong case. | Matches with correct case. No match with wrong case. | Not tested |
+| 23 | Name matching: contains / ignore case, screen on | Enable "contains" for a partial name. Keep the screen on. | Matches. UI shows the "may not work with screen off" warning. | Not tested |
+| 24 | Name matching: contains, screen off | As 23 but turn the screen off first. | May not alert. Record the result. The UI must have said this might happen. | Not tested |
+| 25 | MAC matching, public address | Add a device with a public address by MAC. Screen off. | Alert fires. | Not tested |
+| 26 | MAC matching, random address | Add a device that uses a random address by MAC (for example a phone or watch). Screen on, then off. | Record which works. Limits must match what the UI says. | Not tested |
+| 27 | Minimum RSSI | Set a strict minimum RSSI. Test at a distance. | No alert below the threshold, alert above it. | Not tested |
+| 28 | Silent mode | Set the phone to silent/vibrate. Trigger detection. | Alarm still plays (alarm stream) at alarm volume. Vibration occurs. | Not tested |
+| 29 | Alarm volume zero | Set alarm volume to zero. | App warns before and at alert time. No change to system volume. | Not tested |
+| 30 | Do Not Disturb (priority only, alarms allowed) | Enable DND with alarms allowed. | Alarm plays. | Not tested |
+| 31 | Do Not Disturb (total silence / alarms off) | Enable DND with alarms blocked. | Alarm is silenced as Android specifies. The app explained this limit beforehand. | Not tested |
+| 32 | Silence action | Trigger an alert. Tap Silence in the notification. | Sound stops. Detection stays in History. | Not tested |
+| 33 | Snooze this device | Trigger an alert. Tap Snooze this device. | No further alerts for that device for the snooze time; other devices still alert. | Not tested |
+| 34 | Custom sound | Pick a custom sound file, restart the app and the phone. Trigger detection. | Custom sound plays; if the file is unavailable, default alarm sound plays. | Not tested |
+| 35 | Stop action in notification | Tap Stop in the ongoing notification. | Service ends, notification disappears, Home shows Stopped. | Not tested |
+| 36 | Empty watch list | Disable or delete all entries and press Start. | App refuses or explains. No unfiltered scan runs (check `dumpsys bluetooth_manager`). | Not tested |
+| 37 | Watch list edit while monitoring | Add and remove entries quickly several times. | Scanning updates without errors or rate-limit failures. | Not tested |
+| 38 | Classic discovery (optional) | Enable Classic discovery, make a classic Bluetooth device discoverable. | Detected only while discoverable. Power and connection-disruption warnings shown. Record background behavior. | Not tested |
+| 39 | Battery optimization | Check scanning with and without the battery exemption. | Record whether alerts are delayed without it. Help link for the ROM is present. | Not tested |
+| 40 | Dark theme and TalkBack | Enable dark theme and TalkBack. Walk through every screen. | Readable colors. Every control has a spoken label. | Not tested |
+
+## Log template
+
+```
+Date:
+Phone / Android version:
+App version:
+Test #:
+Result: Pass | Fail | Not tested
+Notes (what happened, screen state, adb output):
+```
