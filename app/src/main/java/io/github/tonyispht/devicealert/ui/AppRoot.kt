@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -53,6 +54,10 @@ fun AppRoot() {
     var prefillValue by rememberSaveable { mutableStateOf("") }
     var prefillLabel by rememberSaveable { mutableStateOf("") }
     var detailsId by rememberSaveable { mutableLongStateOf(0L) }
+    // A new number for every time the form is opened. The form's ViewModel is kept per key; without this, reopening
+    // Add (or editing the same entry again) reused the finished ViewModel, which was still marked "saved" and
+    // closed the form again at once.
+    var formOpenCount by rememberSaveable { mutableIntStateOf(0) }
 
     // A tap on an alert notification asks to open that stored detection.
     val requested by container.openDetectionRequests.collectAsState()
@@ -93,8 +98,8 @@ fun AppRoot() {
             WatchListScreen(
                 viewModel = vm,
                 onBack = { route = Route.HOME },
-                onAdd = { editId = NEW_ENTRY; prefillType = ""; prefillValue = ""; prefillLabel = ""; route = Route.FORM },
-                onEdit = { id -> editId = id; prefillType = ""; prefillValue = ""; prefillLabel = ""; route = Route.FORM },
+                onAdd = { editId = NEW_ENTRY; prefillType = ""; prefillValue = ""; prefillLabel = ""; formOpenCount++; route = Route.FORM },
+                onEdit = { id -> editId = id; prefillType = ""; prefillValue = ""; prefillLabel = ""; formOpenCount++; route = Route.FORM },
             )
         }
         Route.FORM -> {
@@ -103,7 +108,7 @@ fun AppRoot() {
                 FormPrefill(MatchType.valueOf(prefillType), prefillValue, prefillLabel)
             } else null
             val vm = viewModel<WatchEntryFormViewModel>(
-                key = "form-$id-$prefillType-$prefillValue",
+                key = "form-$formOpenCount-$id-$prefillType-$prefillValue",
                 factory = viewModelFactory {
                     initializer {
                         WatchEntryFormViewModel(container.watchListRepository, id.takeIf { it != NEW_ENTRY }, prefill)
@@ -137,6 +142,7 @@ fun AppRoot() {
                     prefillType = type.name
                     prefillValue = value
                     prefillLabel = label
+                    formOpenCount++
                     route = Route.FORM
                 },
             )
