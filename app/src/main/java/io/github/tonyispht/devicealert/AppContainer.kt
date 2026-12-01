@@ -13,6 +13,7 @@ import io.github.tonyispht.devicealert.data.HistoryRepository
 import io.github.tonyispht.devicealert.data.SettingsRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.service.MonitoringState
+import io.github.tonyispht.devicealert.update.UpdateInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,4 +53,10 @@ class AppContainer(context: Context) {
 
     /** Set when a notification asks to open a stored detection; the UI navigates and clears it. */
     val openDetectionRequests: MutableStateFlow<Long?> = MutableStateFlow(null)
+
+    /** A newer release found by an update check, shown on Home and on the Updates screen. */
+    val availableUpdate: MutableStateFlow<UpdateInfo?> = MutableStateFlow(null)
+
+    /** Message from the Android installer (waiting for confirmation, or why an install failed). */
+    val updateMessage: MutableStateFlow<String?> = MutableStateFlow(null)
 }

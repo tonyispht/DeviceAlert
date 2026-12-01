@@ -158,6 +158,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P8-1 | Export and re-import | Watch list > Export list, save the text (for example to Files or a note). Delete all entries, then Import the saved text. | Same devices come back with their labels (MAC and prefix) and default options. Name entries return with the name as label. | Not tested |
 | P8-2 | Export privacy | Read the exported text before sharing it. | It contains your real MAC addresses and names, since it is your list. Nothing else (no app data). | Not tested |
 | P8-3 | Add repeatedly | Add a device, save. Add another, save. Repeat 3 times, then edit the same entry twice in a row. Also add two devices from Scan nearby. | The form opens and stays open every time; nothing flashes and closes; edit shows the saved values. | Not tested |
+| P9-1 | Check for updates | Settings > App updates > Check for updates (with a newer release published). | Shows the new version, size, notes; no crash with no network (shows an error). | Not tested |
+| P9-2 | Install update | Tap Download and install, allow installs from this app if asked, confirm the Android prompt. | Download progress, Android install prompt, app updates in place keeping the watch list and settings. | Not tested |
+| P9-3 | Automatic check | Turn on automatic check, publish a newer release, reopen the app. | Home shows an update banner; no repeated checks within 24 hours. | Not tested |
+| P9-4 | Up to date | Check for updates on the newest version. | Says you have the latest version. | Not tested |
 
 ## Log template
 

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tonyispht.devicealert.core.AppSettings
@@ -37,6 +38,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
             vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
             classicDiscovery = p[Keys.CLASSIC] ?: defaults.classicDiscovery,
+            autoUpdateCheck = p[Keys.AUTO_UPDATE] ?: defaults.autoUpdateCheck,
+            updatePrereleases = p[Keys.UPDATE_PRE] ?: defaults.updatePrereleases,
+            lastUpdateCheckMillis = p[Keys.LAST_UPDATE_CHECK] ?: defaults.lastUpdateCheckMillis,
             snoozeMinutes = (p[Keys.SNOOZE_MINUTES] ?: defaults.snoozeMinutes).coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES),
         )
     }
@@ -70,12 +74,27 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.SNOOZE_MINUTES] = minutes.coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES) }
     }
 
+    suspend fun setAutoUpdateCheck(value: Boolean) {
+        store.edit { it[Keys.AUTO_UPDATE] = value }
+    }
+
+    suspend fun setUpdatePrereleases(value: Boolean) {
+        store.edit { it[Keys.UPDATE_PRE] = value }
+    }
+
+    suspend fun setLastUpdateCheck(millis: Long) {
+        store.edit { it[Keys.LAST_UPDATE_CHECK] = millis }
+    }
+
     suspend fun setClassicDiscovery(value: Boolean) {
         store.edit { it[Keys.CLASSIC] = value }
     }
 
     private object Keys {
         val CLASSIC = booleanPreferencesKey("classic_discovery")
+        val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")
+        val UPDATE_PRE = booleanPreferencesKey("update_prereleases")
+        val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
         val MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
         val SCAN_MODE = stringPreferencesKey("scan_mode")
         val GONE_SECONDS = intPreferencesKey("gone_seconds")
