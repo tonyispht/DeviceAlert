@@ -21,9 +21,44 @@ object AppleGrouping {
         d.manufacturerHex.containsKey(APPLE_COMPANY_ID) && d.rssi >= MIN_RSSI && isRandomAddress(d.address)
 
     /** Strongest row first becomes the anchor and absorbs at most one row of each other kind. Returns anchor address to linked rows. */
-    fun group(devices: List<NearbyDevice>, kind: (NearbyDevice) -> String?): Map<String, List<NearbyDevice>> {
-        val pool = devices.filter { isCandidate(it) && kind(it) != null }.sortedByDescending { it.rssi }.toMutableList()
+    /** Rows already linked stay linked under these looser limits, so a row does not flicker when its signal wobbles. */
+    const val KEEP_RSSI_SPREAD = 9
+    const val KEEP_MIN_RSSI = -92
+    const val KEEP_SEEN_GAP_MILLIS = 12_000L
+
+    /**
+     * [previous] is the last result as anchor address to linked addresses. Those links are kept while they still
+     * hold under the looser limits, with the same anchor.
+     */
+    fun group(
+        devices: List<NearbyDevice>,
+        kind: (NearbyDevice) -> String?,
+        previous: Map<String, List<String>> = emptyMap(),
+    ): Map<String, List<NearbyDevice>> {
         val result = LinkedHashMap<String, List<NearbyDevice>>()
+        val used = HashSet<String>()
+        val byAddress = devices.associateBy { it.address }
+        for ((anchorAddress, memberAddresses) in previous) {
+            val anchor = byAddress[anchorAddress] ?: continue
+            if (anchorAddress in used || kind(anchor) == null || !anchor.manufacturerHex.containsKey(APPLE_COMPANY_ID) || anchor.rssi < KEEP_MIN_RSSI) continue
+            val kinds = mutableSetOf(kind(anchor))
+            val kept = mutableListOf<NearbyDevice>()
+            for (addr in memberAddresses) {
+                val d = byAddress[addr] ?: continue
+                val k = kind(d)
+                if (addr in used || k == null || k in kinds || d.rssi < KEEP_MIN_RSSI) continue
+                if (Math.abs(anchor.rssi - d.rssi) > KEEP_RSSI_SPREAD) continue
+                if (Math.abs(anchor.lastSeenMillis - d.lastSeenMillis) > KEEP_SEEN_GAP_MILLIS) continue
+                kinds += k
+                kept += d
+            }
+            if (kept.isNotEmpty()) {
+                result[anchorAddress] = kept
+                used += anchorAddress
+                kept.forEach { used += it.address }
+            }
+        }
+        val pool = devices.filter { it.address !in used && isCandidate(it) && kind(it) != null }.sortedByDescending { it.rssi }.toMutableList()
         while (pool.isNotEmpty()) {
             val anchor = pool.removeAt(0)
             val kinds = mutableSetOf(kind(anchor))

@@ -25,8 +25,10 @@ data class SeenDevice(
 class DetectionProcessor(
     private val tracker: PresenceTracker,
     private val clock: Clock,
+    /** Identifies a device from its advertisement; used only when a device rule is on the list. */
+    private val identify: ((Observation) -> io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity)? = null,
 ) {
-    private class Seen(var observation: Observation, var entry: WatchEntry, var lastSeen: Long)
+    private class Seen(var observation: Observation, var entry: WatchEntry, var lastSeen: Long, val address: String)
 
     private val seen = HashMap<String, Seen>()
 
@@ -40,18 +42,21 @@ class DetectionProcessor(
     }
 
     /** Returns a [Detection] when this sighting should alert, otherwise null. */
-    fun process(observation: Observation): Detection? {
+    fun process(rawObservation: Observation): Detection? {
+        val observation = enrich(rawObservation)
         val entry = DeviceMatcher.primaryMatch(entries, observation) ?: return null
         val address = MacAddress.normalize(observation.address) ?: observation.address.uppercase()
+        // A device rule alerts once per cooldown for the rule, not per address: random addresses keep changing.
+        val key = if (entry.matchType == MatchType.DEVICE_RULE) "RULE:${entry.id}" else address
         val now = clock.nowMillis()
-        val previous = seen[address]
-        if (previous == null) seen[address] = Seen(observation, entry, now)
+        val previous = seen[key]
+        if (previous == null) seen[key] = Seen(observation, entry, now, address)
         else {
             previous.observation = observation
             previous.entry = entry
             previous.lastSeen = now
         }
-        val decision = tracker.onSighting(address, entry.cooldownSeconds * 1000L)
+        val decision = tracker.onSighting(key, entry.cooldownSeconds * 1000L)
         if (decision != AlertDecision.ALERT) return null
         return Detection(
             entry = entry,
@@ -59,6 +64,13 @@ class DetectionProcessor(
             advertisedName = observation.scanRecordName ?: observation.cachedName,
             rssi = observation.rssi,
         )
+    }
+
+    private fun enrich(o: Observation): Observation {
+        val id = identify ?: return o
+        if (entries.none { it.enabled && it.matchType == MatchType.DEVICE_RULE }) return o
+        val identity = id(o)
+        return o.copy(identityTitle = identity.title, identityVendor = identity.vendor)
     }
 
     /** Matched devices seen within the gone period, strongest signal first. */
@@ -69,7 +81,7 @@ class DetectionProcessor(
             .map { (address, s) ->
                 SeenDevice(
                     label = s.entry.label,
-                    address = address,
+                    address = s.address,
                     advertisedName = s.observation.scanRecordName ?: s.observation.cachedName,
                     rssi = s.observation.rssi,
                     lastSeenMillis = s.lastSeen,

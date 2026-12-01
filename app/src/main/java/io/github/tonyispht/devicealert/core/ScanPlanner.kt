@@ -29,8 +29,10 @@ sealed interface ScanPlan {
  */
 object ScanPlanner {
 
-    fun plan(entries: List<WatchEntry>, screenOn: Boolean): ScanPlan {
+    /** [trackerWatch]: the opt-in unknown-tracker alert wants a broad scan while the screen is on, even with no entries. */
+    fun plan(entries: List<WatchEntry>, screenOn: Boolean, trackerWatch: Boolean = false): ScanPlan {
         val enabled = entries.filter { it.enabled }
+        if (trackerWatch && screenOn) return ScanPlan.Broad
         if (enabled.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
 
         if (screenOn && enabled.any { it.matchType == MatchType.MAC || it.needsSoftwareMatching }) {
@@ -48,6 +50,7 @@ object ScanPlanner {
                 when (entry.matchType) {
                     MatchType.MAC -> MacAddress.normalize(entry.matchValue)?.let { FilterSpec(address = it) }
                     MatchType.MAC_PREFIX -> null // the scan filter API cannot match part of an address
+                    MatchType.DEVICE_RULE -> null // needs the device database, so it is matched in code
                     MatchType.NAME ->
                         if (entry.needsSoftwareMatching || entry.matchValue.isEmpty()) null
                         else FilterSpec(name = entry.matchValue)

@@ -154,8 +154,8 @@ class NearbyScanner(
         _devices.value = found.values.sortedByDescending { it.rssi }
     }
 
-    private companion object {
-        const val BASE_UUID_SUFFIX = "-0000-1000-8000-00805f9b34fb"
+    companion object {
+        private const val BASE_UUID_SUFFIX = "-0000-1000-8000-00805f9b34fb"
 
         /** 16-bit UUIDs shown as 4 hex digits, everything else as the full lower-case UUID. */
         fun shortUuid(uuid: String): String {
@@ -163,7 +163,7 @@ class NearbyScanner(
             return if (u.startsWith("0000") && u.endsWith(BASE_UUID_SUFFIX)) u.substring(4, 8) else u
         }
 
-        const val PRUNE_PERIOD_MILLIS = 5_000L
-        const val STALE_AFTER_MILLIS = 30_000L
+        private const val PRUNE_PERIOD_MILLIS = 5_000L
+        private const val STALE_AFTER_MILLIS = 30_000L
     }
 }

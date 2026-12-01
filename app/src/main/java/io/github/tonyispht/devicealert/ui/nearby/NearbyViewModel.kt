@@ -12,7 +12,10 @@ import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity
 import io.github.tonyispht.devicealert.core.DeviceName
 import io.github.tonyispht.devicealert.core.DeviceNames
 import io.github.tonyispht.devicealert.data.DeviceNameRepository
+import io.github.tonyispht.devicealert.data.SeenDeviceRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
+import io.github.tonyispht.devicealert.core.MonotonicClock
+import io.github.tonyispht.devicealert.core.TrackerWatch
 import io.github.tonyispht.devicealert.scan.NearbyDevice
 import io.github.tonyispht.devicealert.scan.NearbyScanner
 import io.github.tonyispht.devicealert.scan.NearbyStatus
@@ -30,6 +33,7 @@ class NearbyViewModel(
     private val watchList: WatchListRepository,
     private val identifier: DeviceIdentifier,
     private val deviceNames: DeviceNameRepository,
+    private val seenDevices: SeenDeviceRepository,
 ) : ViewModel() {
     private val _devices = MutableStateFlow<List<NearbyDevice>>(emptyList())
 
@@ -51,6 +55,21 @@ class NearbyViewModel(
     /** For each shown row, the other rows it is probably the same Apple device as. A guess. */
     val linked: StateFlow<Map<String, List<NearbyDevice>>> = _linked
 
+    private val trackerWatch = TrackerWatch()
+    private var lastGroups: Map<String, List<String>> = emptyMap()
+    private var lastRecordMillis = 0L
+    private var establishedHistory = false
+
+    private val _trackers = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Addresses of tracker-type signals that have stayed near for a long time. A heuristic. */
+    val trackers: StateFlow<Set<String>> = _trackers
+
+    private val _newDevices = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Devices with a stable address seen for the first time since the history was established. */
+    val newDevices: StateFlow<Set<String>> = _newDevices
+
     private val _paused = MutableStateFlow(false)
     val paused: StateFlow<Boolean> = _paused
 
@@ -62,6 +81,7 @@ class NearbyViewModel(
         deviceNames.names.stateIn(viewModelScope, SharingStarted.Eagerly, DeviceNames())
 
     init {
+        viewModelScope.launch { establishedHistory = runCatching { seenDevices.count() >= ESTABLISHED_ROWS }.getOrDefault(false) }
         viewModelScope.launch {
             while (true) {
                 if (!_paused.value) refresh()
@@ -74,18 +94,43 @@ class NearbyViewModel(
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
-        var visible = scanner.devices.value.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
+        val all = scanner.devices.value
+        trackNearby(all)
+        var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         if (_groupApple.value) {
-            val groups = AppleGrouping.group(visible) { identify(it).title }
+            val groups = AppleGrouping.group(visible, { identify(it).title }, lastGroups)
+            lastGroups = groups.mapValues { (_, v) -> v.map { it.address } }
             val hidden = groups.values.flatten().mapTo(HashSet()) { it.address }
             visible = visible.filter { it.address !in hidden }
             _linked.value = groups
         } else {
+            lastGroups = emptyMap()
             _linked.value = emptyMap()
         }
         _devices.value = NearbyOrder.sort(
             visible, _sortMode.value, { it.rssi }, { it.firstSeenMillis }, { shownName(it) }, { it.address },
         )
+    }
+
+    /** Feeds the tracker check and the seen-devices history from the unfiltered scan results. */
+    private fun trackNearby(all: List<NearbyDevice>) {
+        val now = MonotonicClock.nowMillis()
+        for (d in all) {
+            if (d.manufacturerHex.isEmpty() && d.serviceUuids.isEmpty()) continue
+            if (TrackerWatch.isTracker(identify(d))) trackerWatch.onSighting(d.address, d.rssi, d.lastSeenMillis)
+        }
+        _trackers.value = all.filter { trackerWatch.isFlagged(it.address, now) }.mapTo(HashSet()) { it.address }
+        if (now - lastRecordMillis >= RECORD_EVERY_MILLIS && all.isNotEmpty()) {
+            lastRecordMillis = now
+            val sightings = all.map { SeenDeviceRepository.Sighting(it.address, it.name, identify(it).title, it.rssi) }
+            val wall = System.currentTimeMillis()
+            viewModelScope.launch {
+                val fresh = runCatching { seenDevices.record(sightings, wall) }.getOrDefault(emptySet())
+                if (establishedHistory && fresh.isNotEmpty()) {
+                    _newDevices.value = _newDevices.value + fresh.filterTo(HashSet()) { !AppleGrouping.isRandomAddress(it) }
+                }
+            }
+        }
     }
 
     fun setSortMode(mode: NearbySortMode) {
@@ -149,7 +194,14 @@ class NearbyViewModel(
         scanner.clear()
         _devices.value = emptyList()
         _linked.value = emptyMap()
+        lastGroups = emptyMap()
+        trackerWatch.clear()
         if (!_paused.value) scanner.start()
+    }
+
+    private companion object {
+        const val RECORD_EVERY_MILLIS = 10_000L
+        const val ESTABLISHED_ROWS = 20
     }
 
     override fun onCleared() {

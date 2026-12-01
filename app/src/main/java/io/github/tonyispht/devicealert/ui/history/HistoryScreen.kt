@@ -30,6 +30,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.tonyispht.devicealert.core.SeenRecord
 import io.github.tonyispht.devicealert.data.DetectionEntity
 import java.text.DateFormat
 import java.util.Date
@@ -42,6 +47,10 @@ private fun formatTime(millis: Long): String =
 fun HistoryScreen(viewModel: HistoryViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val seenState by viewModel.seen.collectAsStateWithLifecycle()
+    val seenList = seenState
+    val names by viewModel.names.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -58,15 +67,32 @@ fun HistoryScreen(viewModel: HistoryViewModel, onBack: () -> Unit, onOpen: (Long
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (list != null && list.isEmpty()) {
-                item { Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge) }
-            }
-            if (!list.isNullOrEmpty()) {
-                item {
-                    OutlinedButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.history_clear)) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text(stringResource(R.string.history_tab_alerts)) })
+                    FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text(stringResource(R.string.history_tab_seen)) })
                 }
             }
-            items(list ?: emptyList(), key = { it.id }) { d -> HistoryRow(d) { onOpen(d.id) } }
+            if (tab == 0) {
+                if (list != null && list.isEmpty()) {
+                    item { Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyLarge) }
+                }
+                if (!list.isNullOrEmpty()) {
+                    item {
+                        OutlinedButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.history_clear)) }
+                    }
+                }
+                items(list ?: emptyList(), key = { it.id }) { d -> HistoryRow(d) { onOpen(d.id) } }
+            } else {
+                item { Text(stringResource(R.string.seen_note), style = MaterialTheme.typography.bodySmall) }
+                if (seenList != null && seenList.isEmpty()) {
+                    item { Text(stringResource(R.string.seen_empty), style = MaterialTheme.typography.bodyLarge) }
+                }
+                if (!seenList.isNullOrEmpty()) {
+                    item { OutlinedButton(onClick = viewModel::clearSeen) { Text(stringResource(R.string.seen_clear)) } }
+                }
+                items(seenList ?: emptyList(), key = { it.address }) { r -> SeenRow(r, names.find(r.address, r.name)?.name) }
+            }
         }
     }
 
@@ -83,6 +109,27 @@ fun HistoryScreen(viewModel: HistoryViewModel, onBack: () -> Unit, onOpen: (Long
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun SeenRow(r: SeenRecord, customName: String?) {
+    NeonPanel(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp)) {
+            Text(
+                customName ?: r.name ?: r.title ?: stringResource(R.string.home_unnamed),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            val type = listOfNotNull(r.title?.takeIf { it != r.name && it != customName }).joinToString()
+            Text(
+                listOf(r.address, type).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                stringResource(R.string.seen_row, formatTime(r.firstSeenMillis), formatTime(r.lastSeenMillis), r.visits, r.minRssi, r.maxRssi),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
     }
 }
 

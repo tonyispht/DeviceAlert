@@ -52,6 +52,7 @@ class MonitoringService : Service() {
     private lateinit var tracker: PresenceTracker
     private lateinit var processor: DetectionProcessor
     private lateinit var classic: ClassicDiscovery
+    private val trackerWatch = io.github.tonyispht.devicealert.core.TrackerWatch()
 
     private val screenOn = MutableStateFlow(true)
     private var settings = AppSettings()
@@ -76,7 +77,11 @@ class MonitoringService : Service() {
         notifications = ServiceNotifications(this)
         notifications.ensureChannels()
         tracker = PresenceTracker(MonotonicClock)
-        processor = DetectionProcessor(tracker, MonotonicClock)
+        processor = DetectionProcessor(tracker, MonotonicClock) { o ->
+            container.deviceIdentifier.identify(
+                io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
+            )
+        }
         classic = ClassicDiscovery(
             context = this,
             scope = scope,
@@ -185,7 +190,7 @@ class MonitoringService : Service() {
         tracker.goneMillis = newSettings.goneSeconds * 1000L
         processor.setEntries(entries)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
-        controller.setPlan(ScanPlanner.plan(entries, screen), newSettings.scanMode, screen)
+        controller.setPlan(ScanPlanner.plan(entries, screen, newSettings.trackerAlerts), newSettings.scanMode, screen)
         classic.update(
             shouldRun = ClassicDiscoveryPlan.shouldRun(newSettings.classicDiscovery, entries.count { it.enabled }),
             isScreenOn = screen,
@@ -194,8 +199,27 @@ class MonitoringService : Service() {
     }
 
     private fun onObservation(observation: io.github.tonyispht.devicealert.core.Observation) {
+        if (settings.trackerAlerts) checkTracker(observation)
         val detection = processor.process(observation) ?: return
         onDetection(detection)
+    }
+
+    /** Unknown-tracker alert: a tracker-type signal that stays near for a long time. */
+    private fun checkTracker(o: io.github.tonyispht.devicealert.core.Observation) {
+        if (o.manufacturerHex.isEmpty() && o.serviceUuids.isEmpty()) return
+        val identity = container.deviceIdentifier.identify(
+            io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
+        )
+        if (!io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(identity)) return
+        if (!trackerWatch.onSighting(o.address, o.rssi, MonotonicClock.nowMillis())) return
+        val entry = WatchEntry(
+            id = io.github.tonyispht.devicealert.core.TrackerWatch.ALERT_LABEL_ENTRY_ID,
+            label = getString(R.string.tracker_alert_label, identity.title ?: ""),
+            matchType = io.github.tonyispht.devicealert.core.MatchType.DEVICE_RULE,
+            matchValue = "TRACKER",
+            cooldownSeconds = 0,
+        )
+        onDetection(Detection(entry, io.github.tonyispht.devicealert.core.MacAddress.normalize(o.address) ?: o.address, o.scanRecordName, o.rssi))
     }
 
     private fun onDetection(detection: Detection) {

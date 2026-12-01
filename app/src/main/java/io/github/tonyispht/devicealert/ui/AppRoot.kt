@@ -98,6 +98,7 @@ fun AppRoot() {
                 container.watchListRepository,
                 container.deviceIdentifier,
                 container.deviceNameRepository,
+                container.seenDeviceRepository,
             )
         }
     })
@@ -128,7 +129,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository) }
             })
             WatchListScreen(
                 viewModel = vm,
@@ -170,7 +171,7 @@ fun AppRoot() {
         }
         Route.HISTORY -> {
             val vm = viewModel<HistoryViewModel>(factory = viewModelFactory {
-                initializer { HistoryViewModel(container.historyRepository) }
+                initializer { HistoryViewModel(container.historyRepository, container.seenDeviceRepository, container.deviceNameRepository) }
             })
             HistoryScreen(viewModel = vm, onBack = { route = Route.HOME }, onOpen = { id -> detailsId = id; route = Route.DETAILS })
         }

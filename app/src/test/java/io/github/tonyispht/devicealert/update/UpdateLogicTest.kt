@@ -1,5 +1,12 @@
 package io.github.tonyispht.devicealert.update
 
+import io.github.tonyispht.devicealert.core.Backup
+import io.github.tonyispht.devicealert.core.DeviceNames
+import io.github.tonyispht.devicealert.core.MatchType
+import io.github.tonyispht.devicealert.core.WatchEntry
+import io.github.tonyispht.devicealert.core.WatchListExport
+import io.github.tonyispht.devicealert.core.WatchListImport
+
 import io.github.tonyispht.devicealert.core.AppVersion
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -245,5 +252,120 @@ class AppleGroupingTest {
         assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -53, apple = false)), kind).size)
         assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53, 1000), d("CE:00:00:00:00:02", -53, 9000)), kind).size)
         assertEquals(0, g.group(listOf(d("78:00:00:00:00:01", -53), d("CC:00:00:00:00:02", -53)), kind).size) // public addresses
+    }
+}
+
+class RulesTrackerBackupTest {
+    private fun obs(addr: String, rssi: Int = -50, title: String? = null, vendor: String? = null) =
+        io.github.tonyispht.devicealert.core.Observation(addr, null, null, rssi, identityTitle = title, identityVendor = vendor)
+    private fun rule(value: String, minRssi: Int? = null, id: Long = 1) = io.github.tonyispht.devicealert.core.WatchEntry(
+        id = id, label = "R", matchType = io.github.tonyispht.devicealert.core.MatchType.DEVICE_RULE, matchValue = value, minRssi = minRssi,
+    )
+    private val M = io.github.tonyispht.devicealert.core.DeviceMatcher
+
+    @Test fun ruleMatchesByTypeOrVendorAndSignal() {
+        assertTrue(M.matches(rule("TYPE:Tile tracker"), obs("AA:BB:CC:DD:EE:01", title = "tile TRACKER")))
+        assertFalse(M.matches(rule("TYPE:Tile tracker"), obs("AA:BB:CC:DD:EE:01", title = "Other")))
+        assertFalse(M.matches(rule("TYPE:Tile tracker"), obs("AA:BB:CC:DD:EE:01")))
+        assertTrue(M.matches(rule("VENDOR:Apple, Inc."), obs("AA:BB:CC:DD:EE:01", vendor = "Apple, Inc.")))
+        assertFalse(M.matches(rule("TYPE:Tile tracker", minRssi = -60), obs("AA:BB:CC:DD:EE:01", rssi = -70, title = "Tile tracker")))
+        assertFalse(M.matches(rule("garbage"), obs("AA:BB:CC:DD:EE:01", title = "garbage")))
+    }
+
+    @Test fun ruleValidationAndPlanning() {
+        val v = io.github.tonyispht.devicealert.core.WatchEntryValidator
+        val d = io.github.tonyispht.devicealert.core.WatchEntryDraft(label = "x", matchType = io.github.tonyispht.devicealert.core.MatchType.DEVICE_RULE, matchValue = "type: Tile tracker")
+        val ok = v.validate(d, emptyList())
+        assertEquals("TYPE:Tile tracker", ok.entry?.matchValue)
+        assertTrue(io.github.tonyispht.devicealert.core.ValidationError.RULE_DUPLICATE in v.validate(d, listOf(ok.entry!!.copy(id = 5))).errors)
+        assertTrue(io.github.tonyispht.devicealert.core.ValidationError.RULE_INVALID in v.validate(d.copy(matchValue = "Tile"), emptyList()).errors)
+        val sp = io.github.tonyispht.devicealert.core.ScanPlanner
+        assertTrue(sp.plan(listOf(ok.entry!!), screenOn = true) is io.github.tonyispht.devicealert.core.ScanPlan.Broad)
+        assertTrue(sp.plan(listOf(ok.entry!!), screenOn = false) is io.github.tonyispht.devicealert.core.ScanPlan.None)
+        assertTrue(sp.plan(emptyList(), screenOn = true) is io.github.tonyispht.devicealert.core.ScanPlan.None)
+        assertTrue(sp.plan(emptyList(), screenOn = true, trackerWatch = true) is io.github.tonyispht.devicealert.core.ScanPlan.Broad)
+        assertTrue(sp.plan(emptyList(), screenOn = false, trackerWatch = true) is io.github.tonyispht.devicealert.core.ScanPlan.None)
+    }
+
+    @Test fun ruleAlertsOncePerCooldownAcrossAddresses() {
+        var now = 0L
+        val clock = object : io.github.tonyispht.devicealert.core.Clock { override fun nowMillis() = now }
+        val p = io.github.tonyispht.devicealert.core.DetectionProcessor(io.github.tonyispht.devicealert.core.PresenceTracker(clock), clock)
+        p.setEntries(listOf(rule("TYPE:Tile tracker")))
+        assertNotNull(p.process(obs("AA:BB:CC:DD:EE:01", title = "Tile tracker")))
+        now += 1000
+        assertNull(p.process(obs("AA:BB:CC:DD:EE:02", title = "Tile tracker"))) // new random address, same rule
+    }
+
+    @Test fun trackerWatchFlagsLongPresenceOnce() {
+        val t = io.github.tonyispht.devicealert.core.TrackerWatch()
+        var flagged = 0
+        var now = 0L
+        repeat(14) { if (t.onSighting("A", -60, now)) flagged++; now += 60_000 }
+        assertEquals(1, flagged)
+        assertTrue(t.isFlagged("A", now - 60_000))
+    }
+
+    @Test fun trackerWatchIgnoresWeakAndGaps() {
+        val t = io.github.tonyispht.devicealert.core.TrackerWatch()
+        var now = 0L
+        repeat(14) { assertFalse(t.onSighting("W", -90, now)); now += 60_000 }
+        val u = io.github.tonyispht.devicealert.core.TrackerWatch()
+        now = 0L
+        repeat(5) { u.onSighting("G", -60, now); now += 60_000 }
+        now += 10 * 60_000 // gone for a long time: restarts
+        repeat(5) { assertFalse(u.onSighting("G", -60, now)); now += 60_000 }
+    }
+
+    @Test fun groupingKeepsLinksWhileSignalWobbles() {
+        fun d(a: String, r: Int, seen: Long = 1000) = io.github.tonyispht.devicealert.scan.NearbyDevice(a, null, r, seen, manufacturerHex = mapOf(0x4C to "10"))
+        val kind = { x: io.github.tonyispht.devicealert.scan.NearbyDevice -> if (x.address.startsWith("7A")) "info" else "findmy" }
+        val g = io.github.tonyispht.devicealert.core.AppleGrouping
+        val first = g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -53)), kind)
+        val prev = first.mapValues { (_, v) -> v.map { it.address } }
+        val wobbled = listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -60))
+        assertEquals(0, g.group(wobbled, kind).size) // fresh grouping would split them
+        assertEquals(1, g.group(wobbled, kind, prev).size) // but the existing link holds
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -75)), kind, prev).size)
+    }
+
+    @Test fun backupRoundTripAndRestorePlan() {
+        val entries = listOf(
+            WatchEntry(label = "Keys", matchType = MatchType.MAC, matchValue = "AA:BB:CC:DD:EE:FF", cooldownSeconds = 60, minRssi = -70, enabled = false),
+            WatchEntry(label = "Tile", matchType = MatchType.DEVICE_RULE, matchValue = "TYPE:Tile tracker"),
+            WatchEntry(label = "Bike", matchType = MatchType.NAME, matchValue = "BikeLock", nameContains = true, nameIgnoreCase = true),
+        )
+        val names = DeviceNames().with(true, "11:22:33:44:55:66", "Car").with(false, "A10", "Phones")
+        val text = Backup.format(entries, names)
+        assertTrue(Backup.isBackup(text))
+        val back = Backup.parse(text)!!
+        assertEquals(3, back.entries.size)
+        assertEquals(entries[0].copy(id = 0), back.entries[0])
+        assertEquals(entries[2], back.entries[2])
+        assertEquals(names.entries, back.names.entries)
+        val plan = Backup.plan(back, listOf(entries[0].copy(id = 9)))
+        assertEquals(2, plan.entries.size)
+        assertEquals(1, plan.duplicates)
+        assertNull(Backup.parse("AA:BB:CC:DD:EE:FF"))
+    }
+
+    @Test fun exportImportKeepsRules() {
+        val e = WatchEntry(label = "Tile", matchType = MatchType.DEVICE_RULE, matchValue = "TYPE:Tile tracker")
+        val r = WatchListImport.parse(WatchListExport.format(listOf(e)), emptyList())
+        assertEquals(1, r.entries.size)
+        assertEquals(MatchType.DEVICE_RULE, r.entries[0].matchType)
+        assertEquals("TYPE:Tile tracker", r.entries[0].matchValue)
+    }
+
+    @Test fun seenHistoryMergeAndFilter() {
+        val h = io.github.tonyispht.devicealert.core.SeenHistory
+        val a = h.merge(null, "AA:BB:CC:DD:EE:01", null, "Keys", -60, 1000)
+        val b = h.merge(a, "AA:BB:CC:DD:EE:01", "Tag", null, -40, 2000)
+        assertEquals(1, b.visits)
+        assertEquals(-60, b.minRssi); assertEquals(-40, b.maxRssi); assertEquals("Tag", b.name); assertEquals("Keys", b.title)
+        assertEquals(2, h.merge(b, "AA:BB:CC:DD:EE:01", null, null, -50, 2000 + h.VISIT_GAP_MILLIS + 1).visits)
+        assertTrue(h.worthKeeping("78:00:00:00:00:01", null))   // public address
+        assertFalse(h.worthKeeping("7A:00:00:00:00:01", null))  // random and unnamed
+        assertTrue(h.worthKeeping("7A:00:00:00:00:01", "Name"))
     }
 }

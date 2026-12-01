@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.DeviceMatcher
+import io.github.tonyispht.devicealert.core.DeviceRule
 import io.github.tonyispht.devicealert.core.GeigerModel
 import io.github.tonyispht.devicealert.core.MatchType
 import io.github.tonyispht.devicealert.core.MonotonicClock
@@ -128,7 +129,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
 
 /** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
 @Composable
-fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, watched: Boolean, now: Long, onClick: () -> Unit) {
+fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, tracker: Boolean, isNew: Boolean, watched: Boolean, now: Long, onClick: () -> Unit) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
     val inferred = device.name.isNullOrBlank()
@@ -159,6 +160,8 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (tracker) Text(stringResource(R.string.nearby_tracker_badge), style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFE600), fontWeight = FontWeight.Bold)
+                    if (isNew) Text(stringResource(R.string.nearby_new_badge), style = MaterialTheme.typography.labelSmall, color = Neon.Green)
                     if (linkedCount > 0) Text(stringResource(R.string.nearby_linked_badge, linkedCount), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
@@ -197,6 +200,7 @@ fun NearbyDialogs(
         val custom = allNames.find(device.address, device.name)
         val linkedMap by viewModel.linked.collectAsStateWithLifecycle()
         val linkedRows = linkedMap[device.address].orEmpty().map { it to viewModel.identify(it) }
+        val flaggedTrackers by viewModel.trackers.collectAsStateWithLifecycle()
         ModalBottomSheet(
             onDismissRequest = { ui.picked = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -211,7 +215,9 @@ fun NearbyDialogs(
                 onSaveName = { byAddress, text -> viewModel.nameDevice(device, byAddress, text) },
                 onClearName = { entry -> viewModel.clearName(entry) },
                 inRange = live != null,
-                matches = matchesFor(device, entries),
+                matches = matchesFor(device, entries, identity),
+                tracker = device.address in flaggedTrackers,
+                onAddRule = { rule -> ui.picked = null; onPick(MatchType.DEVICE_RULE, rule.encode(), custom?.name ?: rule.value) },
                 now = now,
                 onLocate = { ui.picked = null; ui.locating = device },
                 onAddAddress = { ui.picked = null; onPick(MatchType.MAC, device.address, custom?.name ?: device.name ?: identity.title ?: "") },
@@ -233,10 +239,13 @@ fun NearbyDialogs(
     }
 }
 
-internal fun matchesFor(device: NearbyDevice, entries: List<WatchEntry>): List<WatchEntry> =
+internal fun matchesFor(device: NearbyDevice, entries: List<WatchEntry>, identity: DeviceIdentity? = null): List<WatchEntry> =
     DeviceMatcher.matchingEntries(
         entries,
-        Observation(address = device.address, scanRecordName = device.name, cachedName = null, rssi = device.rssi),
+        Observation(
+            address = device.address, scanRecordName = device.name, cachedName = null, rssi = device.rssi,
+            identityTitle = identity?.title, identityVendor = identity?.vendor,
+        ),
     )
 
 internal fun ago(now: Long, then: Long): String {
@@ -258,6 +267,8 @@ private fun DeviceSheet(
     onClearName: (DeviceName) -> Unit,
     inRange: Boolean,
     matches: List<WatchEntry>,
+    tracker: Boolean,
+    onAddRule: (DeviceRule) -> Unit,
     now: Long,
     onLocate: () -> Unit,
     onAddAddress: () -> Unit,
@@ -323,6 +334,9 @@ private fun DeviceSheet(
             color = if (inRange) Neon.TextDim else MaterialTheme.colorScheme.error,
         )
         Text(stringResource(R.string.nearby_sheet_distance_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+        if (tracker) {
+            Text(stringResource(R.string.nearby_tracker_note), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFE600))
+        }
 
         Button(onClick = onLocate, enabled = inRange, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.nearby_sheet_locate).uppercase())
@@ -334,6 +348,22 @@ private fun DeviceSheet(
                 Text(stringResource(R.string.nearby_pick_by_address))
             }
             Text(stringResource(R.string.nearby_pick_address_warning), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+            val ruleTitle = identity.title
+            val ruleVendor = identity.vendor
+            if (ruleTitle != null || ruleVendor != null) {
+                Text(stringResource(R.string.nearby_rule_title), style = MaterialTheme.typography.titleSmall)
+                if (ruleTitle != null) {
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, ruleTitle)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.nearby_rule_type, ruleTitle), maxLines = 2)
+                    }
+                }
+                if (ruleVendor != null && ruleVendor != ruleTitle) {
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(true, ruleVendor)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.nearby_rule_vendor, ruleVendor), maxLines = 2)
+                    }
+                }
+                Text(stringResource(R.string.nearby_rule_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+            }
             val name = device.name
             if (name != null) {
                 OutlinedButton(onClick = { onAddName(name) }, modifier = Modifier.fillMaxWidth()) {

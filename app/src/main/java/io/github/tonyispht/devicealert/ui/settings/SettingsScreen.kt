@@ -139,6 +139,14 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.vibrate, onCheckedChange = null)
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.trackerAlerts, role = Role.Switch, onValueChange = viewModel::setTrackerAlerts),
+            ) {
+                Text(stringResource(R.string.settings_tracker_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.trackerAlerts, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_tracker_text), style = MaterialTheme.typography.bodySmall)
             val flashContext = androidx.compose.ui.platform.LocalContext.current
             Row(
                 verticalAlignment = Alignment.CenterVertically,

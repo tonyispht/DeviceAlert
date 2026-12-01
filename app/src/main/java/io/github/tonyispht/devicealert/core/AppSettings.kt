@@ -34,4 +34,6 @@ data class AppSettings(
     /** Offer pre-releases too. On while every release is a pre-release. */
     val updatePrereleases: Boolean = true,
     val lastUpdateCheckMillis: Long = 0L,
+    /** Alert when a tracker-type signal stays near for a long time. Off by default; scans broadly while the screen is on. */
+    val trackerAlerts: Boolean = false,
 )

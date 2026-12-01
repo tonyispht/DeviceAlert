@@ -21,6 +21,11 @@ object DeviceMatcher {
                 listOfNotNull(observation.scanRecordName, observation.cachedName)
                     .any { nameMatches(entry, it) }
             }
+            MatchType.DEVICE_RULE -> {
+                val rule = DeviceRule.parse(entry.matchValue) ?: return false
+                val actual = if (rule.byVendor) observation.identityVendor else observation.identityTitle
+                actual != null && actual.equals(rule.value, ignoreCase = true)
+            }
         }
     }
 
@@ -42,6 +47,7 @@ object DeviceMatcher {
         MatchType.MAC -> 0
         MatchType.MAC_PREFIX -> 1
         MatchType.NAME -> 2
+        MatchType.DEVICE_RULE -> 3
     }
 
     private fun nameMatches(entry: WatchEntry, name: String): Boolean = when {

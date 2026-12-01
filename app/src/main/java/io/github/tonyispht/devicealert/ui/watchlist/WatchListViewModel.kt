@@ -5,7 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tonyispht.devicealert.core.Backup
 import io.github.tonyispht.devicealert.core.ImportResult
+import io.github.tonyispht.devicealert.core.ValidationError
+import io.github.tonyispht.devicealert.data.DeviceNameRepository
 import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.core.WatchListImport
 import io.github.tonyispht.devicealert.data.WatchListRepository
@@ -15,7 +18,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class WatchListViewModel(private val repository: WatchListRepository) : ViewModel() {
+class WatchListViewModel(
+    private val repository: WatchListRepository,
+    private val deviceNames: DeviceNameRepository,
+) : ViewModel() {
+
+    /** Backup text for the share sheet: watch list and device names together. */
+    suspend fun backupText(): String =
+        Backup.format(repository.entries.first(), deviceNames.names.first())
+
+    /** Names restored by the last import, shown with its summary. */
+    var restoredNames by mutableStateOf(0)
+        private set
+
 
     /** Null until the first load finishes. */
     val entries: StateFlow<List<WatchEntry>?> =
@@ -35,6 +50,18 @@ class WatchListViewModel(private val repository: WatchListRepository) : ViewMode
 
     fun import(text: String) {
         viewModelScope.launch {
+            if (Backup.isBackup(text)) {
+                val data = Backup.parse(text)
+                if (data != null) {
+                    val plan = Backup.plan(data, repository.entries.first())
+                    plan.entries.forEach { repository.save(it) }
+                    deviceNames.merge(plan.names)
+                    restoredNames = plan.names.entries.size
+                    importSummary = ImportResult(plan.entries, plan.duplicates, List(plan.invalid) { (it + 1) to ValidationError.VALUE_EMPTY })
+                    return@launch
+                }
+            }
+            restoredNames = 0
             val result = WatchListImport.parse(text, repository.entries.first())
             result.entries.forEach { repository.save(it) }
             importSummary = result
