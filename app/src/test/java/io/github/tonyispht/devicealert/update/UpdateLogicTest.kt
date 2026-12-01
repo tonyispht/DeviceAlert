@@ -437,8 +437,11 @@ class DeviceCategoryTest {
         assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.TRACKERS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Tracker tag"))
         assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.AUDIO, io.github.tonyispht.devicealert.core.DeviceCategory.of("Headphones / earbuds"))
         assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.WEARABLES, io.github.tonyispht.devicealert.core.DeviceCategory.of("Fitness tracker / watch"))
-        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.CAMERAS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Doorbell / camera"))
-        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.PUBLIC_SAFETY, io.github.tonyispht.devicealert.core.DeviceCategory.of("Body camera / TASER"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.SECURITY, io.github.tonyispht.devicealert.core.DeviceCategory.of("Doorbell / camera"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.SECURITY, io.github.tonyispht.devicealert.core.DeviceCategory.of("Body camera / TASER"))
+        for (t in listOf("Security camera", "Hacking tool", "Tactical gear", "Weapon optic / rangefinder", "Smart weapon", "Radio / public safety gear"))
+            assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.SECURITY, io.github.tonyispht.devicealert.core.DeviceCategory.of(t))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.CAMERAS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Action camera"))
         assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.PHONES_COMPUTERS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Phone"))
         assertNull(io.github.tonyispht.devicealert.core.DeviceCategory.of(null))
     }
@@ -453,5 +456,38 @@ class DeviceCategoryTest {
         val obs = io.github.tonyispht.devicealert.core.Observation("AA:BB:CC:DD:EE:FF", null, null, -50, identityType = "Tracker tag")
         assertTrue(io.github.tonyispht.devicealert.core.DeviceMatcher.matches(entry, obs))
         assertTrue(!io.github.tonyispht.devicealert.core.DeviceMatcher.matches(entry, obs.copy(identityType = "Phone")))
+    }
+}
+
+class LocateToolsTest {
+    @Test fun smootherIgnoresASingleSpikeButFollowsARealChange() {
+        val s = io.github.tonyispht.devicealert.core.RssiSmoother()
+        repeat(5) { s.add(-70) }
+        val afterSpike = s.add(-40)
+        assertTrue(afterSpike < -65)
+        s.add(-40); val moved = s.add(-40)
+        assertTrue(moved > -50)
+    }
+
+    @Test fun rangeChangesTheNeedle() {
+        assertTrue(io.github.tonyispht.devicealert.core.LocateRange.FAR.strength(-80.0) > io.github.tonyispht.devicealert.core.LocateRange.NORMAL.strength(-80.0))
+        assertTrue(io.github.tonyispht.devicealert.core.LocateRange.CLOSE.strength(-80.0) < io.github.tonyispht.devicealert.core.LocateRange.NORMAL.strength(-80.0))
+    }
+
+    @Test fun followPicksTheSameKindThatAppearedAfterward() {
+        val c = io.github.tonyispht.devicealert.core.FollowDevice.Candidate("5A:11:22:33:44:55", -62, 10_000, "AirPods")
+        val other = io.github.tonyispht.devicealert.core.FollowDevice.Candidate("5A:11:22:33:44:66", -62, 10_000, "iPhone")
+        val old = io.github.tonyispht.devicealert.core.FollowDevice.Candidate("5A:11:22:33:44:77", -62, 500, "AirPods")
+        assertEquals(c, io.github.tonyispht.devicealert.core.FollowDevice.pick("AirPods", -60.0, 9_000, listOf(other, old, c)))
+        assertNull(io.github.tonyispht.devicealert.core.FollowDevice.pick("AirPods", -60.0, 9_000, listOf(c, c.copy(address = "5A:11:22:33:44:88", rssi = -63))))
+        assertNull(io.github.tonyispht.devicealert.core.FollowDevice.pick(null, -60.0, 9_000, listOf(c)))
+    }
+
+    @Test fun sectorsFindTheStrongestDirection() {
+        val h = io.github.tonyispht.devicealert.core.HeadingSectors()
+        h.record(10f, -80.0); h.record(95f, -55.0); h.record(100f, -70.0); h.record(350f, -75.0)
+        assertEquals(105f, h.bestHeading()!!, 0.01f)
+        assertEquals(-55.0, h.valueAt(3)!!, 0.01)
+        assertEquals(11, h.sector(-5f))
     }
 }

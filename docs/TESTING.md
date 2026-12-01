@@ -205,6 +205,14 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P19-7 | Sounds off | Settings > turn off "Alert sounds", press Test and trigger a real alert. | No sound; vibration, flash and notification still work; turning it back on restores sound. | Not tested |
 | P19-8 | Category filter | Nearby > Filters: tap a category chip such as Trackers or Audio. | Only that category is listed; counts on the chips match; "All types" restores the list. | Not tested |
 | P19-9 | Category rule | Open a device's sheet, tap "Any in category: ...". Bring a different device of the same category near. | The watch list shows "Any device in category"; the other device alerts (screen on, or off if the rule has a company hint). | Not tested |
+| P20-1 | Signal graph | Open Locate on a nearby device and walk toward/away for a minute. | The "Last minute" graph scrolls, the line rises as you approach, a ring marks the peak and the peak dBm is shown. | Not tested |
+| P20-2 | Vibration pulses | Locate > turn on Vibration pulses (with Mute on). | Short buzzes follow the click rhythm, faster and stronger when closer; turning it off or leaving the screen stops them. | Not tested |
+| P20-3 | Smoothing | Locate with a steady device; wave your hand over the phone. | The needle ignores single wild readings but follows a real, lasting change. | Not tested |
+| P20-4 | Range setting | Locate > switch Far / Normal / Close-up at the same distance. | Far makes the needle sit higher at weak signal; Close-up needs you right next to the device for a full needle. | Not tested |
+| P20-5 | Compass walk | Locate > Compass walk, hold the phone flat and turn slowly around once. | Bars grow in each direction; the green bar points toward the strongest signal; Reset directions clears them. Note any wrong north (needs sensor calibration). | Not tested |
+| P20-6 | Keep screen on | Locate with Keep screen on off, wait for the screen timeout. | Screen sleeps when off, stays awake when on. | Not tested |
+| P20-7 | Follow after address change | Locate an AirPods case or iPhone with a random address; wait for the address to rotate (up to ~15 minutes) or turn its Bluetooth off/on. | After signal loss the screen switches to the new address and shows the "now following" note. Wrong follows should be rare; report any. | Not tested |
+| P20-8 | Security category | Nearby > Filters > Security and tactical near a security camera, body camera, Flipper or tactical gear (if available). | Matching devices are listed under that chip; adding the category rule alerts for them. | Not tested |
 
 ## Log template
 

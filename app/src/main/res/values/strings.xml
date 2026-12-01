@@ -398,6 +398,15 @@
     <string name="locate_steady">steady</string>
     <string name="locate_mute">Mute clicks</string>
     <string name="locate_unmute">Unmute</string>
+    <string name="locate_followed">Signal changed address; now following the same kind of Apple device nearby (best guess).</string>
+    <string name="locate_graph_title">Last minute</string>
+    <string name="locate_peak">peak %1$d dBm</string>
+    <string name="locate_pulses">Vibration pulses</string>
+    <string name="locate_compass">Compass walk</string>
+    <string name="locate_keep_on">Keep screen on</string>
+    <string name="locate_compass_best">Strongest toward %1$d° (%2$s)</string>
+    <string name="locate_compass_wait">Hold the phone flat and turn slowly all the way around.</string>
+    <string name="locate_compass_reset">Reset directions</string>
     <string name="locate_done">Done</string>
     <string name="locate_tip">Walk slowly and turn around: your body blocks the signal. Clicks are faster and the needle higher when you are closer. The click volume follows your media volume.</string>
     <string name="nearby_paused">Paused. The list is frozen and scanning is off.</string>

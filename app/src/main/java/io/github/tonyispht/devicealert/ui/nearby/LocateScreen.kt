@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,13 +43,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.core.AppleGrouping
+import io.github.tonyispht.devicealert.core.FollowDevice
 import io.github.tonyispht.devicealert.core.GeigerModel
+import io.github.tonyispht.devicealert.core.HeadingSectors
+import io.github.tonyispht.devicealert.core.LocateRange
+import io.github.tonyispht.devicealert.core.RssiSmoother
 import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.scan.NearbyDevice
 import io.github.tonyispht.devicealert.ui.common.NeonPanel
 import io.github.tonyispht.devicealert.ui.common.NeonTopBar
 import io.github.tonyispht.devicealert.ui.common.heatColor
 import io.github.tonyispht.devicealert.ui.theme.Neon
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.VibrationEffect
+import android.os.VibratorManager
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.graphics.drawscope.rotate
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -57,21 +73,35 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Geiger counter style finder: clicks get faster and the needle climbs as the device gets closer. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -> Unit) {
     val context = LocalContext.current
     val allNames by viewModel.names.collectAsStateWithLifecycle()
     val customName = allNames.find(target.address, target.name)?.name
-    val live by remember(target.address) { viewModel.live(target.address) }.collectAsStateWithLifecycle(initialValue = target)
+    var followed by remember { mutableStateOf(target.address) }
+    var followNote by remember { mutableStateOf(false) }
+    val live by remember(followed) { viewModel.live(followed) }.collectAsStateWithLifecycle(initialValue = target)
+    val smoother = remember { RssiSmoother().also { it.reset(target.rssi) } }
     var smoothed by remember { mutableDoubleStateOf(target.rssi.toDouble()) }
     var lastSeen by remember { mutableStateOf(target.lastSeenMillis) }
     var muted by rememberSaveable { mutableStateOf(false) }
-    val history = remember { mutableStateListOf<Float>() }
+    var pulses by rememberSaveable { mutableStateOf(false) }
+    var keepOn by rememberSaveable { mutableStateOf(true) }
+    var compass by rememberSaveable { mutableStateOf(false) }
+    var rangeName by rememberSaveable { mutableStateOf(LocateRange.NORMAL.name) }
+    val range = LocateRange.valueOf(rangeName)
+    var peak by remember { mutableStateOf<Double?>(null) }
+    val history = remember { mutableStateListOf<Float>() } // smoothed dBm, one per quarter second
+    val sectors = remember { HeadingSectors() }
+    var heading by remember { mutableStateOf<Float?>(null) }
 
     LaunchedEffect(live) {
         live?.let {
-            smoothed = GeigerModel.smooth(smoothed, it.rssi)
+            smoothed = smoother.add(it.rssi)
             lastSeen = it.lastSeenMillis
+            if (peak == null || smoothed > peak!!) peak = smoothed
+            heading?.let { h -> sectors.record(h, smoothed) }
         }
     }
     val now by produceState(MonotonicClock.nowMillis()) {
@@ -81,25 +111,65 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
         }
     }
     val lost = now - lastSeen > GeigerModel.LOST_AFTER_MILLIS
-    val strength = if (lost) 0f else GeigerModel.strength(smoothed)
+    val strength = if (lost) 0f else range.strength(smoothed)
+
+    // An Apple device that changes its random address looks like a lost signal: look for the same kind appearing nearby.
+    LaunchedEffect(lost, followed) {
+        if (!lost) return@LaunchedEffect
+        val (title, isApple) = viewModel.identityOf(live ?: target)
+        if (!isApple || !AppleGrouping.isRandomAddress(followed)) return@LaunchedEffect
+        val lostSince = lastSeen
+        while (true) {
+            delay(1_000)
+            val pick = FollowDevice.pick(title, smoothed, lostSince, viewModel.followCandidates().filter { it.address != followed })
+            if (pick != null) {
+                followed = pick.address
+                smoother.reset(pick.rssi)
+                smoothed = pick.rssi.toDouble()
+                lastSeen = MonotonicClock.nowMillis()
+                followNote = true
+                return@LaunchedEffect
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
             delay(250)
-            history.add(strength)
-            if (history.size > 80) history.removeAt(0)
+            history.add(smoothed.toFloat())
+            if (history.size > 240) history.removeAt(0)
         }
     }
 
-    // Keep the screen on while searching.
+    // Phone heading for the compass walk.
+    DisposableEffect(compass) {
+        val manager = context.getSystemService(SensorManager::class.java)
+        val sensor = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val listener = object : SensorEventListener {
+            private val rotation = FloatArray(9)
+            private val orientation = FloatArray(3)
+            override fun onSensorChanged(event: SensorEvent) {
+                SensorManager.getRotationMatrixFromVector(rotation, event.values)
+                SensorManager.getOrientation(rotation, orientation)
+                heading = ((Math.toDegrees(orientation[0].toDouble()).toFloat()) + 360f) % 360f
+            }
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        if (compass && sensor != null) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { manager.unregisterListener(listener) }
+    }
+
+    // Keep the screen on while searching (can be switched off).
     val view = LocalView.current
-    DisposableEffect(Unit) {
-        view.keepScreenOn = true
+    DisposableEffect(keepOn) {
+        view.keepScreenOn = keepOn
         onDispose { view.keepScreenOn = false }
     }
 
+    val vibrator = remember { context.getSystemService(VibratorManager::class.java).defaultVibrator }
+    val currentPulses by rememberUpdatedState(pulses)
     val sound = remember { GeigerSound(context) }
-    DisposableEffect(Unit) { onDispose { sound.release() } }
+    DisposableEffect(Unit) { onDispose { sound.release(); vibrator.cancel() } }
     val flash = remember { Animatable(0f) }
     val currentStrength by rememberUpdatedState(strength)
     val currentMuted by rememberUpdatedState(muted)
@@ -108,6 +178,11 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             val rate = GeigerModel.clicksPerSecond(currentStrength)
             delay(GeigerModel.intervalMillis(rate, Random.nextFloat().coerceAtLeast(0.0001f)))
             if (!currentMuted) sound.click(currentStrength)
+            if (currentPulses && currentStrength > 0f) {
+                val ms = (12 + 28 * currentStrength).toLong()
+                val amp = (70 + 185 * currentStrength).toInt().coerceIn(1, 255)
+                runCatching { vibrator.vibrate(VibrationEffect.createOneShot(ms, amp)) }
+            }
             launch {
                 flash.snapTo(1f)
                 flash.animateTo(0f, tween(220))
@@ -116,7 +191,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
     }
 
     val color = heatColor(strength)
-    val trend = GeigerModel.trend(history)
+    val trend = GeigerModel.trend(history.map { range.strength(it.toDouble()) })
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         NeonTopBar(
             title = { Text(stringResource(R.string.locate_title)) },
@@ -198,18 +273,80 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 )
             }
 
-            // Recent readings, newest on the right.
-            Canvas(Modifier.fillMaxWidth().height(46.dp)) {
+            if (followNote) {
+                Text(stringResource(R.string.locate_followed), style = MaterialTheme.typography.bodySmall, color = Neon.Cyan, textAlign = TextAlign.Center)
+            }
+
+            // Last minute of smoothed readings, with the peak marked. Newest on the right.
+            Text(
+                stringResource(R.string.locate_graph_title) + (peak?.let { "  ·  " + stringResource(R.string.locate_peak, it.toInt()) } ?: ""),
+                style = MaterialTheme.typography.labelMedium,
+                color = Neon.TextDim,
+            )
+            Canvas(Modifier.fillMaxWidth().height(96.dp)) {
                 drawRect(Neon.Line.copy(alpha = 0.25f), style = Stroke(1.dp.toPx()))
+                for (q in 1..3) {
+                    val y = size.height * q / 4f
+                    drawLine(Neon.Line.copy(alpha = 0.18f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                }
+                fun yFor(dbm: Float) = size.height - 4.dp.toPx() - (size.height - 8.dp.toPx()) * range.strength(dbm.toDouble())
                 if (history.size > 1) {
                     val path = Path()
                     history.forEachIndexed { i, v ->
-                        val x = size.width * i / 79f
-                        val y = size.height - 3.dp.toPx() - (size.height - 6.dp.toPx()) * v
-                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        val x = size.width * i / 239f
+                        if (i == 0) path.moveTo(x, yFor(v)) else path.lineTo(x, yFor(v))
                     }
                     drawPath(path, color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                    val top = history.indices.maxByOrNull { history[it] }
+                    if (top != null) {
+                        val x = size.width * top / 239f
+                        drawCircle(Neon.Text, 4.dp.toPx(), Offset(x, yFor(history[top])), style = Stroke(2.dp.toPx()))
+                    }
                 }
+            }
+
+            // Compass walk: turn slowly on the spot; the longest bar is the direction with the strongest signal.
+            if (compass) {
+                val bestHeading = sectors.bestHeading()
+                Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+                    val c = Offset(size.width / 2f, size.height / 2f)
+                    val radius = min(size.width, size.height) / 2f - 8.dp.toPx()
+                    drawCircle(Neon.Line.copy(alpha = 0.4f), radius, c, style = Stroke(1.dp.toPx()))
+                    for (i in 0 until sectors.count) {
+                        val v = sectors.valueAt(i) ?: continue
+                        val len = radius * (0.15f + 0.85f * range.strength(v))
+                        val mid = Math.toRadians((i + 0.5) * 360.0 / sectors.count - 90.0)
+                        val isBest = bestHeading != null && sectors.sector(bestHeading) == i
+                        drawLine(
+                            if (isBest) Neon.Green else color.copy(alpha = 0.7f),
+                            c,
+                            Offset(c.x + (cos(mid) * len).toFloat(), c.y + (sin(mid) * len).toFloat()),
+                            (if (isBest) 9.dp else 6.dp).toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    heading?.let { h ->
+                        // Where the top of the phone points now.
+                        val a = Math.toRadians(h.toDouble() - 90.0)
+                        drawLine(Neon.Text, c, Offset(c.x + (cos(a) * radius).toFloat(), c.y + (sin(a) * radius).toFloat()), 2.dp.toPx())
+                    }
+                    drawCircle(Neon.Text, 4.dp.toPx(), c)
+                }
+                Text(
+                    bestHeading?.let { stringResource(R.string.locate_compass_best, it.toInt(), compassName(it)) } ?: stringResource(R.string.locate_compass_wait),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Neon.Green,
+                )
+                OutlinedButton(onClick = { sectors.reset() }) { Text(stringResource(R.string.locate_compass_reset)) }
+            }
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                LocateRange.entries.forEach { r ->
+                    FilterChip(selected = range == r, onClick = { rangeName = r.name }, label = { Text(r.label) })
+                }
+                FilterChip(selected = pulses, onClick = { pulses = !pulses }, label = { Text(stringResource(R.string.locate_pulses)) })
+                FilterChip(selected = compass, onClick = { compass = !compass }, label = { Text(stringResource(R.string.locate_compass)) })
+                FilterChip(selected = keepOn, onClick = { keepOn = !keepOn }, label = { Text(stringResource(R.string.locate_keep_on)) })
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -222,3 +359,6 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
         }
     }
 }
+
+private fun compassName(degrees: Float): String =
+    listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[(((degrees % 360f) + 22.5f) / 45f).toInt() % 8]

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.tonyispht.devicealert.core.AppleGrouping
 import io.github.tonyispht.devicealert.core.NearbyOrder
 import io.github.tonyispht.devicealert.core.DeviceCategory
+import io.github.tonyispht.devicealert.core.FollowDevice
 import io.github.tonyispht.devicealert.core.NearbySortMode
 import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo
@@ -198,6 +199,14 @@ class NearbyViewModel(
         identifier.identify(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
 
     val databaseInfo: Map<String, String> get() = identifier.meta
+
+    /** Every device in range right now with its database title, for finding an Apple device again after its address changes. */
+    fun followCandidates(): List<FollowDevice.Candidate> =
+        scanner.devices.value.map { FollowDevice.Candidate(it.address, it.rssi, it.firstSeenMillis, identify(it).title) }
+
+    /** The database title and whether the vendor is Apple, for a device. */
+    fun identityOf(device: NearbyDevice): Pair<String?, Boolean> =
+        identify(device).let { it.title to (it.vendor?.contains("Apple", ignoreCase = true) == true) }
 
     /** Every reading for one device, not throttled. Used by the locate screen. */
     fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address } }

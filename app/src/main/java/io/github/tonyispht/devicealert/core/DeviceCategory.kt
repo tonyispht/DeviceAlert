@@ -11,7 +11,7 @@ enum class DeviceCategory(val label: String) {
     SMART_HOME("Smart home"),
     VEHICLES("Vehicles"),
     SENSORS("Sensors and beacons"),
-    PUBLIC_SAFETY("Public safety gear"),
+    SECURITY("Security and tactical"),
     NETWORK("Network and modules"),
     OTHER("Other");
 
@@ -21,7 +21,7 @@ enum class DeviceCategory(val label: String) {
             val t = type?.lowercase()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
             fun has(vararg words: String) = words.any { t.contains(it) }
             return when {
-                has("body camera", "taser", "public safety") -> PUBLIC_SAFETY
+                has("body camera", "taser", "public safety", "security", "hacking", "tactical", "weapon", "doorbell") -> SECURITY
                 has("tracker tag") -> TRACKERS
                 has("headphone", "earbud", "headset", "speaker", "microphone") -> AUDIO
                 has("fitness", "watch", "health sensor") -> WEARABLES
