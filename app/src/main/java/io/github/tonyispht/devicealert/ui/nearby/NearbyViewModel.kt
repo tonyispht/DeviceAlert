@@ -39,7 +39,19 @@ class NearbyViewModel(
     private val deviceNames: DeviceNameRepository,
     private val seenDevices: SeenDeviceRepository,
     private val ignoredDevices: IgnoredDeviceRepository,
+    private val settingsRepository: io.github.tonyispht.devicealert.data.SettingsRepository,
+    private val readName: suspend (String) -> String?,
 ) : ViewModel() {
+
+    /** Names read from devices over a connection, by address. Kept for this run of the app. */
+    private val _resolvedNames = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val nameAttempts = HashMap<String, io.github.tonyispht.devicealert.core.NameResolution.Attempt>()
+    private val autoReadNames: StateFlow<Boolean> =
+        settingsRepository.settings.map { it.autoReadNames }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    private fun withResolved(d: NearbyDevice): NearbyDevice =
+        if (d.name.isNullOrBlank()) _resolvedNames.value[d.address]?.let { d.copy(name = it) } ?: d else d
+
 
     /** Devices marked "this is mine". */
     val ignored: StateFlow<IgnoredDevices> =
@@ -117,6 +129,30 @@ class NearbyViewModel(
     val newDeviceEvents: kotlinx.coroutines.flow.SharedFlow<Int> = _newDeviceEvents
 
     init {
+        // One quick name-only connection at a time to unnamed devices, strongest first.
+        viewModelScope.launch {
+            while (true) {
+                delay(2_000)
+                if (!autoReadNames.value || scanner.status.value != NearbyStatus.SCANNING) continue
+                val now = MonotonicClock.nowMillis()
+                val known = names.value
+                val candidates = scanner.devices.value.map { d ->
+                    val id = identify(d)
+                    io.github.tonyispht.devicealert.core.NameResolution.Candidate(
+                        address = d.address, rssi = d.rssi, lastSeenAgoMillis = now - d.lastSeenMillis, connectable = d.connectable,
+                        named = !d.name.isNullOrBlank() || _resolvedNames.value.containsKey(d.address) || known.find(d.address, d.name) != null,
+                        skip = d.manufacturerHex.containsKey(AppleGrouping.APPLE_COMPANY_ID) || TrackerWatch.isTracker(id),
+                    )
+                }
+                val next = io.github.tonyispht.devicealert.core.NameResolution.pickNext(candidates, nameAttempts, now) ?: continue
+                nameAttempts[next] = io.github.tonyispht.devicealert.core.NameResolution.Attempt((nameAttempts[next]?.count ?: 0) + 1, now)
+                val name = io.github.tonyispht.devicealert.core.NameResolution.clean(runCatching { readName(next) }.getOrNull())
+                if (name != null) {
+                    _resolvedNames.value = _resolvedNames.value + (next to name)
+                    if (!_paused.value) refresh()
+                }
+            }
+        }
         // Watch every scanner update, not the slower list refresh, so a new device is announced immediately.
         viewModelScope.launch {
             scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address)) _newDeviceEvents.tryEmit(1) } }
@@ -134,7 +170,7 @@ class NearbyViewModel(
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
-        val all = scanner.devices.value
+        val all = scanner.devices.value.map { withResolved(it) }
         trackNearby(all)
         var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         _categoryCounts.value = visible.mapNotNull { DeviceCategory.of(identify(it).type) }.groupingBy { it }.eachCount()
@@ -219,7 +255,7 @@ class NearbyViewModel(
         identify(device).let { it.title to (it.vendor?.contains("Apple", ignoreCase = true) == true) }
 
     /** Every reading for one device, not throttled. Used by the locate screen. */
-    fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address } }
+    fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address }?.let { withResolved(it) } }
 
     /** Saves [text] as the name for this device's address, or for its advertised name. Blank clears it. */
     fun nameDevice(device: NearbyDevice, byAddress: Boolean, text: String) {

@@ -32,6 +32,8 @@ data class NearbyDevice(
     val flags: Int? = null,
     /** The whole advertisement as hex (up to 62 bytes), for the Raw data view. */
     val rawHex: String? = null,
+    /** Whether the device accepts connections (from the scan result). */
+    val connectable: Boolean = true,
 )
 
 enum class NearbyStatus { IDLE, SCANNING, PERMISSION_MISSING, BLUETOOTH_OFF, LOCATION_OFF, RATE_LIMITED, FAILED }
@@ -107,6 +109,7 @@ class NearbyScanner(
                     txPower = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE } ?: previous?.txPower,
                     flags = record?.advertiseFlags?.takeIf { it >= 0 } ?: previous?.flags,
                     rawHex = record?.bytes?.joinToString("") { "%02x".format(it) } ?: previous?.rawHex,
+                    connectable = result.isConnectable || previous?.connectable == true,
                 )
                 publish()
             }

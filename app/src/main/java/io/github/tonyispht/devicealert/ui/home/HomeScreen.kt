@@ -168,13 +168,16 @@ fun HomeScreen(
             ) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "> " + stringResource(R.string.home_title).uppercase(),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Neon.Green,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "> " + stringResource(R.string.home_title).uppercase(),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Neon.Green,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            val versionName = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
+                            if (versionName != null) Text("v$versionName", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+                        }
                         ClockAndBattery()
                         LiveBadge()
                     }

@@ -100,6 +100,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setCategoryWatched(name, watched) }
     }
 
+    fun setAutoReadNames(value: Boolean) {
+        viewModelScope.launch { repository.setAutoReadNames(value) }
+    }
+
     fun setNewDeviceSound(value: Boolean) {
         viewModelScope.launch { repository.setNewDeviceSound(value) }
     }

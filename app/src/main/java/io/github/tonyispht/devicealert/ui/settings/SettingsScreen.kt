@@ -154,6 +154,16 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_sound_enabled), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.soundEnabled, onCheckedChange = null)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).toggleable(value = settings.autoReadNames, role = Role.Switch, onValueChange = viewModel::setAutoReadNames),
+                ) {
+                    Text(stringResource(R.string.settings_auto_names), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Switch(checked = settings.autoReadNames, onCheckedChange = null)
+                }
+                InfoTip(stringResource(R.string.settings_auto_names_note), title = stringResource(R.string.settings_auto_names))
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.newDeviceSound, role = Role.Switch, onValueChange = viewModel::setNewDeviceSound),

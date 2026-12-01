@@ -24,8 +24,13 @@ sealed interface GattResult {
  */
 class GattReader(private val context: Context) {
 
+    /** Reads only the Device Name (0x2A00) with short timeouts. Null if it cannot connect or the device has no name. */
+    suspend fun readDeviceName(address: String): String? =
+        (read(address, nameOnly = true) as? GattResult.Success)?.items?.firstOrNull { it.characteristic == "2a00" }?.value
+            ?.takeIf { !it.startsWith("(") }
+
     @SuppressLint("MissingPermission")
-    suspend fun read(address: String): GattResult {
+    suspend fun read(address: String, nameOnly: Boolean = false): GattResult {
         if (!ScanSupport.hasConnectPermission(context)) return GattResult.Failure("Bluetooth connect permission is not granted")
         val adapter = ScanSupport.adapter(context) ?: return GattResult.Failure("Bluetooth is not available")
         val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull()
@@ -65,10 +70,10 @@ class GattReader(private val context: Context) {
         val gatt = device.connectGatt(context, false, callback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
             ?: return GattResult.Failure("Could not start a connection")
         try {
-            if (withTimeoutOrNull(15_000) { connected.await() } != true) {
+            if (withTimeoutOrNull(if (nameOnly) 7_000 else 15_000) { connected.await() } != true) {
                 return GattResult.Failure("Could not connect. The device may not allow connections, may be connected to another phone, or is out of range.")
             }
-            if (withTimeoutOrNull(15_000) { discovered.await() } != true) return GattResult.Failure("Connected, but the service list could not be read")
+            if (withTimeoutOrNull(if (nameOnly) 7_000 else 15_000) { discovered.await() } != true) return GattResult.Failure("Connected, but the service list could not be read")
 
             val items = ArrayList<GattItem>()
             val serviceNames = ArrayList<String>()
@@ -78,6 +83,7 @@ class GattReader(private val context: Context) {
                 serviceNames += sName + (GattNames.service(sName)?.let { " ($it)" } ?: "")
                 for (c in service.characteristics) {
                     if (c.properties and BluetoothGattCharacteristic.PROPERTY_READ == 0 || reads >= 40) continue
+                    if (nameOnly && shortName(c.uuid.toString()) != "2a00") continue
                     reads++
                     pendingRead = CompletableDeferred()
                     if (!gatt.readCharacteristic(c)) {

@@ -101,6 +101,8 @@ fun AppRoot() {
                 container.deviceNameRepository,
                 container.seenDeviceRepository,
                 container.ignoredDeviceRepository,
+                container.settingsRepository,
+                { address -> io.github.tonyispht.devicealert.scan.GattReader(appContext).readDeviceName(address) },
             )
         }
     })

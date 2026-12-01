@@ -27,6 +27,8 @@ data class AppSettings(
     val soundEnabled: Boolean = true,
     /** Play a short sound each time a new device is found (off by default). */
     val newDeviceSound: Boolean = false,
+    /** Connect briefly to unnamed devices in the scanner list to read the name they only give out over a connection. */
+    val autoReadNames: Boolean = true,
     /** Name of the chosen [NewDeviceSoundKind]; the whoosh by default. */
     val newDeviceSoundKind: String = NewDeviceSoundKind.DEFAULT.name,
     val vibrate: Boolean = true,

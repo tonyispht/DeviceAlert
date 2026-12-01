@@ -575,3 +575,25 @@ class ToneWavTest {
         assertEquals(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.WHOOSH, io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse("nonsense"))
     }
 }
+
+class NameResolutionTest {
+    private fun c(a: String, rssi: Int = -60, named: Boolean = false, skip: Boolean = false, conn: Boolean = true, ago: Long = 1000) =
+        io.github.tonyispht.devicealert.core.NameResolution.Candidate(a, rssi, ago, conn, named, skip)
+
+    @Test fun picksTheStrongestUnnamedConnectableDevice() {
+        val r = io.github.tonyispht.devicealert.core.NameResolution
+        val pick = r.pickNext(listOf(c("A", -70), c("B", -50), c("C", -40, named = true), c("D", -45, skip = true), c("E", -42, conn = false), c("F", -41, ago = 60_000)), emptyMap(), 0L)
+        assertEquals("B", pick)
+        assertNull(r.pickNext(listOf(c("A", -95)), emptyMap(), 0L))
+    }
+
+    @Test fun failedDevicesAreRetriedRarelyAndNotForever() {
+        val r = io.github.tonyispht.devicealert.core.NameResolution
+        val attempts = mapOf("A" to io.github.tonyispht.devicealert.core.NameResolution.Attempt(1, 0L))
+        assertNull(r.pickNext(listOf(c("A")), attempts, 60_000L))
+        assertEquals("A", r.pickNext(listOf(c("A")), attempts, 700_000L))
+        assertNull(r.pickNext(listOf(c("A")), mapOf("A" to io.github.tonyispht.devicealert.core.NameResolution.Attempt(2, 0L)), 9_999_999L))
+        assertEquals("Thermo 1", r.clean("  Thermo 1\u0000 "))
+        assertNull(r.clean("   "))
+    }
+}
