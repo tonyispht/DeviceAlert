@@ -41,7 +41,11 @@ class AlertCoordinator(
             val now = wallClock()
             val historyId = runCatching { history.add(detection, now) }.getOrDefault(0L)
             val volumeZero = SoundSupport.isAlarmVolumeZero(context)
-            notifications.post(detection, historyId, now, withChannelSound = false, alarmVolumeZero = volumeZero)
+            val flashSeconds = if (s.screenFlash) io.github.tonyispht.devicealert.flash.FlashSpec.seconds(s.alertSeconds) else 0
+            notifications.post(detection, historyId, now, withChannelSound = false, alarmVolumeZero = volumeZero, flashSeconds = flashSeconds)
+            if (flashSeconds > 0) {
+                io.github.tonyispht.devicealert.flash.FlashLauncher.startDirect(context, detection.entry.label, flashSeconds)
+            }
 
             val uri = (detection.entry.soundUri ?: s.soundUri)?.let { runCatching { Uri.parse(it) }.getOrNull() }
             player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate)) { result ->

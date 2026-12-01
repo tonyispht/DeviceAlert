@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import io.github.tonyispht.devicealert.MainActivity
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.Detection
+import io.github.tonyispht.devicealert.flash.FlashLauncher
 import java.text.DateFormat
 import java.util.Date
 
@@ -19,7 +20,8 @@ import java.util.Date
  * - [CHANNEL_SILENT]: heads-up but no sound. Used when the app plays the alarm itself.
  * - [CHANNEL_SOUND]: alarm-audio channel with sound and vibration. Used only when the app's own audio was
  *   blocked or could not play, so the system plays the sound instead.
- * No full-screen intent and no Activity launched from the background: tapping the notification opens details.
+ * Tapping the notification opens details. When the screen flash is on, the first post also carries a full-screen
+ * intent for the red border flash (wakes the screen, shows over the lock screen).
  */
 class AlertNotifications(private val context: Context) {
 
@@ -62,7 +64,7 @@ class AlertNotifications(private val context: Context) {
     }
 
     /** Posts (or replaces) the alert for [detection]. [historyId] lets the tap open the stored record. */
-    fun post(detection: Detection, historyId: Long, wallTimeMillis: Long, withChannelSound: Boolean, alarmVolumeZero: Boolean) {
+    fun post(detection: Detection, historyId: Long, wallTimeMillis: Long, withChannelSound: Boolean, alarmVolumeZero: Boolean, flashSeconds: Int = 0) {
         if (!manager.areNotificationsEnabled()) return
         val id = notificationId(detection.address)
         val name = detection.advertisedName ?: context.getString(R.string.home_unnamed)
@@ -78,7 +80,7 @@ class AlertNotifications(private val context: Context) {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(
+        val builder = NotificationCompat.Builder(
             context,
             if (withChannelSound) CHANNEL_SOUND else CHANNEL_SILENT,
         )
@@ -94,7 +96,11 @@ class AlertNotifications(private val context: Context) {
             .setContentIntent(open)
             .addAction(0, context.getString(R.string.alert_action_silence), actionIntent(AlertActionReceiver.ACTION_SILENCE, detection.address, id, 0))
             .addAction(0, context.getString(R.string.alert_action_snooze), actionIntent(AlertActionReceiver.ACTION_SNOOZE, detection.address, id, 1))
-            .build()
+        // Wakes the screen and shows the red flash over the lock screen. Needs the full-screen permission (Settings).
+        if (flashSeconds > 0 && FlashLauncher.fullScreenAllowed(context)) {
+            builder.setFullScreenIntent(FlashLauncher.pendingIntent(context, detection.entry.label, flashSeconds), true)
+        }
+        val notification = builder.build()
         try {
             manager.notify(id, notification)
         } catch (e: SecurityException) {

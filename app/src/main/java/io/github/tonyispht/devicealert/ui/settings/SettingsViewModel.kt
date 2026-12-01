@@ -72,6 +72,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setClassicDiscovery(value) }
     }
 
+    fun setScreenFlash(value: Boolean) {
+        viewModelScope.launch { repository.setScreenFlash(value) }
+    }
+
     fun setVibrate(value: Boolean) {
         viewModelScope.launch { repository.setVibrate(value) }
     }

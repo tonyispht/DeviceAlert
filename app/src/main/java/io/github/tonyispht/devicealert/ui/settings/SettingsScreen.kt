@@ -136,6 +136,23 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.vibrate, onCheckedChange = null)
             }
+            val flashContext = androidx.compose.ui.platform.LocalContext.current
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.screenFlash, role = Role.Switch, onValueChange = viewModel::setScreenFlash),
+            ) {
+                Text(stringResource(R.string.settings_flash_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.screenFlash, onCheckedChange = null)
+            }
+            Text(stringResource(R.string.settings_flash_text), style = MaterialTheme.typography.bodySmall)
+            val fullScreenOk = io.github.tonyispht.devicealert.flash.FlashLauncher.fullScreenAllowed(flashContext)
+            val overlayOk = io.github.tonyispht.devicealert.flash.FlashLauncher.overlayAllowed(flashContext)
+            OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.fullScreenSettingsIntent(flashContext)) }) {
+                Text(stringResource(if (fullScreenOk) R.string.settings_flash_fullscreen_ok else R.string.settings_flash_fullscreen))
+            }
+            OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.overlaySettingsIntent(flashContext)) }) {
+                Text(stringResource(if (overlayOk) R.string.settings_flash_overlay_ok else R.string.settings_flash_overlay))
+            }
             Text(stringResource(R.string.settings_classic_title), style = MaterialTheme.typography.titleMedium)
             Row(
                 verticalAlignment = Alignment.CenterVertically,

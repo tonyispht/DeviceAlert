@@ -162,6 +162,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P9-2 | Install update | Tap Download and install, allow installs from this app if asked, confirm the Android prompt. | Download progress, Android install prompt, app updates in place keeping the watch list and settings. | Not tested |
 | P9-3 | Automatic check | Turn on automatic check, publish a newer release, reopen the app. | Home shows an update banner; no repeated checks within 24 hours. | Not tested |
 | P9-4 | Up to date | Check for updates on the newest version. | Says you have the latest version. | Not tested |
+| P10-1 | Flash, screen off | Grant both permissions (Settings > Red screen flash). Lock the phone, screen off, trigger an alert. | Screen turns on over the lock screen with the pulsing red border and ALERT text, closes by itself after the alert length (5 to 30 s), screen can sleep again. | Not tested |
+| P10-2 | Flash, phone in use | Use another app and trigger an alert. | Red flash appears on top (needs display over other apps); tap dismisses it. | Not tested |
+| P10-3 | Without permissions | Revoke both permissions, trigger an alert with the screen off. | No flash; normal notification and sound as before. | Not tested |
+| P10-4 | Flash off | Turn the switch off, trigger an alert. | No flash. | Not tested |
 
 ## Log template
 

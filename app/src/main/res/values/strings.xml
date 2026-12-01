@@ -307,4 +307,12 @@
     <string name="update_notification_title">Confirm the DeviceAlert update</string>
     <string name="update_notification_text">Tap to finish installing.</string>
     <string name="channel_updates_name">App updates</string>
+    <string name="flash_title">ALERT</string>
+    <string name="flash_dismiss">Tap to dismiss</string>
+    <string name="settings_flash_switch">Red screen flash on alert</string>
+    <string name="settings_flash_text">A pulsing neon red border wakes the screen, shows over the lock screen, then closes by itself so the phone can sleep again. Android needs two optional permissions for this: full-screen alerts (screen off or locked) and display over other apps (phone in use). It shows only the watch list label, not the address.</string>
+    <string name="settings_flash_fullscreen">Allow full-screen alerts</string>
+    <string name="settings_flash_fullscreen_ok">Full-screen alerts: allowed (tap to review)</string>
+    <string name="settings_flash_overlay">Allow display over other apps</string>
+    <string name="settings_flash_overlay_ok">Display over other apps: allowed (tap to review)</string>
 </resources>
