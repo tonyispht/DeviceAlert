@@ -25,6 +25,7 @@ data class HomeUiState(
     val readiness: List<ReadinessItem> = emptyList(),
     val hardwareFilterCount: Int = 0,
     val startFailed: Boolean = false,
+    val updateVersion: String? = null,
 ) {
     val canStart: Boolean get() = Readiness.canStart(readiness)
 }
@@ -38,7 +39,7 @@ class HomeViewModel(
     private val refresh = MutableStateFlow(0)
     private val startFailed = MutableStateFlow(false)
 
-    val uiState: StateFlow<HomeUiState> = combine(
+    private val base: kotlinx.coroutines.flow.Flow<HomeUiState> = combine(
         container.monitoringState.snapshot,
         container.settingsRepository.settings,
         container.watchListRepository.entries,
@@ -52,6 +53,10 @@ class HomeViewModel(
             hardwareFilterCount = ScanPlanner.hardwareFilterCount(entries),
             startFailed = failed,
         )
+    }
+
+    val uiState: StateFlow<HomeUiState> = combine(base, container.availableUpdate) { state, update ->
+        state.copy(updateVersion = update?.versionName)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Re-reads permission and system state, for example when the screen resumes after a settings change. */

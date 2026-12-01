@@ -28,6 +28,9 @@ import io.github.tonyispht.devicealert.ui.home.HomeViewModel
 import io.github.tonyispht.devicealert.ui.nearby.NearbyScreen
 import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
 import io.github.tonyispht.devicealert.ui.settings.DiagnosticsScreen
+import io.github.tonyispht.devicealert.update.AutoUpdateCheck
+import io.github.tonyispht.devicealert.ui.update.UpdateScreen
+import io.github.tonyispht.devicealert.ui.update.UpdateViewModel
 import io.github.tonyispht.devicealert.ui.settings.SettingsScreen
 import io.github.tonyispht.devicealert.ui.settings.SettingsViewModel
 import io.github.tonyispht.devicealert.ui.watchlist.FormPrefill
@@ -39,7 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, NEARBY, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS }
+private enum class Route { HOME, WATCH_LIST, FORM, NEARBY, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES }
 
 private const val NEW_ENTRY = 0L
 
@@ -69,11 +72,15 @@ fun AppRoot() {
         }
     }
 
+    // Optional daily check for a new release, only when the user turned it on.
+    LaunchedEffect(Unit) { AutoUpdateCheck.runIfDue(container, appContext) }
+
     BackHandler(enabled = route != Route.HOME) {
         route = when (route) {
             Route.FORM -> Route.WATCH_LIST
             Route.DIAGNOSTICS -> Route.SETTINGS
             Route.DETAILS -> Route.HISTORY
+            Route.UPDATES -> Route.SETTINGS
             else -> Route.HOME
         }
     }
@@ -89,6 +96,7 @@ fun AppRoot() {
                 onOpenNearby = { route = Route.NEARBY },
                 onOpenHistory = { route = Route.HISTORY },
                 onOpenSettings = { route = Route.SETTINGS },
+                onOpenUpdates = { route = Route.UPDATES },
             )
         }
         Route.WATCH_LIST -> {
@@ -155,6 +163,7 @@ fun AppRoot() {
                 viewModel = vm,
                 onBack = { route = Route.HOME },
                 onOpenDiagnostics = { route = Route.DIAGNOSTICS },
+                onOpenUpdates = { route = Route.UPDATES },
             )
         }
         Route.HISTORY -> {
@@ -170,6 +179,12 @@ fun AppRoot() {
                 factory = viewModelFactory { initializer { DetectionDetailsViewModel(container.historyRepository, id) } },
             )
             DetectionDetailsScreen(viewModel = vm, onBack = { route = Route.HISTORY })
+        }
+        Route.UPDATES -> {
+            val vm = viewModel<UpdateViewModel>(factory = viewModelFactory {
+                initializer { UpdateViewModel(container, appContext) }
+            })
+            UpdateScreen(viewModel = vm, message = container.updateMessage, onBack = { route = Route.SETTINGS })
         }
         Route.DIAGNOSTICS -> DiagnosticsScreen(
             state = container.monitoringState,

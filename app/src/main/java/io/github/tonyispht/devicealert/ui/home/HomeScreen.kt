@@ -53,6 +53,7 @@ fun HomeScreen(
     onOpenNearby: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -152,6 +153,15 @@ fun HomeScreen(
                 OutlinedButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_open_scan_nearby)) }
                 OutlinedButton(onClick = onOpenHistory) { Text(stringResource(R.string.home_open_history)) }
                 OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.home_open_settings)) }
+            }
+
+            state.updateVersion?.let { v ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.update_available, v), style = MaterialTheme.typography.titleSmall)
+                        OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.update_view)) }
+                    }
+                }
             }
 
             if (state.hardwareFilterCount > ScanPlanner.FILTER_WARNING_THRESHOLD) {

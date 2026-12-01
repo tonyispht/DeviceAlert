@@ -51,6 +51,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenUpdates: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -152,6 +153,7 @@ fun SettingsScreen(
                 field = viewModel.snooze,
             )
 
+            OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
             OutlinedButton(onClick = onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
 
             Text(stringResource(R.string.settings_limits_title), style = MaterialTheme.typography.titleMedium)

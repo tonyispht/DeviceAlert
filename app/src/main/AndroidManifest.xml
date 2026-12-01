@@ -25,7 +25,11 @@
     <!-- Android 17 lets an app with the exact alarm permission keep playing USAGE_ALARM audio in the background.
          USE_EXACT_ALARM is granted automatically and cannot be revoked. See docs/ANDROID17_AUDIO.md. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- This app never requests the INTERNET permission. -->
+    <!-- Used only by the in-app update feature (app/.../update): HTTPS requests to this project's public GitHub
+         releases when the user checks for updates or turns automatic checks on. No analytics, no other servers. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Lets the app ask Android to install a downloaded update. Android still asks the user to confirm. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".DeviceAlertApp"
@@ -48,6 +52,10 @@
 
         <receiver
             android:name=".alert.AlertActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
             android:exported="false" />
 
         <receiver
