@@ -7,7 +7,19 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import io.github.tonyispht.devicealert.ui.common.LiveBadge
+import io.github.tonyispht.devicealert.ui.common.NeonPanel
+import io.github.tonyispht.devicealert.ui.common.PulseDot
+import io.github.tonyispht.devicealert.ui.common.RadarPulse
+import io.github.tonyispht.devicealert.ui.common.SectionLabel
+import io.github.tonyispht.devicealert.ui.common.SignalBars
+import io.github.tonyispht.devicealert.ui.theme.Neon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,7 +31,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import io.github.tonyispht.devicealert.ui.common.NeonPanel
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -109,65 +121,82 @@ fun HomeScreen(
         }
     }
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             modifier = Modifier
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "> " + stringResource(R.string.home_title).uppercase(),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = Neon.Green,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                LiveBadge()
+            }
 
             StatusCard(state)
 
             if (state.snapshot.serviceRunning) {
-                Button(onClick = viewModel::stop, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.home_stop))
+                Button(onClick = viewModel::stop, modifier = Modifier.fillMaxWidth().height(46.dp)) {
+                    Text(stringResource(R.string.home_stop).uppercase())
                 }
             } else {
                 Button(
                     onClick = viewModel::start,
                     enabled = state.canStart,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.home_start)) }
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                ) { Text(stringResource(R.string.home_start).uppercase()) }
                 if (!state.canStart) {
-                    Text(stringResource(R.string.home_start_blocked), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.home_start_blocked), style = MaterialTheme.typography.bodySmall)
                 }
                 if (state.settings.monitoringDesired) {
-                    Text(stringResource(R.string.home_was_running), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.home_was_running), style = MaterialTheme.typography.bodySmall)
                 }
                 if (state.startFailed) {
                     Text(
                         stringResource(R.string.home_start_failed),
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                     )
+                }
+            }
+
+            state.updateVersion?.let { v ->
+                NeonPanel(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenUpdates), accent = Neon.Magenta) {
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PulseDot(Neon.Magenta, 8.dp)
+                        Text(
+                            "  " + stringResource(R.string.update_available, v),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = Neon.Magenta,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(stringResource(R.string.update_view).uppercase(), style = MaterialTheme.typography.labelMedium, color = Neon.Magenta)
+                    }
                 }
             }
 
             DetectedCard(state)
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onOpenWatchList) { Text(stringResource(R.string.home_open_watchlist)) }
-                OutlinedButton(onClick = onOpenNearby) { Text(stringResource(R.string.home_open_scan_nearby)) }
-                OutlinedButton(onClick = onOpenHistory) { Text(stringResource(R.string.home_open_history)) }
-                OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.home_open_settings)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                NavTile(R.string.home_open_watchlist, onOpenWatchList, Modifier.weight(1f))
+                NavTile(R.string.home_open_scan_nearby, onOpenNearby, Modifier.weight(1f))
             }
-
-            state.updateVersion?.let { v ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.update_available, v), style = MaterialTheme.typography.titleSmall)
-                        OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.update_view)) }
-                    }
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                NavTile(R.string.home_open_history, onOpenHistory, Modifier.weight(1f))
+                NavTile(R.string.home_open_settings, onOpenSettings, Modifier.weight(1f))
             }
 
             if (state.hardwareFilterCount > ScanPlanner.FILTER_WARNING_THRESHOLD) {
                 Text(
                     stringResource(R.string.home_filter_warning, state.hardwareFilterCount),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -175,16 +204,26 @@ fun HomeScreen(
             // Items that are OK are hidden; only what still needs attention is listed.
             val pending = state.readiness.filter { !it.ok }
             if (pending.isEmpty()) {
-                Text(stringResource(R.string.home_checklist_all_ok), style = MaterialTheme.typography.titleMedium)
+                SectionLabel(stringResource(R.string.home_checklist_all_ok))
             } else {
-                Text(stringResource(R.string.home_checklist_title), style = MaterialTheme.typography.titleMedium)
+                SectionLabel(stringResource(R.string.home_checklist_title), "${pending.size}")
                 pending.forEach { item -> ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) } }
             }
             TextButton(onClick = {
                 openSettings(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com")))
-            }) { Text(stringResource(R.string.home_battery_help)) }
+            }) { Text(stringResource(R.string.home_battery_help), style = MaterialTheme.typography.labelMedium) }
 
-            Text(stringResource(R.string.home_limits_note), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.home_limits_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+        }
+    }
+}
+
+@Composable
+private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    NeonPanel(modifier = modifier.clickable(onClick = onClick), accent = Neon.Cyan) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("» ", color = Neon.Cyan, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelLarge, color = Neon.Text)
         }
     }
 }
@@ -195,25 +234,31 @@ private fun fixEnabled(item: ReadinessItem, all: List<ReadinessItem>): Boolean =
 
 @Composable
 private fun StatusCard(state: HomeUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.home_status_label), style = MaterialTheme.typography.labelLarge)
-            Text(
-                stringResource(if (state.snapshot.serviceRunning) R.string.home_running else R.string.home_status_stopped),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            if (state.snapshot.serviceRunning) {
+    val running = state.snapshot.serviceRunning
+    NeonPanel(modifier = Modifier.fillMaxWidth(), accent = if (running) Neon.Green else Neon.Line) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RadarPulse(active = running, size = 76.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.home_status_label).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
                 Text(
-                    stringResource(
-                        R.string.home_scanner_label,
-                        stringResource(ServiceNotifications.statusLabelRes(state.snapshot.scanner)),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
+                    stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (running) Neon.Green else Neon.Red,
                 )
-                Text(
-                    stringResource(R.string.home_entries_label, state.snapshot.enabledEntryCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (running) {
+                    Text(
+                        stringResource(
+                            R.string.home_scanner_label,
+                            stringResource(ServiceNotifications.statusLabelRes(state.snapshot.scanner)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        stringResource(R.string.home_entries_label, state.snapshot.enabledEntryCount),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
@@ -221,34 +266,35 @@ private fun StatusCard(state: HomeUiState) {
 
 @Composable
 private fun DetectedCard(state: HomeUiState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.home_detected_title), style = MaterialTheme.typography.titleMedium)
-            if (state.snapshot.devices.isEmpty()) {
-                Text(stringResource(R.string.home_detected_none), style = MaterialTheme.typography.bodyMedium)
+    val devices = state.snapshot.devices
+    NeonPanel(modifier = Modifier.fillMaxWidth(), accent = if (devices.isEmpty()) Neon.Line else Neon.Green) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionLabel(stringResource(R.string.home_detected_title), "${devices.size}")
+            if (devices.isEmpty()) {
+                Text(stringResource(R.string.home_detected_none), style = MaterialTheme.typography.bodySmall)
             }
-            state.snapshot.devices.forEach { d ->
+            devices.forEach { d ->
                 val name = d.advertisedName ?: stringResource(R.string.home_unnamed)
-                Text(
-                    stringResource(R.string.home_device_line, d.label, name),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(R.string.home_device_detail, d.address, d.rssi),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SignalBars(d.rssi)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.home_device_line, d.label, name), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.home_device_detail, d.address, d.rssi), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                    }
+                }
             }
-            Text(stringResource(R.string.home_last_detection_title), style = MaterialTheme.typography.titleMedium)
             val last = state.snapshot.lastDetection
+            SectionLabel(stringResource(R.string.home_last_detection_title))
             if (last == null) {
-                Text(stringResource(R.string.home_last_detection_none), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.home_last_detection_none), style = MaterialTheme.typography.bodySmall)
             } else {
                 val name = last.advertisedName ?: stringResource(R.string.home_unnamed)
-                Text(stringResource(R.string.home_device_line, last.label, name), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.home_device_line, last.label, name), style = MaterialTheme.typography.bodyMedium)
                 Text(
                     stringResource(R.string.home_device_detail, last.address, last.rssi) + " · " +
                         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(last.wallTimeMillis)),
                     style = MaterialTheme.typography.bodySmall,
+                    color = Neon.TextDim,
                 )
             }
         }
@@ -259,20 +305,23 @@ private fun DetectedCard(state: HomeUiState) {
 private fun ReadinessRow(item: ReadinessItem, enabledFix: Boolean, onFix: () -> Unit) {
     val (title, text, fix) = readinessText(item.id)
     val status = stringResource(if (item.ok) R.string.home_ok else if (item.required) R.string.home_required else R.string.home_recommended)
-    Card(modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title. $status" }) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val accent = if (item.required) MaterialTheme.colorScheme.error else Neon.Line
+    NeonPanel(modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$title. $status" }, accent = accent) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(
-                    status,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (item.ok) MaterialTheme.colorScheme.primary else if (item.required) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        status.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.required) MaterialTheme.colorScheme.error else Neon.TextDim,
+                    )
+                }
+                OutlinedButton(onClick = onFix, enabled = enabledFix, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(34.dp)) {
+                    Text(fix, style = MaterialTheme.typography.labelMedium)
+                }
             }
-            if (!item.ok) {
-                Text(text, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = onFix, enabled = enabledFix) { Text(fix) }
-            }
+            Text(text, style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
         }
     }
 }
