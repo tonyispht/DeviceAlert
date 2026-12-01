@@ -74,7 +74,10 @@ fun NeonBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit)
                     size = Size(size.width, 120.dp.toPx()),
                 )
             },
-    ) { content() }
+    ) {
+        // Default text colour for everything drawn on the backdrop; panels and transparent Scaffolds inherit it.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Neon.Text) { content() }
+    }
 }
 
 /** Bordered panel with corner brackets. Content is laid out without padding; add your own. */
@@ -91,8 +94,9 @@ fun NeonPanel(modifier: Modifier = Modifier, accent: Color = Neon.Line, content:
                 drawLine(c, Offset(size.width, size.height), Offset(size.width - l, size.height), w)
                 drawLine(c, Offset(size.width, size.height), Offset(size.width, size.height - l), w)
             },
-        content = content,
-    )
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Neon.Text) { content() }
+    }
 }
 
 /** Compact top bar: "> TITLE", LIVE marker, and an animated line underneath. Same slots as a Material TopAppBar. */

@@ -22,6 +22,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import io.github.tonyispht.devicealert.ui.theme.Neon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import io.github.tonyispht.devicealert.ui.common.NeonTopBar
 import androidx.compose.runtime.Composable
@@ -64,20 +66,6 @@ fun WatchListScreen(
             NeonTopBar(
                 title = { Text(stringResource(R.string.watchlist_title)) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-                actions = {
-                    TextButton(
-                        onClick = {
-                            val text = WatchListExport.format(entries.orEmpty())
-                            val send = Intent(Intent.ACTION_SEND)
-                                .setType("text/plain")
-                                .putExtra(Intent.EXTRA_SUBJECT, exportSubject)
-                                .putExtra(Intent.EXTRA_TEXT, text)
-                            context.startActivity(Intent.createChooser(send, exportChooser))
-                        },
-                        enabled = !entries.isNullOrEmpty(),
-                    ) { Text(stringResource(R.string.export_button)) }
-                    TextButton(onClick = { showImport = true }) { Text(stringResource(R.string.import_button)) }
-                },
             )
         },
         floatingActionButton = {
@@ -85,15 +73,33 @@ fun WatchListScreen(
         },
     ) { padding ->
         val list = entries
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val text = WatchListExport.format(entries.orEmpty())
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, exportSubject)
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                    context.startActivity(Intent.createChooser(send, exportChooser))
+                },
+                enabled = !entries.isNullOrEmpty(),
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.export_button), style = MaterialTheme.typography.labelMedium) }
+            OutlinedButton(onClick = { showImport = true }, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.import_button), style = MaterialTheme.typography.labelMedium)
+            }
+        }
         when {
             list == null -> Unit
-            list.isEmpty() -> Column(Modifier.padding(padding).padding(24.dp)) {
+            list.isEmpty() -> Column(Modifier.padding(24.dp)) {
                 Text(stringResource(R.string.watchlist_empty), style = MaterialTheme.typography.bodyLarge)
             }
             else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(list, key = { it.id }) { entry ->
                     EntryCard(
@@ -104,6 +110,7 @@ fun WatchListScreen(
                     )
                 }
             }
+        }
         }
     }
 
@@ -174,11 +181,17 @@ private fun EntryCard(
                     modifier = Modifier.semantics { contentDescription = toggleDescription },
                 )
             }
-            Text(detailSummary(entry), style = MaterialTheme.typography.bodySmall)
-            if (entry.needsSoftwareMatching) {
-                Text(stringResource(R.string.warning_screen_on_only), style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(detailSummary(entry), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                    if (entry.needsSoftwareMatching) {
+                        Text(stringResource(R.string.warning_screen_on_only), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                    }
+                }
+                TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelMedium)
+                }
             }
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
         }
     }
 }
