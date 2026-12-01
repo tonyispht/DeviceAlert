@@ -127,3 +127,13 @@ Export list button on the watch list sends the list as plain text through the sh
 - Headphones: sound plays only through the headphones: worked.
 - Scan mode appeared reset after reboot; the owner then realised the app had been reinstalled just before, which wipes settings. Not a bug. A unit test now checks that settings survive a new process, Diagnostics shows the stored scan mode, and the event log records the settings the service starts with.
 - Not yet reported: screen-off scanning, Classic discovery, prefix matching, overnight run, Android 17 hardening tests.
+
+## Overnight run (owner, OnePlus, Android 16 / API 36, 0.2.0, battery exempt, background location granted)
+
+- Service ran from 21:18 to 07:00 (about 9.7 h) with no unexpected stop or restart and no errors.
+- Scan restarts: 143, which matches one per 4 min for that time. No rate-limit errors.
+- Scanner status followed the screen: filtered with the screen off, broad with it on.
+- Boot resume worked (19:48 "boot: resume start requested").
+- No "detection alerted" events overnight. That does not show whether screen-off detection works, because it is not known whether a listed device was in range. Needs a deliberate test: screen off, known device brought into range.
+- The phone runs Android 16, so the Android 17 audio-hardening tests (P4-10 to P4-13) cannot be run on it.
+- Result for TESTING.md: P5-1 Pass, P5-8 Pass for service survival (detections not exercised), P5-9 not compared (only run with the battery exemption).
