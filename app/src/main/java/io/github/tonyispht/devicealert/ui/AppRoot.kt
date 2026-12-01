@@ -102,7 +102,7 @@ fun AppRoot() {
                 container.seenDeviceRepository,
                 container.ignoredDeviceRepository,
                 container.settingsRepository,
-                { address -> io.github.tonyispht.devicealert.scan.GattReader(appContext).readDeviceName(address) },
+                { address -> io.github.tonyispht.devicealert.scan.GattReader(appContext).readIdentity(address) },
                 container.resolvedNameRepository,
                 container.sensorRepository,
                 { detection -> container.alertCoordinator.onDetection(detection) },
@@ -156,7 +156,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository) }
             })
             WatchListScreen(
                 viewModel = vm,
@@ -186,7 +186,7 @@ fun AppRoot() {
         }
         Route.SETTINGS -> {
             val vm = viewModel<SettingsViewModel>(factory = viewModelFactory {
-                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator, container.ignoredDeviceRepository) }
+                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator, container.ignoredDeviceRepository, container.resolvedNameRepository) }
             })
             SettingsScreen(
                 viewModel = vm,

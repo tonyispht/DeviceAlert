@@ -1,6 +1,14 @@
 package io.github.tonyispht.devicealert.core
 
-data class BackupData(val entries: List<WatchEntry>, val names: DeviceNames, val ignored: IgnoredDevices = IgnoredDevices())
+data class BackupData(
+    val entries: List<WatchEntry>,
+    val names: DeviceNames,
+    val ignored: IgnoredDevices = IgnoredDevices(),
+    /** Names and model numbers read from devices, by address. */
+    val readNames: Map<String, String> = emptyMap(),
+    val readModels: Map<String, String> = emptyMap(),
+    val sensorRules: List<SensorRule> = emptyList(),
+)
 
 /** What a restore would do. Nothing is stored until the caller applies it. */
 data class RestorePlan(
@@ -9,6 +17,9 @@ data class RestorePlan(
     val invalid: Int,
     val names: DeviceNames,
     val ignored: IgnoredDevices = IgnoredDevices(),
+    val readNames: Map<String, String> = emptyMap(),
+    val readModels: Map<String, String> = emptyMap(),
+    val sensorRules: List<SensorRule> = emptyList(),
 )
 
 /**
@@ -20,7 +31,16 @@ object Backup {
 
     fun isBackup(text: String): Boolean = text.trimStart(Char(0xFEFF), ' ', '\n', '\r').startsWith(HEADER)
 
-    fun format(entries: List<WatchEntry>, names: DeviceNames, ignored: IgnoredDevices = IgnoredDevices()): String = buildString {
+    private fun tidy(s: String) = s.replace(Regex("[\\t\\r\\n]+"), " ").trim()
+
+    fun format(
+        entries: List<WatchEntry>,
+        names: DeviceNames,
+        ignored: IgnoredDevices = IgnoredDevices(),
+        readNames: Map<String, String> = emptyMap(),
+        readModels: Map<String, String> = emptyMap(),
+        sensorRules: List<SensorRule> = emptyList(),
+    ): String = buildString {
         appendLine(HEADER)
         for (e in entries) {
             appendLine(
@@ -35,6 +55,11 @@ object Backup {
         if (n.isNotEmpty()) appendLine(n)
         val i = ignored.serialize()
         if (i.isNotEmpty()) appendLine(i)
+        readNames.forEach { (a, n) -> appendLine(listOf("R", a, tidy(n)).joinToString("\t")) }
+        readModels.forEach { (a, m) -> appendLine(listOf("M", a, tidy(m)).joinToString("\t")) }
+        for (r in sensorRules) {
+            appendLine(listOf("S", r.address, tidy(r.deviceLabel), r.kind.name, r.op.name, r.threshold.toString(), if (r.enabled) "1" else "0").joinToString("\t"))
+        }
     }
 
     fun parse(text: String): BackupData? {
@@ -42,6 +67,9 @@ object Backup {
         val entries = mutableListOf<WatchEntry>()
         val nameLines = StringBuilder()
         val ignoredLines = StringBuilder()
+        val readNames = LinkedHashMap<String, String>()
+        val readModels = LinkedHashMap<String, String>()
+        val rules = mutableListOf<SensorRule>()
         text.lineSequence().drop(1).forEach { line ->
             val p = line.split("\t")
             when (p.firstOrNull()) {
@@ -56,9 +84,19 @@ object Backup {
                 }
                 "A", "N" -> nameLines.appendLine(line)
                 "I" -> ignoredLines.appendLine(line)
+                "R" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readNames[p[1]] = p[2]
+                "M" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readModels[p[1]] = p[2]
+                "S" -> if (p.size >= 7) {
+                    val kind = SensorKind.parse(p[3])
+                    val op = SensorOp.entries.firstOrNull { it.name == p[4] }
+                    val threshold = p[5].toDoubleOrNull()
+                    if (p[1].isNotBlank() && kind != null && op != null && threshold != null) {
+                        rules += SensorRule(0, p[1], p[2], kind, op, threshold, p[6] == "1")
+                    }
+                }
             }
         }
-        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()))
+        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules)
     }
 
     /** Checks each entry like a hand-made one and drops duplicates of what is already on the list. */
@@ -81,6 +119,6 @@ object Backup {
                 else -> invalid++
             }
         }
-        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored)
+        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules)
     }
 }

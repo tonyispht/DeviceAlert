@@ -50,7 +50,14 @@ class SettingsViewModel(
     private val repository: SettingsRepository,
     private val coordinator: AlertCoordinator,
     private val ignoredDevices: IgnoredDeviceRepository,
+    private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
 ) : ViewModel() {
+
+    /** Forgets every name and model number the app read from devices. Names you typed yourself are kept. */
+    fun forgetReadNames() {
+        viewModelScope.launch { resolvedNames.clear() }
+    }
+
 
     /** Devices marked "this is mine". */
     val ignored: StateFlow<IgnoredDevices> =

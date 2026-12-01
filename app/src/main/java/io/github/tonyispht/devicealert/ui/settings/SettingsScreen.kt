@@ -164,6 +164,17 @@ fun SettingsScreen(
                 }
                 InfoTip(stringResource(R.string.settings_auto_names_note), title = stringResource(R.string.settings_auto_names))
             }
+            var confirmForget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            OutlinedButton(onClick = { confirmForget = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_forget_names)) }
+            if (confirmForget) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmForget = false },
+                    title = { Text(stringResource(R.string.settings_forget_names)) },
+                    text = { Text(stringResource(R.string.settings_forget_names_text)) },
+                    confirmButton = { TextButton(onClick = { confirmForget = false; viewModel.forgetReadNames() }) { Text(stringResource(R.string.settings_forget_confirm)) } },
+                    dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) } },
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.newDeviceSound, role = Role.Switch, onValueChange = viewModel::setNewDeviceSound),

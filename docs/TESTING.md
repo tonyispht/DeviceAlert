@@ -238,6 +238,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P26-13 | Ring unsupported | Tap Ring on an AirTag/Tile/phone. | A clear message says the device has no Immediate Alert service (or could not connect). | Not tested |
 | P26-14 | Name editor layout | Save a name for a device, reopen its sheet and Rename. | Both save buttons show their full text; Clear name is on its own line. | Not tested |
 | P26-15 | Model in list | Open a device, tap Read details, close the sheet. | The list row shows the model number on its own line and the device name as title; both survive an app restart. | Not tested |
+| P27-1 | Auto models | Leave Home scanning near several named Bluetooth devices for a few minutes. | Some rows gain a model line (for example a laptop or headset). Apple devices and trackers do not. | Not tested |
+| P27-2 | Auto-read cost | Same, watch battery and the scan list. | Scanning stays smooth; note any slowdown or odd battery use. | Not tested |
+| P27-3 | Forget names and models | Settings, Forget saved names and models, confirm. | Read names and models disappear from the list at once and after a restart; names you typed stay. | Not tested |
+| P27-4 | Backup and restore | Add a sensor alert, read a device model, share the backup, forget names, delete the alert, restore the file. | Names, models and the sensor alert come back; restoring twice adds no duplicate alert. | Not tested |
 
 ## Log template
 

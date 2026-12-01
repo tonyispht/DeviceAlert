@@ -39,6 +39,9 @@ interface ResolvedNameDao {
 
     @Query("DELETE FROM resolved_names")
     suspend fun clear()
+
+    @Query("DELETE FROM resolved_models")
+    suspend fun clearModels()
 }
 
 /** Names read from devices over a connection, kept on the phone so each device is only connected to once. */
@@ -48,7 +51,24 @@ class ResolvedNameRepository(private val dao: ResolvedNameDao) {
     suspend fun loadModels(): Map<String, String> = dao.allModels().associate { it.address to it.model }
     suspend fun saveModel(address: String, model: String, now: Long) = dao.putModel(ResolvedModelEntity(address, model, now))
     suspend fun forget(address: String) = dao.remove(address)
-    suspend fun clear() = dao.clear()
+    /** Emits after [clear] so a running scanner can drop what it holds in memory too. */
+    val cleared = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    suspend fun clear() {
+        dao.clear()
+        dao.clearModels()
+        cleared.tryEmit(Unit)
+    }
+
+    suspend fun count(): Int = dao.all().size
+
+    /** Adds names and models from a backup. Values already saved on this phone are kept. */
+    suspend fun merge(names: Map<String, String>, models: Map<String, String>, now: Long) {
+        val haveNames = dao.all().map { it.address }.toSet()
+        val haveModels = dao.allModels().map { it.address }.toSet()
+        names.forEach { (a, n) -> if (a !in haveNames) dao.put(ResolvedNameEntity(a, n, now)) }
+        models.forEach { (a, m) -> if (a !in haveModels) dao.putModel(ResolvedModelEntity(a, m, now)) }
+    }
 }
 
 @Entity(tableName = "sensor_readings", indices = [Index(value = ["address", "kind", "timeMillis"])])

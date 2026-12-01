@@ -224,3 +224,44 @@ class RemoteIdAndSuggestionTest {
         assertEquals(NewDeviceSoundKind.HEARTBEAT, AppSettings().newDeviceSoundKind.let { NewDeviceSoundKind.parse(it) })
     }
 }
+
+class BackupSensorAndNamesTest {
+    @Test fun readNamesModelsAndSensorRulesRoundTrip() {
+        val rule = SensorRule(5, "AA:BB:CC:DD:EE:01", "Fridge", SensorKind.TEMP, SensorOp.ABOVE, 8.5, true)
+        val text = Backup.format(
+            emptyList(), DeviceNames(), IgnoredDevices(),
+            readNames = mapOf("AA:BB:CC:DD:EE:02" to "Mac\tbook"), readModels = mapOf("AA:BB:CC:DD:EE:02" to "MacBookPro17,1"),
+            sensorRules = listOf(rule, rule.copy(op = SensorOp.STALE, threshold = 15.0, enabled = false)),
+        )
+        val back = Backup.parse(text)!!
+        assertEquals(mapOf("AA:BB:CC:DD:EE:02" to "Mac book"), back.readNames)
+        assertEquals(mapOf("AA:BB:CC:DD:EE:02" to "MacBookPro17,1"), back.readModels)
+        assertEquals(2, back.sensorRules.size)
+        assertEquals(8.5, back.sensorRules[0].threshold, 0.0)
+        assertEquals(SensorOp.STALE, back.sensorRules[1].op)
+        assertFalse(back.sensorRules[1].enabled)
+        val plan = Backup.plan(back, emptyList())
+        assertEquals(2, plan.sensorRules.size)
+        assertEquals(1, plan.readModels.size)
+    }
+
+    @Test fun oldBackupsAndJunkLinesStillLoad() {
+        val back = Backup.parse(Backup.HEADER + "\nR\tonlyone\nS\ta\tb\tNOPE\tABOVE\t1\t1\nM\t\t\n")!!
+        assertTrue(back.readNames.isEmpty() && back.readModels.isEmpty() && back.sensorRules.isEmpty())
+    }
+}
+
+class NameResolutionModelTest {
+    private fun c(a: String, rssi: Int, named: Boolean, hasModel: Boolean) =
+        NameResolution.Candidate(a, rssi, 1000, true, named, false, hasModel)
+
+    @Test fun unnamedDevicesComeBeforeNamedDevicesWithoutAModel() {
+        val pick = NameResolution.pickNext(listOf(c("named-strong", -40, true, false), c("unnamed-weak", -70, false, false)), emptyMap(), 0L)
+        assertEquals("unnamed-weak", pick)
+    }
+
+    @Test fun namedDevicesWithAModelAreLeftAlone() {
+        assertNull(NameResolution.pickNext(listOf(c("A", -40, true, true)), emptyMap(), 0L))
+        assertEquals("A", NameResolution.pickNext(listOf(c("A", -40, true, false)), emptyMap(), 0L))
+    }
+}

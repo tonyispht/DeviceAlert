@@ -40,7 +40,7 @@ class NearbyViewModel(
     private val seenDevices: SeenDeviceRepository,
     private val ignoredDevices: IgnoredDeviceRepository,
     private val settingsRepository: io.github.tonyispht.devicealert.data.SettingsRepository,
-    private val readName: suspend (String) -> String?,
+    private val readName: suspend (String) -> io.github.tonyispht.devicealert.scan.GattIdentity?,
     private val resolvedNameStore: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
     private val onSensorAlert: (io.github.tonyispht.devicealert.core.Detection) -> Unit,
@@ -161,6 +161,14 @@ class NearbyViewModel(
         sensors.rules.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
+        // "Forget saved names and models" in Settings also empties what is held here.
+        viewModelScope.launch {
+            resolvedNameStore.cleared.collect {
+                _resolvedNames.value = emptyMap()
+                _resolvedModels.value = emptyMap()
+                nameAttempts.clear()
+            }
+        }
         // Names read in earlier runs come back first, so those devices are never connected to again.
         viewModelScope.launch {
             val saved = runCatching { resolvedNameStore.load() }.getOrDefault(emptyMap())
@@ -201,16 +209,18 @@ class NearbyViewModel(
                     io.github.tonyispht.devicealert.core.NameResolution.Candidate(
                         address = d.address, rssi = d.rssi, lastSeenAgoMillis = now - d.lastSeenMillis, connectable = d.connectable,
                         named = !d.name.isNullOrBlank() || _resolvedNames.value.containsKey(d.address) || known.find(d.address, d.name) != null,
+                        hasModel = _resolvedModels.value.containsKey(d.address),
                         skip = d.manufacturerHex.containsKey(AppleGrouping.APPLE_COMPANY_ID) || TrackerWatch.isTracker(id),
                     )
                 }
                 val next = io.github.tonyispht.devicealert.core.NameResolution.pickNext(candidates, nameAttempts, now) ?: continue
                 nameAttempts[next] = io.github.tonyispht.devicealert.core.NameResolution.Attempt((nameAttempts[next]?.count ?: 0) + 1, now)
-                val name = io.github.tonyispht.devicealert.core.NameResolution.clean(runCatching { readName(next) }.getOrNull())
-                if (name != null) {
-                    _resolvedNames.value = _resolvedNames.value + (next to name)
-                    runCatching { resolvedNameStore.save(next, name, System.currentTimeMillis()) }
-                    if (!_paused.value) refresh()
+                val wasNamed = candidates.firstOrNull { it.address == next }?.named == true
+                val identity = runCatching { readName(next) }.getOrNull()
+                if (identity != null) {
+                    // It connected: no need to try this device again, even if it had no name or model to give.
+                    nameAttempts[next] = io.github.tonyispht.devicealert.core.NameResolution.Attempt(2, now)
+                    saveRead(next, if (wasNamed) null else identity.name, identity.model)
                 }
             }
         }

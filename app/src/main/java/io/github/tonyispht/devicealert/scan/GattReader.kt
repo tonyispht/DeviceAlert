@@ -13,6 +13,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** One value read from a connected device. [value] is already readable text, or the reason it could not be read. */
 data class GattItem(val service: String, val characteristic: String, val label: String?, val value: String)
 
+/** What a quick connection reads: the device's own name and its model number. */
+data class GattIdentity(val name: String?, val model: String?)
+
 sealed interface GattResult {
     data class Success(val items: List<GattItem>, val services: List<String>) : GattResult
     data class Failure(val reason: String) : GattResult
@@ -28,6 +31,13 @@ class GattReader(private val context: Context) {
     suspend fun readDeviceName(address: String): String? =
         (read(address, nameOnly = true) as? GattResult.Success)?.items?.firstOrNull { it.characteristic == "2a00" }?.value
             ?.takeIf { !it.startsWith("(") }
+
+    /** Reads the Device Name and Model Number only, with short timeouts. Null when it could not connect at all. */
+    suspend fun readIdentity(address: String): GattIdentity? {
+        val r = read(address, nameOnly = true) as? GattResult.Success ?: return null
+        fun v(c: String) = r.items.firstOrNull { it.characteristic == c }?.value?.takeIf { !it.startsWith("(") }
+        return GattIdentity(v("2a00"), v("2a24"))
+    }
 
     @SuppressLint("MissingPermission")
     suspend fun read(address: String, nameOnly: Boolean = false): GattResult {
@@ -83,7 +93,7 @@ class GattReader(private val context: Context) {
                 serviceNames += sName + (GattNames.service(sName)?.let { " ($it)" } ?: "")
                 for (c in service.characteristics) {
                     if (c.properties and BluetoothGattCharacteristic.PROPERTY_READ == 0 || reads >= 40) continue
-                    if (nameOnly && shortName(c.uuid.toString()) != "2a00") continue
+                    if (nameOnly && shortName(c.uuid.toString()).let { it != "2a00" && it != "2a24" }) continue
                     reads++
                     pendingRead = CompletableDeferred()
                     if (!gatt.readCharacteristic(c)) {

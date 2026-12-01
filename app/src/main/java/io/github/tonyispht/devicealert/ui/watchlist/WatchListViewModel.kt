@@ -23,11 +23,16 @@ class WatchListViewModel(
     private val repository: WatchListRepository,
     private val deviceNames: DeviceNameRepository,
     private val ignoredDevices: IgnoredDeviceRepository,
+    private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
+    private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
 ) : ViewModel() {
 
     /** Backup text for the share sheet: watch list and device names together. */
     suspend fun backupText(): String =
-        Backup.format(repository.entries.first(), deviceNames.names.first(), ignoredDevices.ignored.first())
+        Backup.format(
+            repository.entries.first(), deviceNames.names.first(), ignoredDevices.ignored.first(),
+            resolvedNames.load(), resolvedNames.loadModels(), sensors.rules.first(),
+        )
 
     /** Names restored by the last import, shown with its summary. */
     var restoredNames by mutableStateOf(0)
@@ -59,6 +64,10 @@ class WatchListViewModel(
                     plan.entries.forEach { repository.save(it) }
                     deviceNames.merge(plan.names)
                     ignoredDevices.merge(plan.ignored)
+                    resolvedNames.merge(plan.readNames, plan.readModels, System.currentTimeMillis())
+                    val have = sensors.rules.first()
+                    plan.sensorRules.filter { r -> have.none { it.address == r.address && it.kind == r.kind && it.op == r.op && it.threshold == r.threshold } }
+                        .forEach { sensors.addRule(it.address, it.deviceLabel, it.kind, it.op, it.threshold) }
                     restoredNames = plan.names.entries.size
                     importSummary = ImportResult(plan.entries, plan.duplicates, List(plan.invalid) { (it + 1) to ValidationError.VALUE_EMPTY })
                     return@launch
