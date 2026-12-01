@@ -157,6 +157,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P7-6 | Neon theme | Open every screen in system light and dark mode, with a large font. | Neon dark theme everywhere, monospace text, all text readable, warnings and errors distinguishable. | Not tested |
 | P8-1 | Export and re-import | Watch list > Export list, save the text (for example to Files or a note). Delete all entries, then Import the saved text. | Same devices come back with their labels (MAC and prefix) and default options. Name entries return with the name as label. | Not tested |
 | P8-2 | Export privacy | Read the exported text before sharing it. | It contains your real MAC addresses and names, since it is your list. Nothing else (no app data). | Not tested |
+| P8-3 | Add repeatedly | Add a device, save. Add another, save. Repeat 3 times, then edit the same entry twice in a row. Also add two devices from Scan nearby. | The form opens and stays open every time; nothing flashes and closes; edit shows the saved values. | Not tested |
 
 ## Log template
 

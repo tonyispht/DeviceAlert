@@ -137,3 +137,7 @@ Export list button on the watch list sends the list as plain text through the sh
 - No "detection alerted" events overnight. That does not show whether screen-off detection works, because it is not known whether a listed device was in range. Needs a deliberate test: screen off, known device brought into range.
 - The phone runs Android 16, so the Android 17 audio-hardening tests (P4-10 to P4-13) cannot be run on it.
 - Result for TESTING.md: P5-1 Pass, P5-8 Pass for service survival (detections not exercised), P5-9 not compared (only run with the battery exemption).
+
+## Bug fixed: Add device closing instantly
+
+Owner report: after adding a device once, Add flashed and went straight back to the watch list. Cause: the form ViewModel was kept under the same key for every new device, so the second Add reused the finished one, which was still marked saved and closed the form. Same for editing an entry twice. Fix: the key now includes a counter that increases each time the form opens. Verified by build only; hardware test P8-3.
