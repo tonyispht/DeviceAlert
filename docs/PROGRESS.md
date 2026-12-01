@@ -98,7 +98,7 @@ Not verified: everything on hardware (TESTING.md P5-1 to P5-9). Whether Android 
 
 - Home hides readiness items that are OK.
 - Alert sound routes only to connected headphones (wired, USB, Bluetooth A2DP/LE, hearing aid); vibration unchanged; no headphones means speaker. If routing fails or audio is blocked with headphones connected, no sound plays.
-- The cricket chirp default sound was added and then removed at the owner's request (license). The default alert sound is the phone's alarm sound again. The sound fallback channel stays renamed (alerts_sound_v2). The mp3 still exists in git history (commit 'Headphone-only alert sound, bundled default sound, watch list import'); history was not rewritten.
+- The cricket chirp default sound was added and then removed at the owner's request (license). The default alert sound is the phone's alarm sound again. The sound fallback channel stays renamed (alerts_sound_v2). The mp3 was later purged from the whole git history (history rewritten at the owner's request in 0.10.0; commit ids before that point changed).
 - Watch list import: one device per line, MAC or name, optional `Label, MAC`, paste or load a text file. Names import as exact match.
 - Address prefix match type (2 to 5 bytes, for example CC:61:E5): form option and import. Matched in software, so with the screen on only; a prefix entry alone gives no scan with the screen off. Exact MAC wins over prefix when both match. No database migration needed.
 - Tests P6-1 to P6-14 in TESTING.md, all Not tested.
