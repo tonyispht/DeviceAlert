@@ -43,13 +43,24 @@ class AppContainer(context: Context) {
     val seenDeviceRepository: SeenDeviceRepository = SeenDeviceRepository(database.seenDeviceDao())
     val resolvedNameRepository = io.github.tonyispht.devicealert.data.ResolvedNameRepository(database.resolvedNameDao())
     val sensorRepository = io.github.tonyispht.devicealert.data.SensorRepository(database.sensorDao())
+    val userRuleRepository = io.github.tonyispht.devicealert.data.UserRuleRepository(context)
     val monitoringState: MonitoringState = MonitoringState()
 
     /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */
     val deviceIdentifier: DeviceIdentifier by lazy { DeviceDbLoader.load(context) }
 
+    val rulesUpdater: io.github.tonyispht.devicealert.update.RulesUpdater by lazy {
+        io.github.tonyispht.devicealert.update.RulesUpdater(context, deviceIdentifier)
+    }
+
     init {
         appScope.launch { runCatching { deviceIdentifier } }
+        // Rules the user taught the app feed the identifier, and every screen that shows a title refreshes.
+        appScope.launch {
+            userRuleRepository.rules.collect { rules ->
+                runCatching { deviceIdentifier.setUserRules(rules.map { it.toFingerprint() }) }
+            }
+        }
     }
     val eventLog: EventLogStore = EventLogStore(context)
 

@@ -106,6 +106,7 @@ fun AppRoot() {
                 container.resolvedNameRepository,
                 container.sensorRepository,
                 { detection -> container.alertCoordinator.onDetection(detection) },
+                container.userRuleRepository,
             )
         }
     })
@@ -186,7 +187,7 @@ fun AppRoot() {
         }
         Route.SETTINGS -> {
             val vm = viewModel<SettingsViewModel>(factory = viewModelFactory {
-                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator, container.ignoredDeviceRepository, container.resolvedNameRepository) }
+                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator, container.ignoredDeviceRepository, container.resolvedNameRepository, container.userRuleRepository, container.rulesUpdater) }
             })
             SettingsScreen(
                 viewModel = vm,

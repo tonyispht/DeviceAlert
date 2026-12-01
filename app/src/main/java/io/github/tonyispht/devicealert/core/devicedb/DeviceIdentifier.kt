@@ -8,6 +8,8 @@ data class AdvertisementInfo(
     val name: String?,
     val manufacturerHex: Map<Int, String> = emptyMap(),
     val serviceUuids: List<String> = emptyList(),
+    /** Model number read from the device over a connection (Device Information service), when known. */
+    val model: String? = null,
 )
 
 enum class AddressKind { PUBLIC, RANDOM, UNKNOWN }
@@ -42,12 +44,45 @@ class DeviceIdentifier(
     rules: List<FingerprintRule>,
     val meta: Map<String, String> = emptyMap(),
 ) {
-    private val companyData = rules.filter { it.kind == "company_data" }
-    private val companyRules = rules.filter { it.kind == "company" }.associateBy { it.pattern.lowercase() }
-    private val serviceRules = rules.filter { it.kind == "service" }.associateBy { it.pattern.lowercase() }
-    private val ouiRules = rules.filter { it.kind == "oui" }
-    private val vendorRules = rules.filter { it.kind == "vendor" }
-    private val nameRules = rules.filter { it.kind == "name" }
+    /** The rules grouped by kind. Rules the user taught the app come first, so they win over built-in ones. */
+    private class Index(rules: List<FingerprintRule>) {
+        val companyData = rules.filter { it.kind == "company_data" }
+        val companyRules = rules.filter { it.kind == "company" }.groupBy { it.pattern.lowercase() }.mapValues { it.value.first() }
+        val serviceRules = rules.filter { it.kind == "service" }.groupBy { it.pattern.lowercase() }.mapValues { it.value.first() }
+        val comboRules = rules.filter { it.kind == "combo" }.map { r -> r to r.pattern.lowercase().split("+").map { it.trim() }.filter { it.isNotEmpty() } }.filter { it.second.size >= 2 }
+        val ouiRules = rules.filter { it.kind == "oui" }
+        val vendorRules = rules.filter { it.kind == "vendor" }
+        val nameRules = rules.filter { it.kind == "name" }
+    }
+
+    private var baseRules: List<FingerprintRule> = rules
+    private var userRules: List<FingerprintRule> = emptyList()
+    @Volatile private var index = Index(userRules + baseRules)
+
+    /** Goes up every time the rules change, so screens can refresh what they show. */
+    val revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    @Synchronized
+    fun setUserRules(rules: List<FingerprintRule>) {
+        userRules = rules
+        rebuild()
+    }
+
+    /** Replaces the built-in rules, for example with a newer file the user downloaded. */
+    @Synchronized
+    fun setBaseRules(rules: List<FingerprintRule>) {
+        baseRules = rules
+        rebuild()
+    }
+
+    val baseRuleCount: Int get() = baseRules.size
+    val userRuleCount: Int get() = userRules.size
+
+    private fun rebuild() {
+        index = Index(userRules + baseRules)
+        cache.clear()
+        revision.value = revision.value + 1
+    }
 
     private val cache = object : LinkedHashMap<AdvertisementInfo, DeviceIdentity>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<AdvertisementInfo, DeviceIdentity>?) = size > 512
@@ -63,10 +98,16 @@ class DeviceIdentifier(
      * advertised name (a typo or a different model number). More generous than [identify], which keeps only the first match.
      */
     fun suggest(ad: AdvertisementInfo, limit: Int = 6): List<DeviceSuggestion> {
+        val ix = index
+        val companyData = ix.companyData; val companyRules = ix.companyRules; val serviceRules = ix.serviceRules
+        val ouiRules = ix.ouiRules; val vendorRules = ix.vendorRules; val nameRules = ix.nameRules
         val out = ArrayList<DeviceSuggestion>()
+        ad.model?.let { m -> ModelNames.lookup(m)?.let { (friendly, t) -> out += DeviceSuggestion(t, friendly, Confidence.KNOWN, "Its model number is $m", 98) } }
+        val haveSvc = ad.serviceUuids.map { it.lowercase() }.toSet()
         fun add(r: FingerprintRule, reason: String, score: Int) {
             out += DeviceSuggestion(r.type, r.model.takeIf { it != "-" }, r.confidence, reason, if (r.confidence == Confidence.KNOWN) score else score - 5)
         }
+        ix.comboRules.filter { (_, parts) -> haveSvc.containsAll(parts) }.forEach { (r, _) -> add(r, "It offers services ${r.pattern} together", 75) }
         val mac = MacAddress.normalize(ad.address)?.let { runCatching { it.replace(":", "").toLong(16) }.getOrNull() }
         val firstByte = mac?.let { ((it ushr 40) and 0xFF).toInt() }
         if (mac != null && firstByte != null && firstByte and 0x03 == 0) {
@@ -112,6 +153,9 @@ class DeviceIdentifier(
     fun companyName(id: Int): String? = companies[id]
 
     private fun compute(ad: AdvertisementInfo): DeviceIdentity {
+        val ix = index
+        val companyData = ix.companyData; val companyRules = ix.companyRules; val serviceRules = ix.serviceRules
+        val ouiRules = ix.ouiRules; val vendorRules = ix.vendorRules; val nameRules = ix.nameRules
         val clues = ArrayList<String>()
         val mac = MacAddress.normalize(ad.address)?.let { runCatching { it.replace(":", "").toLong(16) }.getOrNull() }
         val firstByte = mac?.let { ((it ushr 40) and 0xFF).toInt() }
@@ -152,6 +196,12 @@ class DeviceIdentifier(
             clues += why
         }
 
+        // A model number read from the device is the strongest clue there is.
+        ad.model?.let { m ->
+            ModelNames.lookup(m)?.let { (friendly, mtype) ->
+                take(FingerprintRule("model", m, mtype, friendly, Confidence.KNOWN), "Model number $m: $friendly")
+            }
+        }
         if (kind == AddressKind.PUBLIC && mac != null) {
             val hex = "%012X".format(mac)
             ouiRules.firstOrNull { hex.startsWith(it.pattern.uppercase()) }?.let { take(it, "Address prefix rule: ${it.pattern}") }
@@ -169,6 +219,8 @@ class DeviceIdentifier(
             services[key]?.let { clues += "Service: $it" }
             serviceRules[key]?.let { take(it, "Service $key matched: ${it.model}") }
         }
+        val have = ad.serviceUuids.map { it.lowercase() }.toSet()
+        ix.comboRules.firstOrNull { (_, parts) -> have.containsAll(parts) }?.let { (r, _) -> take(r, "Services ${r.pattern} together: ${r.model}") }
         val lowerName = ad.name?.lowercase()
         if (lowerName != null) {
             nameRules.firstOrNull { lowerName.contains(it.pattern) }?.let { take(it, "Name contains '${it.pattern}': ${it.model}") }

@@ -297,6 +297,24 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            OutlinedButton(onClick = viewModel::updateRules, enabled = !viewModel.rulesBusy, modifier = Modifier.fillMaxWidth()) { Text("Update device rules") }
+            Text(
+                viewModel.rulesStatus ?: "Downloads a newer device rule list from the project's GitHub page when you tap. Nothing is downloaded otherwise.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            val taught by viewModel.taught.collectAsStateWithLifecycle()
+            if (taught.isNotEmpty()) {
+                Text("Rules you taught the app (${taught.size})", style = MaterialTheme.typography.titleMedium)
+                taught.forEach { r ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            r.type + (if (r.model.isNotBlank()) " · " + r.model else "") + "  (" + r.kind.replace('_', ' ') + " " + r.pattern + ")",
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2,
+                        )
+                        TextButton(onClick = { viewModel.removeTaught(r) }) { Text(stringResource(R.string.settings_ignored_remove)) }
+                    }
+                }
+            }
             TextButton(onClick = {
                 runCatching {
                     flashContext.startActivity(

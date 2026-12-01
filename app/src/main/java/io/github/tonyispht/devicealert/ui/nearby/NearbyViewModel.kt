@@ -44,7 +44,26 @@ class NearbyViewModel(
     private val resolvedNameStore: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
     private val onSensorAlert: (io.github.tonyispht.devicealert.core.Detection) -> Unit,
+    private val userRules: io.github.tonyispht.devicealert.data.UserRuleRepository,
 ) : ViewModel() {
+
+    /** Changes whenever the rules change (taught or downloaded), so lists can look their titles up again. */
+    val identifierRevision: StateFlow<Int> = identifier.revision
+
+    private fun adOf(device: NearbyDevice) =
+        AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids, _resolvedModels.value[device.address])
+
+    /** Clues from this device that could recognize more like it, for "Teach the app". */
+    fun teachPatterns(device: NearbyDevice) = io.github.tonyispht.devicealert.core.UserRules.patternsFor(adOf(device))
+
+    /** Saves "devices like this are a [type] [model]". */
+    fun teach(pattern: io.github.tonyispht.devicealert.core.RulePattern, type: String, model: String) {
+        val t = io.github.tonyispht.devicealert.core.UserRules.clean(type)
+        if (t.isEmpty()) return
+        viewModelScope.launch {
+            userRules.add(io.github.tonyispht.devicealert.core.UserRule(pattern.kind, pattern.pattern, t, io.github.tonyispht.devicealert.core.UserRules.clean(model)))
+        }
+    }
 
     /** Names read from devices over a connection, by address. Kept for this run of the app. */
     private val _resolvedNames = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -332,11 +351,11 @@ class NearbyViewModel(
 
     /** Best guess for what the device is, from the bundled database. Cached; cheap to call per row. */
     fun identify(device: NearbyDevice): DeviceIdentity =
-        identifier.identify(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
+        identifier.identify(adOf(device))
 
     /** Closest matches in the bundled database, for the "What's this device?" box. */
     fun suggest(device: NearbyDevice): List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> =
-        identifier.suggest(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
+        identifier.suggest(adOf(device))
 
     val databaseInfo: Map<String, String> get() = identifier.meta
 

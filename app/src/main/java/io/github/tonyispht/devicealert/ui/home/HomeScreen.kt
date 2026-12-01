@@ -94,6 +94,7 @@ fun HomeScreen(
     val entries by nearby.entries.collectAsStateWithLifecycle()
     val names by nearby.names.collectAsStateWithLifecycle()
     val models by nearby.resolvedModels.collectAsStateWithLifecycle()
+    val revision by nearby.identifierRevision.collectAsStateWithLifecycle()
     val linked by nearby.linked.collectAsStateWithLifecycle()
     val trackers by nearby.trackers.collectAsStateWithLifecycle()
     val newDevices by nearby.newDevices.collectAsStateWithLifecycle()
@@ -238,7 +239,7 @@ fun HomeScreen(
                     item { Text(stringResource(R.string.nearby_empty), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim) }
                 }
                 items(devices, key = { it.address }) { device ->
-                    val identity = remember(device) { nearby.identify(device) }
+                    val identity = remember(device, models[device.address], revision) { nearby.identify(device) }
                     CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, entries, identity).isNotEmpty(), now, models[device.address]) { ui.picked = device }
                 }
             }

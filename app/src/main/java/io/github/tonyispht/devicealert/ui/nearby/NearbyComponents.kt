@@ -190,7 +190,7 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
                 val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
-                if (model != null) Text(model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (model != null) Text(io.github.tonyispht.devicealert.core.devicedb.ModelNames.lookup(model)?.first?.let { "$it · $model" } ?: model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(device.address, device.name?.takeIf { customName != null && it != title }, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
@@ -222,7 +222,9 @@ fun NearbyDialogs(
     ui.picked?.let { start ->
         val live by remember(start.address) { viewModel.live(start.address) }.collectAsStateWithLifecycle(initialValue = start)
         val device = live ?: start
-        val identity = remember(device) { viewModel.identify(device) }
+        val revision by viewModel.identifierRevision.collectAsStateWithLifecycle()
+        val modelNow by viewModel.resolvedModels.collectAsStateWithLifecycle()
+        val identity = remember(device, revision, modelNow[device.address]) { viewModel.identify(device) }
         val allNames by viewModel.names.collectAsStateWithLifecycle()
         val custom = allNames.find(device.address, device.name)
         val linkedMap by viewModel.linked.collectAsStateWithLifecycle()
@@ -243,7 +245,9 @@ fun NearbyDialogs(
                 identity = identity,
                 model = resolvedModels[device.address],
                 onRead = { name, model -> viewModel.saveRead(device.address, name, model) },
-                suggestions = remember(device.address, device.name, device.manufacturerHex, device.serviceUuids) { viewModel.suggest(device) },
+                suggestions = remember(device.address, device.name, device.manufacturerHex, device.serviceUuids, revision, modelNow[device.address]) { viewModel.suggest(device) },
+                patterns = remember(device.address, device.name, device.manufacturerHex, device.serviceUuids) { viewModel.teachPatterns(device) },
+                onTeach = { pattern, type, model -> viewModel.teach(pattern, type, model) },
                 custom = custom,
                 linkedRows = linkedRows,
                 onSaveName = { byAddress, text -> viewModel.nameDevice(device, byAddress, text) },
@@ -318,6 +322,8 @@ private fun DeviceSheet(
     suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> = emptyList(),
     model: String? = null,
     onRead: (String?, String?) -> Unit = { _, _ -> },
+    patterns: List<io.github.tonyispht.devicealert.core.RulePattern> = emptyList(),
+    onTeach: (io.github.tonyispht.devicealert.core.RulePattern, String, String) -> Unit = { _, _, _ -> },
 ) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
@@ -374,7 +380,7 @@ private fun DeviceSheet(
             }
         }
 
-        WhatIsThis(device, identity, suggestions)
+        WhatIsThis(device, identity, suggestions, patterns, onTeach)
 
         DeviceDataPanels(device, model, onRead)
 
@@ -634,6 +640,8 @@ private fun WhatIsThis(
     device: NearbyDevice,
     identity: DeviceIdentity,
     suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion>,
+    patterns: List<io.github.tonyispht.devicealert.core.RulePattern>,
+    onTeach: (io.github.tonyispht.devicealert.core.RulePattern, String, String) -> Unit,
 ) {
     val context = LocalContext.current
     var open by rememberSaveable(device.address) { mutableStateOf(false) }
@@ -666,8 +674,44 @@ private fun WhatIsThis(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Search the web for this") }
+                TeachBox(identity, patterns, onTeach)
                 Text("That button only opens your browser with a search. The app sends nothing on its own, and never sends the device address.", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
             }
         }
     }
+}
+
+
+/** "Teach the app": pick which clue recognizes this kind of device and say what it is. Saved rules apply to every device that matches. */
+@Composable
+private fun TeachBox(
+    identity: DeviceIdentity,
+    patterns: List<io.github.tonyispht.devicealert.core.RulePattern>,
+    onTeach: (io.github.tonyispht.devicealert.core.RulePattern, String, String) -> Unit,
+) {
+    if (patterns.isEmpty()) {
+        Text("No steady clue in this device's broadcast to teach from (random address and no data).", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+        return
+    }
+    var chosen by rememberSaveable { mutableStateOf(0) }
+    var type by rememberSaveable { mutableStateOf(identity.type.orEmpty()) }
+    var model by rememberSaveable { mutableStateOf("") }
+    var saved by rememberSaveable { mutableStateOf(false) }
+    Text("TEACH THE APP", style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
+    Text("Pick the clue that recognizes this kind of device, then say what it is. Every device that matches gets this label.", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+    patterns.forEachIndexed { i, p ->
+        androidx.compose.material3.FilterChip(selected = chosen == i, onClick = { chosen = i; saved = false }, label = { Text(p.description) })
+    }
+    androidx.compose.material3.OutlinedTextField(
+        value = type, onValueChange = { type = it.take(40); saved = false }, singleLine = true,
+        label = { Text("What is it? (for example Thermometer)") }, modifier = Modifier.fillMaxWidth(),
+    )
+    androidx.compose.material3.OutlinedTextField(
+        value = model, onValueChange = { model = it.take(40); saved = false }, singleLine = true,
+        label = { Text("Model (optional)") }, modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedButton(
+        onClick = { onTeach(patterns[chosen.coerceIn(0, patterns.lastIndex)], type, model); saved = true },
+        enabled = type.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+    ) { Text(if (saved) "Saved" else "Save this rule") }
 }

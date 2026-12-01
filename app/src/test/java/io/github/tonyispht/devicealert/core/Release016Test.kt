@@ -265,3 +265,118 @@ class NameResolutionModelTest {
         assertEquals("A", NameResolution.pickNext(listOf(c("A", -40, true, false)), emptyMap(), 0L))
     }
 }
+
+class Release018Test {
+    private val dir = File("src/main/assets/devicedb")
+    private fun identifier() = DeviceIdentifier.fromData(
+        File(dir, "oui.bin").readBytes(), File(dir, "companies.tsv").readText(),
+        File(dir, "services.tsv").readText(), File(dir, "fingerprints.tsv").readText(), File(dir, "meta.txt").readText(),
+    )
+    private fun hex(vararg v: Int) = v.joinToString("") { "%02x".format(it) }
+
+    @Test fun modelNumbersBecomeProductNamesAndTypes() {
+        val m = io.github.tonyispht.devicealert.core.devicedb.ModelNames
+        assertEquals("MacBook Pro 13-inch (M1, 2020)" to "Computer", m.lookup("MacBookPro17,1"))
+        assertEquals("iPhone 13 Pro" to "Phone", m.lookup("iPhone14,2"))
+        assertEquals("Tablet", m.lookup("iPad13,1")!!.second)
+        assertEquals("Phone", m.lookup("SM-S918B")!!.second)
+        assertEquals("Fitness tracker / watch", m.lookup("SM-R870")!!.second)
+        assertNull(m.lookup("Pixel Buds Pro"))
+        assertNull(m.lookup("Machine 5"))
+        assertNull(m.lookup("X"))
+    }
+
+    @Test fun aReadModelIdentifiesTheDeviceAndFixesItsCategory() {
+        val id = identifier().identify(AdvertisementInfo("C1:00:00:00:00:10", "Mac", mapOf(0x004C to "1005"), model = "MacBookPro17,1"))
+        assertEquals("Computer", id.type)
+        assertEquals("MacBook Pro 13-inch (M1, 2020)", id.model)
+        assertEquals(DeviceCategory.PHONES_COMPUTERS, DeviceCategory.of(id.type))
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.Confidence.KNOWN, id.confidence)
+    }
+
+    @Test fun bthomeDecodesCommonObjects() {
+        val temp = 2150 // 21.50 C
+        val hum = 5500 // 55.00 %
+        val data = hex(0x44, 0x01, 87, 0x02, temp and 0xFF, temp shr 8, 0x03, hum and 0xFF, hum shr 8, 0x1A, 1)
+        val r = AdvDecoder.decode(emptyMap(), mapOf("fcd2" to data))
+        assertEquals("87 %", r.first { it.label == "Battery" }.value)
+        assertTrue(r.first { it.label == "Temperature" }.value.startsWith("21.5 °C"))
+        assertEquals("55.0 %", r.first { it.label == "Humidity" }.value)
+        assertEquals("open", r.first { it.label == "Door" }.value)
+    }
+
+    @Test fun bthomeSkipsEncryptedUnknownAndTruncated() {
+        assertTrue(AdvDecoder.decode(emptyMap(), mapOf("fcd2" to hex(0x45, 0x01, 50))).isEmpty()) // encrypted flag
+        assertTrue(AdvDecoder.decode(emptyMap(), mapOf("fcd2" to hex(0x40, 0xEE, 1, 2))).isEmpty()) // unknown id first
+        assertEquals(1, AdvDecoder.decode(emptyMap(), mapOf("fcd2" to hex(0x40, 0x01, 60, 0x02, 0x10))).size) // truncated temperature
+    }
+
+    @Test fun matterSetupIsDecoded() {
+        val r = AdvDecoder.decode(emptyMap(), mapOf("fff6" to hex(0x00, 0x34, 0x02, 0xF1, 0xFF, 0x00, 0x80, 0x00)))
+        assertTrue(r.single().value.contains("discriminator 564") && r.single().value.contains("0xFFF1") && r.single().value.contains("0x8000"))
+    }
+
+    @Test fun serviceCombinationsMatchOnlyWhenAllArePresent() {
+        val i = identifier()
+        assertEquals("Input device", i.identify(AdvertisementInfo("C1:00:00:00:00:11", null, serviceUuids = listOf("1812", "180f"))).type)
+        assertNull(i.identify(AdvertisementInfo("C1:00:00:00:00:12", null, serviceUuids = listOf("180d"), manufacturerHex = emptyMap())).let { if (it.model?.contains("battery") == true) it.type else null })
+    }
+
+    @Test fun userRulesBeatBuiltInOnesAndRevisionChanges() {
+        val i = identifier()
+        val ad = AdvertisementInfo("C1:00:00:00:00:13", "GVH5075_AAAA")
+        assertEquals("Environment sensor", i.identify(ad).type)
+        val before = i.revision.value
+        i.setUserRules(listOf(io.github.tonyispht.devicealert.core.UserRule("name", "gvh5075", "Freezer probe", "Mine").toFingerprint()))
+        assertEquals("Freezer probe", i.identify(ad).type)
+        assertEquals("Mine", i.identify(ad).model)
+        assertTrue(i.revision.value > before)
+        i.setUserRules(emptyList())
+        assertEquals("Environment sensor", i.identify(ad).type)
+    }
+
+    @Test fun teachPatternsPickSteadyClues() {
+        val ad = AdvertisementInfo("C1:00:00:00:00:14", "WidgetPro_1A2B", mapOf(0x1234 to "aabbccdd"), listOf("1800", "fe11", "fe22"))
+        val p = io.github.tonyispht.devicealert.core.UserRules.patternsFor(ad)
+        assertEquals("name" to "widgetpro", p.first().let { it.kind to it.pattern })
+        assertTrue(p.any { it.kind == "combo" && it.pattern == "fe11+fe22" })
+        assertTrue(p.any { it.kind == "service" && it.pattern == "fe11" })
+        assertTrue(p.none { it.pattern == "1800" })
+        assertTrue(p.any { it.kind == "company_data" && it.pattern == "1234:aabb" })
+        assertTrue(io.github.tonyispht.devicealert.core.UserRules.patternsFor(AdvertisementInfo("C1:00:00:00:00:15", null)).isEmpty())
+        assertTrue(io.github.tonyispht.devicealert.core.UserRules.patternsFor(AdvertisementInfo("C1:00:00:00:00:16", "A1B2C3D4E5F6")).none { it.kind == "name" })
+    }
+
+    @Test fun userRulesRoundTripAndReplaceTheSameClue() {
+        val u = io.github.tonyispht.devicealert.core.UserRules
+        val a = io.github.tonyispht.devicealert.core.UserRule("name", "abc1", "Lamp", "")
+        val b = io.github.tonyispht.devicealert.core.UserRule("name", "abc1", "Heater", "H1")
+        val list = u.add(u.add(emptyList(), a), b)
+        assertEquals(listOf(b), list)
+        assertEquals(list, u.parse(u.serialize(list)))
+        assertTrue(u.parse("bogus\tx\ty\tz\nname\t\tType\t").isEmpty())
+    }
+
+    @Test fun downloadedRuleFilesAreCheckedBeforeUse() {
+        val U = io.github.tonyispht.devicealert.update.RulesUpdater
+        val real = File(dir, "fingerprints.tsv").readText()
+        val v = U.versionOf(real)!!
+        assertEquals(io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Same, U.validate(real, v))
+        val newer = real.replace("rules-version: $v", "rules-version: 99999999")
+        assertTrue(U.validate(newer, v) is io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Good)
+        assertTrue(U.validate("# rules-version: 99999999\nname\tx\tT\tM\tL\n", v) is io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Bad)
+        assertTrue(U.validate(real.replace(Regex("# rules-version: \\d+\\n"), ""), v) is io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Bad)
+        val mangled = newer.lines().joinToString("\n") { if (it.startsWith("name\t")) "name only" else it }
+        assertTrue(U.validate(mangled, v) is io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Bad)
+        val weird = newer + "\nweird\tp\tT\tM\tL\n"
+        assertTrue(U.validate(weird, v) is io.github.tonyispht.devicealert.update.RulesUpdater.Validation.Bad)
+    }
+
+    @Test fun replacingTheBaseRulesChangesWhatIsRecognized() {
+        val i = identifier()
+        val ad = AdvertisementInfo("C1:00:00:00:00:17", "Hak5 Thing")
+        assertEquals("Hacking tool", i.identify(ad).type)
+        i.setBaseRules(DeviceIdentifier.parseRules("name\thak5\tGadget\tNew\tH\n"))
+        assertEquals("Gadget", i.identify(ad).type)
+    }
+}

@@ -51,7 +51,38 @@ class SettingsViewModel(
     private val coordinator: AlertCoordinator,
     private val ignoredDevices: IgnoredDeviceRepository,
     private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
+    private val userRules: io.github.tonyispht.devicealert.data.UserRuleRepository,
+    private val rulesUpdater: io.github.tonyispht.devicealert.update.RulesUpdater,
 ) : ViewModel() {
+
+    /** Rules taught to the app from a device's sheet. */
+    val taught: StateFlow<List<io.github.tonyispht.devicealert.core.UserRule>> =
+        userRules.rules.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun removeTaught(rule: io.github.tonyispht.devicealert.core.UserRule) {
+        viewModelScope.launch { userRules.remove(rule) }
+    }
+
+    /** Result line of the last "Update device rules" tap, null before the first. */
+    var rulesStatus by mutableStateOf<String?>(null)
+        private set
+    var rulesBusy by mutableStateOf(false)
+        private set
+
+    fun updateRules() {
+        if (rulesBusy) return
+        rulesBusy = true
+        rulesStatus = "Checking…"
+        viewModelScope.launch {
+            rulesStatus = when (val r = rulesUpdater.update()) {
+                is io.github.tonyispht.devicealert.update.RulesUpdateResult.Updated -> "Updated to rules ${r.version} (${r.rules} rules)."
+                is io.github.tonyispht.devicealert.update.RulesUpdateResult.UpToDate -> "Already up to date (rules ${r.version})."
+                is io.github.tonyispht.devicealert.update.RulesUpdateResult.Failed -> r.reason
+            }
+            rulesBusy = false
+        }
+    }
+
 
     /** Forgets every name and model number the app read from devices. Names you typed yourself are kept. */
     fun forgetReadNames() {

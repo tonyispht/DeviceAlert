@@ -26,6 +26,8 @@ object AdvDecoder {
                 "181a" -> out += atc(b)
                 "feaa" -> out += eddystone(b)
                 "fffa" -> out += remoteId(b)
+                "fcd2" -> out += bthome(b)
+                "fff6" -> out += matter(b)
             }
         }
         return out
@@ -38,6 +40,52 @@ object AdvDecoder {
             if (label == "Battery") "🔋${r.value}" else if (label.startsWith("Pod") || label == "Case") "$label ${r.value}" else r.value
         } }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    /**
+     * BTHome v2 (open sensor format, used by many DIY and Home Assistant sensors): a device-info byte, then objects of
+     * an id byte and a fixed-size value. Encrypted payloads are skipped. Parsing stops at the first id it does not know,
+     * because the size of an unknown object is not known.
+     */
+    fun bthome(b: ByteArray): List<Reading> {
+        if (b.isEmpty()) return emptyList()
+        val info = u8(b, 0)
+        if (info and 1 != 0 || (info ushr 5) != 2) return emptyList() // encrypted, or not version 2
+        val out = ArrayList<Reading>()
+        var i = 1
+        fun u24(at: Int) = u8(b, at) or (u8(b, at + 1) shl 8) or (u8(b, at + 2) shl 16)
+        while (i < b.size) {
+            val id = u8(b, i++)
+            fun need(n: Int) = i + n <= b.size
+            when (id) {
+                0x00 -> { if (!need(1)) break; i += 1 }
+                0x01 -> { if (!need(1)) break; out += Reading("Battery", "${u8(b, i)} %"); i += 1 }
+                0x02 -> { if (!need(2)) break; out += Reading("Temperature", climateText(s16le(b, i) * 0.01)); i += 2 }
+                0x45 -> { if (!need(2)) break; out += Reading("Temperature", climateText(s16le(b, i) * 0.1)); i += 2 }
+                0x03 -> { if (!need(2)) break; out += Reading("Humidity", f1(u16le(b, i) * 0.01) + " %"); i += 2 }
+                0x2E -> { if (!need(1)) break; out += Reading("Humidity", "${u8(b, i)} %"); i += 1 }
+                0x04 -> { if (!need(3)) break; out += Reading("Pressure", f1(u24(i) * 0.01) + " hPa"); i += 3 }
+                0x05 -> { if (!need(3)) break; out += Reading("Light", f1(u24(i) * 0.01) + " lux"); i += 3 }
+                0x0C -> { if (!need(2)) break; out += Reading("Battery voltage", u16le(b, i).toString() + " mV"); i += 2 }
+                0x1A -> { if (!need(1)) break; out += Reading("Door", if (u8(b, i) == 0) "closed" else "open"); i += 1 }
+                0x2D -> { if (!need(1)) break; out += Reading("Window", if (u8(b, i) == 0) "closed" else "open"); i += 1 }
+                0x21 -> { if (!need(1)) break; out += Reading("Motion", if (u8(b, i) == 0) "clear" else "detected"); i += 1 }
+                0x0F -> { if (!need(1)) break; out += Reading("Switch", if (u8(b, i) == 0) "off" else "on"); i += 1 }
+                else -> break
+            }
+        }
+        return out.filter { it.value.isNotBlank() }
+    }
+
+    private fun climateText(c: Double) = f1(c) + " °C (" + f1(c * 9 / 5 + 32) + " °F)"
+
+    /** Matter over Bluetooth (service 0xFFF6) while a device waits to be set up: discriminator, vendor id and product id. */
+    fun matter(b: ByteArray): List<Reading> {
+        if (b.size < 7 || u8(b, 0) != 0x00) return emptyList()
+        val disc = u16le(b, 1) and 0x0FFF
+        val vendor = u16le(b, 3)
+        val product = u16le(b, 5)
+        return listOf(Reading("Matter setup", "waiting to be paired (discriminator $disc, vendor 0x%04X, product 0x%04X)".format(vendor, product)))
     }
 
     private fun s32le(b: ByteArray, i: Int) =

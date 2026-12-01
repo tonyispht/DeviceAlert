@@ -1,4 +1,6 @@
+# rules-version: 20261201
 # kind	pattern	type	model	confidence(H=known protocol/product, L=likely)
+# combo rows: pattern is two or more service UUIDs joined with +, all of which must be offered
 # Advertisement payload rules (company id : first bytes of manufacturer data, hex)
 company_data	004c:02	Beacon	iBeacon	H
 company_data	004c:05	Apple device	AirDrop nearby	L
@@ -193,3 +195,13 @@ name	marauder	Hacking tool	ESP32 Marauder firmware	L
 name	nrf sniffer	Hacking tool	nRF sniffer	L
 name	sniffle	Hacking tool	Sniffle Bluetooth sniffer	L
 name	btlejack	Hacking tool	BTLEJack sniffer	L
+# --- 0.18.0 additions: open standards and combinations ---
+service	1827	Smart device	Bluetooth Mesh node (provisioning)	H
+service	1828	Smart device	Bluetooth Mesh node (proxy)	H
+service	fff6	Smart device	Matter device (waiting to be set up)	H
+combo	1812+180f	Input device	Keyboard / mouse / gamepad (HID with battery service)	L
+combo	180d+180f	Fitness sensor	Heart-rate monitor with battery service	L
+combo	1809+180f	Health sensor	Thermometer with battery service	L
+combo	181a+180f	Environment sensor	Environment sensor with battery service	L
+combo	1816+180f	Fitness sensor	Cycling sensor with battery service	L
+combo	1810+180f	Health sensor	Blood pressure monitor with battery service	L

@@ -242,6 +242,13 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P27-2 | Auto-read cost | Same, watch battery and the scan list. | Scanning stays smooth; note any slowdown or odd battery use. | Not tested |
 | P27-3 | Forget names and models | Settings, Forget saved names and models, confirm. | Read names and models disappear from the list at once and after a restart; names you typed stay. | Not tested |
 | P27-4 | Backup and restore | Add a sensor alert, read a device model, share the backup, forget names, delete the alert, restore the file. | Names, models and the sensor alert come back; restoring twice adds no duplicate alert. | Not tested |
+| P28-1 | Teach the app | Open an unknown device, Show matches, pick a clue, type a type, Save this rule. | The row and filters show your label at once; other devices matching the clue get it too. | Not tested |
+| P28-2 | Remove taught rule | Settings, Remove on a taught rule. | Devices go back to their built-in label. | Not tested |
+| P28-3 | Friendly model | Tap Read details on a Mac or iPhone, close the sheet. | List row shows e.g. "MacBook Pro 13-inch (M1, 2020) · MacBookPro17,1"; its type becomes Computer and it appears under Phones and computers. | Not tested |
+| P28-4 | BTHome | Near a BTHome sensor (or a phone app advertising BTHome), open its sheet. | Readings show battery/temperature/etc. | Not tested |
+| P28-5 | Matter setup | Near a new Matter device in pairing mode, open its sheet. | A "Matter setup" reading with discriminator, vendor and product. | Not tested |
+| P28-6 | Update device rules | Settings, Update device rules (online). | A clear result line: up to date, updated, or the reason it failed. Nothing crashes offline. | Not tested |
+| P28-7 | Combined rules | Near a keyboard/mouse offering HID and battery services. | Identified as Input device even without a name. | Not tested |
 
 ## Log template
 
