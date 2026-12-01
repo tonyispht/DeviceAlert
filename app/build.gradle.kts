@@ -26,14 +26,27 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing values come from the environment so no key or password is ever stored in the repo.
+    // Without them the release build is simply unsigned.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-            )
+            // Shrinking is off for the first release: R8 has not been run against this app on a device, and the
+            // app is small. Turn it on only after a minified build has passed the hardware tests.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
