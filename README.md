@@ -27,6 +27,7 @@ Each is requested step by step from the Home checklist, with an explanation.
 | `ACCESS_BACKGROUND_LOCATION` | Optional. May be needed for scanning with the screen off on some phones; not yet verified (see `docs/TESTING.md`, P3-3). |
 | `POST_NOTIFICATIONS` | Show the monitoring status notification. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Run the scanner in the background. |
+| `USE_FULL_SCREEN_INTENT`, `SYSTEM_ALERT_WINDOW` | Optional. Let the neon red alert flash wake the screen over the lock screen and appear while the phone is in use. Granted from Settings, not at install. |
 | `INTERNET` | Only for checking and downloading updates from this project's public GitHub releases over HTTPS. Nothing about you or your devices is sent. Automatic checks are off by default. |
 | `REQUEST_INSTALL_PACKAGES` | Lets the app hand a downloaded update to Android's installer. Android still asks you to confirm, and only accepts an APK signed with the same key. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Lets the app show the system prompt for a battery exemption. Optional; you can decline. |

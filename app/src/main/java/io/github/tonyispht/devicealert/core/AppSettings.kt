@@ -27,6 +27,8 @@ data class AppSettings(
     val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
     /** Optional Classic Bluetooth discovery, off by default. */
     val classicDiscovery: Boolean = false,
+    /** Pulsing neon red border that wakes the screen on an alert. */
+    val screenFlash: Boolean = true,
     /** Look for a new release when the app opens, at most once a day. Off by default; needs internet. */
     val autoUpdateCheck: Boolean = false,
     /** Offer pre-releases too. On while every release is a pre-release. */

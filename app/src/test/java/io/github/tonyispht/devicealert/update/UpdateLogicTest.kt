@@ -82,3 +82,11 @@ class UpdateLogicTest {
         assertTrue(AutoUpdateCheck.isDue(true, 5_000, 1_000)) // clock went backwards
     }
 }
+
+class FlashSpecTest {
+    @Test fun flashDurationIsClamped() {
+        assertEquals(5, io.github.tonyispht.devicealert.flash.FlashSpec.seconds(1))
+        assertEquals(10, io.github.tonyispht.devicealert.flash.FlashSpec.seconds(10))
+        assertEquals(30, io.github.tonyispht.devicealert.flash.FlashSpec.seconds(120))
+    }
+}

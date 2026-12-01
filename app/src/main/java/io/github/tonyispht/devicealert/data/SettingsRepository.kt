@@ -38,6 +38,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
             vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
             classicDiscovery = p[Keys.CLASSIC] ?: defaults.classicDiscovery,
+            screenFlash = p[Keys.SCREEN_FLASH] ?: defaults.screenFlash,
             autoUpdateCheck = p[Keys.AUTO_UPDATE] ?: defaults.autoUpdateCheck,
             updatePrereleases = p[Keys.UPDATE_PRE] ?: defaults.updatePrereleases,
             lastUpdateCheckMillis = p[Keys.LAST_UPDATE_CHECK] ?: defaults.lastUpdateCheckMillis,
@@ -90,7 +91,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.CLASSIC] = value }
     }
 
+    suspend fun setScreenFlash(value: Boolean) {
+        store.edit { it[Keys.SCREEN_FLASH] = value }
+    }
+
     private object Keys {
+        val SCREEN_FLASH = booleanPreferencesKey("screen_flash")
         val CLASSIC = booleanPreferencesKey("classic_discovery")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")
         val UPDATE_PRE = booleanPreferencesKey("update_prereleases")

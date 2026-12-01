@@ -27,6 +27,10 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Used only by the in-app update feature (app/.../update): HTTPS requests to this project's public GitHub
          releases when the user checks for updates or turns automatic checks on. No analytics, no other servers. -->
+    <!-- Neon red alert flash: lets the alert wake the screen and show over the lock screen (full-screen intent),
+         and lets the monitoring service open the flash while the phone is in use (display over other apps). Both optional. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the app ask Android to install a downloaded update. Android still asks the user to confirm. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -49,6 +53,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".flash.FlashActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.DeviceAlert" />
 
         <receiver
             android:name=".alert.AlertActionReceiver"
