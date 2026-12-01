@@ -224,3 +224,26 @@ class DeviceNamesTest {
         assertEquals(0, dn.parse("garbage\nA\tbad\tx\nZ\tk\tv").entries.size)
     }
 }
+
+class AppleGroupingTest {
+    private fun d(addr: String, rssi: Int, seen: Long = 1000, apple: Boolean = true) =
+        io.github.tonyispht.devicealert.scan.NearbyDevice(
+            addr, null, rssi, seen, manufacturerHex = if (apple) mapOf(0x4C to "10") else emptyMap(),
+        )
+    private val kind = { x: io.github.tonyispht.devicealert.scan.NearbyDevice -> if (x.address.startsWith("7A")) "info" else "findmy" }
+    private val g = io.github.tonyispht.devicealert.core.AppleGrouping
+
+    @Test fun linksDifferentKindsWithSimilarSignal() {
+        val r = g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -53)), kind)
+        assertEquals(listOf("CE:00:00:00:00:02"), r["7A:00:00:00:00:01"]?.map { it.address })
+    }
+
+    @Test fun doesNotLinkSameKindFarApartWeakOrNonApple() {
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53), d("7A:00:00:00:00:03", -53)), kind).size)
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -70)), kind).size)
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -90), d("CE:00:00:00:00:02", -90)), kind).size)
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53), d("CE:00:00:00:00:02", -53, apple = false)), kind).size)
+        assertEquals(0, g.group(listOf(d("7A:00:00:00:00:01", -53, 1000), d("CE:00:00:00:00:02", -53, 9000)), kind).size)
+        assertEquals(0, g.group(listOf(d("78:00:00:00:00:01", -53), d("CC:00:00:00:00:02", -53)), kind).size) // public addresses
+    }
+}

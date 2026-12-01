@@ -140,6 +140,10 @@
     <string name="nearby_title">Scan nearby</string>
     <string name="nearby_intro">Tap a device to add it to the watch list. Scanning stops when you leave this screen.</string>
     <string name="nearby_empty">No devices seen yet.</string>
+    <string name="nearby_group_apple">Group Apple</string>
+    <string name="nearby_linked_badge">+%1$d linked</string>
+    <string name="nearby_linked_title">Probably the same Apple device</string>
+    <string name="nearby_linked_note">Guessed from similar signal strength and timing. Apple devices send several kinds of packet from changing addresses, so this can be wrong.</string>
     <string name="nearby_filters">Filters</string>
     <string name="nearby_name_label">Your name for this device</string>
     <string name="nearby_name_save_address">Save for this address</string>
