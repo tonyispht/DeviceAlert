@@ -27,6 +27,11 @@ data class DeviceIdentity(
     val title: String? get() = model ?: type ?: vendor
 }
 
+/** One possible answer to "What's this device?", with the evidence it rests on. [score] orders them, 0 to 100. */
+data class DeviceSuggestion(val type: String, val model: String?, val confidence: Confidence, val reason: String, val score: Int) {
+    val title: String get() = model ?: type
+}
+
 class FingerprintRule(val kind: String, val pattern: String, val type: String, val model: String, val confidence: Confidence)
 
 /** Combines the vendor registry, Bluetooth SIG numbers and the hand-written rules. All lookups are offline. */
@@ -52,6 +57,57 @@ class DeviceIdentifier(
     fun identify(ad: AdvertisementInfo): DeviceIdentity = cache.getOrPut(ad) { FindMy.refine(compute(ad), ad.manufacturerHex) }
 
     fun serviceName(uuid: String): String? = services[uuid.lowercase()]
+
+    /**
+     * Every database rule that fits what is known about the device, best first, plus rules whose name is close to the
+     * advertised name (a typo or a different model number). More generous than [identify], which keeps only the first match.
+     */
+    fun suggest(ad: AdvertisementInfo, limit: Int = 6): List<DeviceSuggestion> {
+        val out = ArrayList<DeviceSuggestion>()
+        fun add(r: FingerprintRule, reason: String, score: Int) {
+            out += DeviceSuggestion(r.type, r.model.takeIf { it != "-" }, r.confidence, reason, if (r.confidence == Confidence.KNOWN) score else score - 5)
+        }
+        val mac = MacAddress.normalize(ad.address)?.let { runCatching { it.replace(":", "").toLong(16) }.getOrNull() }
+        val firstByte = mac?.let { ((it ushr 40) and 0xFF).toInt() }
+        if (mac != null && firstByte != null && firstByte and 0x03 == 0) {
+            val hex = "%012X".format(mac)
+            ouiRules.filter { hex.startsWith(it.pattern.uppercase()) }.forEach { add(it, "Its address starts with ${it.pattern}", 85) }
+        }
+        for ((id, data) in ad.manufacturerHex) {
+            val idHex = "%04x".format(id)
+            companyData.filter { r ->
+                val (rid, rdata) = r.pattern.lowercase().split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                rid == idHex && data.lowercase().startsWith(rdata)
+            }.forEach { add(it, "Its broadcast data starts like this kind of device (${it.pattern})", 90) }
+            companyRules[idHex]?.let { add(it, "It broadcasts company id $idHex", 70) }
+        }
+        for (uuid in ad.serviceUuids) serviceRules[uuid.lowercase()]?.let { add(it, "It offers service ${uuid.lowercase()}", 60) }
+        val lowerName = ad.name?.lowercase()
+        if (lowerName != null) {
+            nameRules.filter { lowerName.contains(it.pattern) }.forEach { add(it, "Its name contains '${it.pattern}'", 80) }
+            val tokens = lowerName.split(Regex("[^a-z0-9]+")).filter { it.length >= 4 }
+            nameRules.filter { !lowerName.contains(it.pattern) && it.pattern.length >= 5 }.forEach { r ->
+                val close = tokens.firstOrNull { t -> editDistance(t, r.pattern.filter { c -> c.isLetterOrDigit() }) <= 1 }
+                if (close != null) add(r, "Its name '$close' is close to '${r.pattern}'", 40)
+            }
+        }
+        val vendors = listOfNotNull(ad.manufacturerHex.keys.mapNotNull { companies[it] }.firstOrNull())
+        val vendorText = vendors.joinToString(" | ").lowercase()
+        if (vendorText.isNotEmpty()) vendorRules.filter { vendorText.contains(it.pattern) }.forEach { add(it, "Made by a company matching '${it.pattern}'", 30) }
+        return out.groupBy { it.type + "|" + it.model }.map { (_, v) -> v.maxBy { it.score } }
+            .sortedByDescending { it.score }.take(limit)
+    }
+
+    private fun editDistance(a: String, b: String): Int {
+        if (kotlin.math.abs(a.length - b.length) > 1) return 2
+        val dp = Array(a.length + 1) { IntArray(b.length + 1) }
+        for (i in 0..a.length) dp[i][0] = i
+        for (j in 0..b.length) dp[0][j] = j
+        for (i in 1..a.length) for (j in 1..b.length) {
+            dp[i][j] = minOf(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+        }
+        return dp[a.length][b.length]
+    }
 
     fun companyName(id: Int): String? = companies[id]
 

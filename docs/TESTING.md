@@ -223,6 +223,19 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P24-1 | New-device sound | Settings > turn on "Sound when a new device is found"; tap each sound chip to preview. Open Nearby/Home and bring a new device into range. | Each chip plays its sound; a sound plays when a new device first appears (each new device plays immediately and cuts off the previous one); nothing plays when the switch is off or Alert sounds is off; the Whoosh is the default choice. Credits mentions the whoosh. | Not tested |
 | P25-1 | Auto-read device names | Settings > "Read names of unnamed devices" on (default). Open Home or Nearby near several unnamed devices (for example one that showed a name only after Read details). Wait about a minute. | Unnamed non-Apple devices gain their name in the list one at a time (name appears without tapping anything); Apple devices and trackers are never connected to; with the switch off nothing connects. Note any battery or Bluetooth problems and devices that never resolve. | Not tested |
 | P25-2 | Version on Home | Open Home. | The app version (for example v0.15.0) shows in small print under the title. | Not tested |
+| P26-1 | Heartbeat new-device sound | Settings, choose Heartbeat (it is the default on a fresh install). Walk near a new device. | A soft "lub-dub" plays at once and is cut off by the next new device. Existing installs keep the sound they had chosen. | Not tested |
+| P26-2 | Saved names | Let the app read an unnamed device's name, close the app completely, reopen. | The name is still shown and the app does not connect to that device again. | Not tested |
+| P26-3 | Update keeps data | Install 0.16.0 over 0.15.0. | Watch list, history and settings are intact (database upgrade 3 to 4). | Not tested |
+| P26-4 | Sensor history | Keep Home scanning near a weather sensor for 10+ minutes, open Sensors. | The sensor is listed with temperature/humidity/battery and a graph that fills in, one value a minute. | Not tested |
+| P26-5 | Sensor alert | On a sensor, add "goes above" a value just under the current reading, with Home scanning. | A notification and alarm sound fire, then not again for 10 minutes. | Not tested |
+| P26-6 | Sensor alert limits | Switch the screen off with the same rule active. | Nothing is promised: record what happens (alerts are only checked while the app is open and scanning). | Not tested |
+| P26-7 | What's this device? | Open an unnamed or odd device, tap Show matches. | Closest matches with reasons and scores; the web button opens the browser with a search and sends nothing else. | Not tested |
+| P26-8 | Remote ID | Near a drone that broadcasts Remote ID over Bluetooth, open its sheet. | Type shows Drone (Remote ID); readings show ID, status and position. Category Security. | Not tested |
+| P26-9 | Bigger database | Scan near a Govee/Xiaomi/SensorPush thermometer or a smart lock. | They get a sensible type instead of "unknown". | Not tested |
+| P26-10 | Walk map | Locate, tap Walk map, allow location, walk 20 m around the device. | A track draws, coloured by signal; the strongest spot is ringed and the text gives distance and direction. | Not tested |
+| P26-11 | Walk map, GPS off | Turn Location off, tap Walk map. | A clear message says GPS is off; nothing crashes. | Not tested |
+| P26-12 | Make it ring | Locate a keyfob or other Find-Me device, tap Ring. | The device beeps; Stop ring silences it and disconnects. | Not tested |
+| P26-13 | Ring unsupported | Tap Ring on an AirTag/Tile/phone. | A clear message says the device has no Immediate Alert service (or could not connect). | Not tested |
 
 ## Log template
 

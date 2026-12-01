@@ -125,3 +125,71 @@ vendor	sig sauer	Weapon optic / rangefinder	SIG Sauer device	L
 vendor	trijicon	Weapon optic / rangefinder	Trijicon optic	L
 vendor	leupold	Weapon optic / rangefinder	Leupold optic	L
 vendor	biofire	Smart weapon	Biofire device	L
+# --- 0.16.0 additions: weather and home sensors ---
+company	ec88	Environment sensor	Govee thermometer / hygrometer	H
+company	0969	Smart device	SwitchBot device	L
+service	fcd2	Environment sensor	BTHome sensor (open format)	H
+service	fffa	Drone (Remote ID)	Open Drone ID / Remote ID broadcast	H
+name	gvh5	Environment sensor	Govee thermometer / hygrometer	H
+name	govee_h	Environment sensor	Govee thermometer / hygrometer	H
+name	ihoment_h	Environment sensor	Govee thermometer / hygrometer	H
+name	atc_	Environment sensor	Xiaomi LYWSD03MMC (ATC custom firmware)	H
+name	lywsd	Environment sensor	Xiaomi Mijia thermometer	H
+name	mj_ht	Environment sensor	Xiaomi Mijia thermometer	L
+name	cgg1	Environment sensor	Qingping thermometer	H
+name	cgdk2	Environment sensor	Qingping thermometer	H
+name	qingping	Environment sensor	Qingping air monitor / thermometer	L
+name	sensorpush	Environment sensor	SensorPush sensor	H
+name	switchbot	Environment sensor	SwitchBot sensor	L
+name	wosensorth	Environment sensor	SwitchBot meter	H
+name	ruuvi	Environment sensor	RuuviTag	H
+name	thermopro	Environment sensor	ThermoPro thermometer	L
+name	tp3	Environment sensor	ThermoPro thermometer / probe	L
+name	inkbird	Environment sensor	Inkbird thermometer / controller	L
+name	ibs-th	Environment sensor	Inkbird temperature and humidity sensor	H
+name	ibbq	Environment sensor	Inkbird barbecue thermometer	H
+name	meater	Environment sensor	MEATER wireless meat thermometer	H
+name	igrill	Environment sensor	Weber iGrill thermometer	H
+name	bluemaestro	Environment sensor	BlueMaestro Tempo Disc	H
+name	tempo disc	Environment sensor	BlueMaestro Tempo Disc	H
+name	tzone	Environment sensor	TZone temperature logger	L
+name	kestrel	Environment sensor	Kestrel weather meter	L
+name	acurite	Environment sensor	AcuRite sensor	L
+name	netatmo	Environment sensor	Netatmo weather station	L
+name	bthome	Environment sensor	BTHome sensor	L
+name	pvvx	Environment sensor	Xiaomi sensor (custom firmware)	L
+# --- 0.16.0 additions: security, tactical, locks ---
+vendor	motorola solutions	Public safety radio / camera	Motorola Solutions device	L
+vendor	l3harris	Public safety radio / camera	L3Harris device	L
+vendor	digital ally	Body camera / TASER	Digital Ally body camera	L
+vendor	surefire	Tactical gear	SureFire light / gear	L
+vendor	aimpoint	Weapon optic / rangefinder	Aimpoint optic	L
+vendor	holosun	Weapon optic / rangefinder	Holosun optic	L
+vendor	sightmark	Weapon optic / rangefinder	Sightmark optic	L
+vendor	vortex optics	Weapon optic / rangefinder	Vortex optic / rangefinder	L
+vendor	arlo	Security camera	Arlo camera	L
+vendor	eufy	Security camera	eufy camera	L
+vendor	anker innovations	Security camera	Anker / eufy device	L
+vendor	reolink	Security camera	Reolink camera	L
+vendor	hikvision	Security camera	Hikvision camera	L
+vendor	dahua	Security camera	Dahua camera	L
+vendor	wyze	Security camera	Wyze camera	L
+vendor	yale	Smart lock	Yale lock	L
+vendor	schlage	Smart lock	Schlage lock	L
+vendor	kwikset	Smart lock	Kwikset lock	L
+vendor	assa abloy	Smart lock	ASSA ABLOY lock	L
+vendor	nuki	Smart lock	Nuki lock	L
+name	wolfcom	Body camera / TASER	Wolfcom body camera	L
+name	vievu	Body camera / TASER	VIEVU body camera	L
+name	bwc	Body camera / TASER	Body-worn camera (by name)	L
+name	tactacam	Security camera	Tactacam hunting / action camera	L
+name	labradar	Weapon optic / rangefinder	LabRadar chronograph	H
+name	magnetospeed	Weapon optic / rangefinder	MagnetoSpeed chronograph	H
+name	tactix	Tactical gear	Garmin tactix watch	L
+name	hak5	Hacking tool	Hak5 device	L
+name	evilcrow	Hacking tool	Evil Crow RF device	L
+name	m5stick	Hacking tool	M5Stick (often used with hacking firmware)	L
+name	marauder	Hacking tool	ESP32 Marauder firmware	L
+name	nrf sniffer	Hacking tool	nRF sniffer	L
+name	sniffle	Hacking tool	Sniffle Bluetooth sniffer	L
+name	btlejack	Hacking tool	BTLEJack sniffer	L

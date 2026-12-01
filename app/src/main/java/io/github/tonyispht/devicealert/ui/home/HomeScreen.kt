@@ -82,6 +82,7 @@ fun HomeScreen(
     nearby: NearbyViewModel,
     onPickDevice: (MatchType, String, String) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSensors: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
@@ -227,6 +228,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.home_open_watchlist, onOpenWatchList, Modifier.weight(1f))
                         NavTile(R.string.home_open_history, onOpenHistory, Modifier.weight(1f))
+                        NavTile(R.string.home_open_sensors, onOpenSensors, Modifier.weight(1f))
                         NavTile(R.string.home_open_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }

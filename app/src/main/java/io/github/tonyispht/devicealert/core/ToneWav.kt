@@ -16,10 +16,11 @@ enum class NewDeviceSoundKind(val label: String) {
     CHIME("Chime"),
     SONAR("Sonar"),
     SWEEP("Radar sweep"),
-    POP("Pop");
+    POP("Pop"),
+    HEARTBEAT("Heartbeat");
 
     companion object {
-        val DEFAULT = WHOOSH
+        val DEFAULT = HEARTBEAT
         fun parse(name: String?) = entries.firstOrNull { it.name == name } ?: DEFAULT
     }
 }
@@ -56,6 +57,15 @@ object ToneWav {
         NewDeviceSoundKind.POP -> {
             val r = Random(11)
             tone(0.12) { t -> (sin(2 * PI * (260.0 - 900.0 * t) * t) * 0.8 + r.nextDouble(-0.2, 0.2)) * exp(-t * 38.0) }
+        }
+        NewDeviceSoundKind.HEARTBEAT -> tone(0.65) { t ->
+            // "Lub-dub": two soft low thumps, the second a little later and quieter. A 2nd harmonic helps phone speakers.
+            fun thump(local: Double, base: Double, amp: Double): Double {
+                if (local < 0) return 0.0
+                val phase = 2 * PI * (base * local - 0.5 * 90.0 * local * local)
+                return amp * (sin(phase) + 0.45 * sin(2 * phase)) * exp(-local * 26.0) * (1 - exp(-local * 400.0))
+            }
+            (thump(t, 95.0, 1.0) + thump(t - 0.24, 80.0, 0.7)) * 0.75
         }
         NewDeviceSoundKind.WHOOSH -> DoubleArray(0)
     }

@@ -41,6 +41,8 @@ class AppContainer(context: Context) {
     val deviceNameRepository: DeviceNameRepository = DeviceNameRepository(context)
     val ignoredDeviceRepository: IgnoredDeviceRepository = IgnoredDeviceRepository(context)
     val seenDeviceRepository: SeenDeviceRepository = SeenDeviceRepository(database.seenDeviceDao())
+    val resolvedNameRepository = io.github.tonyispht.devicealert.data.ResolvedNameRepository(database.resolvedNameDao())
+    val sensorRepository = io.github.tonyispht.devicealert.data.SensorRepository(database.sensorDao())
     val monitoringState: MonitoringState = MonitoringState()
 
     /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */

@@ -572,7 +572,7 @@ class ToneWavTest {
             assertTrue("${k.name} length", b.size in 3_000..40_000)
             assertTrue(b.drop(44).any { it.toInt() != 0 })
         }
-        assertEquals(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.WHOOSH, io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse("nonsense"))
+        assertEquals(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.HEARTBEAT, io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse("nonsense"))
     }
 }
 

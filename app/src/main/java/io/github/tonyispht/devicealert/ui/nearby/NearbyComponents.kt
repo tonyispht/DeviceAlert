@@ -238,6 +238,7 @@ fun NearbyDialogs(
             DeviceSheet(
                 device = device,
                 identity = identity,
+                suggestions = remember(device.address, device.name, device.manufacturerHex, device.serviceUuids) { viewModel.suggest(device) },
                 custom = custom,
                 linkedRows = linkedRows,
                 onSaveName = { byAddress, text -> viewModel.nameDevice(device, byAddress, text) },
@@ -309,6 +310,7 @@ private fun DeviceSheet(
     onAddAddress: () -> Unit,
     onAddName: (String) -> Unit,
     onRemove: (WatchEntry) -> Unit,
+    suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> = emptyList(),
 ) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
@@ -364,6 +366,8 @@ private fun DeviceSheet(
                 }
             }
         }
+
+        WhatIsThis(device, identity, suggestions)
 
         DeviceDataPanels(device)
 
@@ -604,6 +608,51 @@ private fun DeviceDataPanels(device: NearbyDevice) {
                         Text(stringResource(R.string.data_gatt_services, result.services.joinToString(", ")), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** "What's this device?": the closest matches in the bundled database with the reason for each, and a button that opens a web search. */
+@Composable
+private fun WhatIsThis(
+    device: NearbyDevice,
+    identity: DeviceIdentity,
+    suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion>,
+) {
+    val context = LocalContext.current
+    var open by rememberSaveable(device.address) { mutableStateOf(false) }
+    NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Magenta) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("WHAT'S THIS DEVICE?", style = MaterialTheme.typography.labelSmall, color = Neon.Magenta, modifier = Modifier.weight(1f))
+                TextButton(onClick = { open = !open }) { Text(if (open) "Hide" else "Show matches") }
+            }
+            if (open) {
+                if (suggestions.isEmpty()) {
+                    Text("Nothing in the bundled database fits this device. It may be a phone or computer using a random address, or a product the database does not cover.", style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                }
+                suggestions.forEach { sug ->
+                    Column {
+                        Text(sug.title + " · " + sug.score + "%", style = MaterialTheme.typography.bodyMedium)
+                        Text(sug.reason + (if (sug.model != null) " · " + sug.type else ""), style = MaterialTheme.typography.labelMedium, color = Neon.TextDim)
+                    }
+                }
+                Text("Matches come from the database that ships with the app and never leave the phone. A match is a guess from what the device broadcasts, not proof.", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+                OutlinedButton(
+                    onClick = {
+                        val q = listOfNotNull(device.name, identity.vendor, identity.title, "Bluetooth device").distinct().joinToString(" ")
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://duckduckgo.com/?q=" + android.net.Uri.encode(q)))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Search the web for this") }
+                Text("That button only opens your browser with a search. The app sends nothing on its own, and never sends the device address.", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
             }
         }
     }

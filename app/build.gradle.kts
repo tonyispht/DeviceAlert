@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.tonyispht.devicealert"
         minSdk = 31
         targetSdk = 37
-        versionCode = 24
-        versionName = "0.15.0"
+        versionCode = 25
+        versionName = "0.16.0"
     }
 
     // Release signing values come from the environment so no key or password is ever stored in the repo.

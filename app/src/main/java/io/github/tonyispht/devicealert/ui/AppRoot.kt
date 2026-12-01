@@ -44,7 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS }
 
 private const val NEW_ENTRY = 0L
 
@@ -103,6 +103,9 @@ fun AppRoot() {
                 container.ignoredDeviceRepository,
                 container.settingsRepository,
                 { address -> io.github.tonyispht.devicealert.scan.GattReader(appContext).readDeviceName(address) },
+                container.resolvedNameRepository,
+                container.sensorRepository,
+                { detection -> container.alertCoordinator.onDetection(detection) },
             )
         }
     })
@@ -142,7 +145,14 @@ fun AppRoot() {
                 onOpenHistory = { route = Route.HISTORY },
                 onOpenSettings = { route = Route.SETTINGS },
                 onOpenUpdates = { route = Route.UPDATES },
+                onOpenSensors = { route = Route.SENSORS },
             )
+        }
+        Route.SENSORS -> {
+            val vm = viewModel<io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel>(factory = viewModelFactory {
+                initializer { io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel(container.sensorRepository, container.deviceNameRepository, container.resolvedNameRepository) }
+            })
+            io.github.tonyispht.devicealert.ui.sensors.SensorsScreen(viewModel = vm, onBack = { route = Route.HOME })
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {

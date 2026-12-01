@@ -41,6 +41,9 @@ class NearbyViewModel(
     private val ignoredDevices: IgnoredDeviceRepository,
     private val settingsRepository: io.github.tonyispht.devicealert.data.SettingsRepository,
     private val readName: suspend (String) -> String?,
+    private val resolvedNameStore: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
+    private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
+    private val onSensorAlert: (io.github.tonyispht.devicealert.core.Detection) -> Unit,
 ) : ViewModel() {
 
     /** Names read from devices over a connection, by address. Kept for this run of the app. */
@@ -128,7 +131,39 @@ class NearbyViewModel(
     /** Emits once for every device the moment it appears for the first time since the scan started (a rescan starts fresh). */
     val newDeviceEvents: kotlinx.coroutines.flow.SharedFlow<Int> = _newDeviceEvents
 
+    /** Newest sensor value per device and kind, and when it was heard (monotonic), for the alert rules. */
+    private val latestSensor = HashMap<String, Pair<Double, Long>>()
+    private val ruleFiredAt = HashMap<Long, Long>()
+    private val sensorRules: StateFlow<List<io.github.tonyispht.devicealert.core.SensorRule>> =
+        sensors.rules.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     init {
+        // Names read in earlier runs come back first, so those devices are never connected to again.
+        viewModelScope.launch {
+            val saved = runCatching { resolvedNameStore.load() }.getOrDefault(emptyMap())
+            if (saved.isNotEmpty()) _resolvedNames.value = saved + _resolvedNames.value
+        }
+        // Every few seconds: store what weather sensors broadcast (one value a minute per device) and check the sensor alert rules.
+        viewModelScope.launch {
+            var trimmed = false
+            while (true) {
+                delay(5_000)
+                if (scanner.status.value != NearbyStatus.SCANNING) continue
+                val mono = MonotonicClock.nowMillis()
+                val wall = System.currentTimeMillis()
+                for (d in scanner.devices.value) {
+                    if (d.manufacturerHex.isEmpty() && d.serviceDataHex.isEmpty()) continue
+                    val values = io.github.tonyispht.devicealert.core.SensorHistory.extract(
+                        io.github.tonyispht.devicealert.core.devicedb.AdvDecoder.decode(d.manufacturerHex, d.serviceDataHex),
+                    )
+                    if (values.isEmpty()) continue
+                    for ((k, v) in values) latestSensor[d.address + "|" + k.name] = v to d.lastSeenMillis
+                    runCatching { sensors.record(d.address, values, wall) }
+                }
+                if (!trimmed) { trimmed = true; runCatching { sensors.trim(wall) } }
+                evaluateSensorRules(mono)
+            }
+        }
         // One quick name-only connection at a time to unnamed devices, strongest first.
         viewModelScope.launch {
             while (true) {
@@ -149,6 +184,7 @@ class NearbyViewModel(
                 val name = io.github.tonyispht.devicealert.core.NameResolution.clean(runCatching { readName(next) }.getOrNull())
                 if (name != null) {
                     _resolvedNames.value = _resolvedNames.value + (next to name)
+                    runCatching { resolvedNameStore.save(next, name, System.currentTimeMillis()) }
                     if (!_paused.value) refresh()
                 }
             }
@@ -164,6 +200,25 @@ class NearbyViewModel(
                 // Show the first results quickly, then settle to the slower pace.
                 delay(if (_devices.value.isEmpty()) 300L else NearbyOrder.REFRESH_MILLIS)
             }
+        }
+    }
+
+    private fun evaluateSensorRules(mono: Long) {
+        for (rule in sensorRules.value) {
+            val hit = latestSensor[rule.address + "|" + rule.kind.name]
+            val latest = hit?.first
+            val age = hit?.let { mono - it.second }
+            if (!io.github.tonyispht.devicealert.core.SensorRules.violated(rule, latest, age)) continue
+            val last = ruleFiredAt[rule.id]
+            if (last != null && mono - last < SENSOR_ALERT_COOLDOWN_MILLIS) continue
+            ruleFiredAt[rule.id] = mono
+            val entry = io.github.tonyispht.devicealert.core.WatchEntry(
+                id = io.github.tonyispht.devicealert.core.SensorRules.entryIdFor(rule.id),
+                label = rule.deviceLabel + ": " + io.github.tonyispht.devicealert.core.SensorRules.describe(rule, latest),
+                matchType = io.github.tonyispht.devicealert.core.MatchType.MAC,
+                matchValue = rule.address,
+            )
+            onSensorAlert(io.github.tonyispht.devicealert.core.Detection(entry, rule.address, rule.deviceLabel, 0))
         }
     }
 
@@ -244,6 +299,10 @@ class NearbyViewModel(
     fun identify(device: NearbyDevice): DeviceIdentity =
         identifier.identify(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
 
+    /** Closest matches in the bundled database, for the "What's this device?" box. */
+    fun suggest(device: NearbyDevice): List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> =
+        identifier.suggest(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
+
     val databaseInfo: Map<String, String> get() = identifier.meta
 
     /** Every device in range right now with its database title, for finding an Apple device again after its address changes. */
@@ -289,6 +348,7 @@ class NearbyViewModel(
     private companion object {
         const val RECORD_EVERY_MILLIS = 10_000L
         const val ESTABLISHED_ROWS = 20
+        const val SENSOR_ALERT_COOLDOWN_MILLIS = 10 * 60_000L
     }
 
     override fun onCleared() {

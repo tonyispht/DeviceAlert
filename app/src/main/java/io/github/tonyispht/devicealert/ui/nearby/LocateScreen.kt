@@ -71,6 +71,21 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import android.annotation.SuppressLint
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.tonyispht.devicealert.core.TrackMap
+import io.github.tonyispht.devicealert.core.TrackPoint
+import io.github.tonyispht.devicealert.scan.RingResult
+import io.github.tonyispht.devicealert.scan.RingSession
 
 /** Geiger counter style finder: clicks get faster and the needle climbs as the device gets closer. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -95,6 +110,21 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
     val history = remember { mutableStateListOf<Float>() } // smoothed dBm, one per quarter second
     val sectors = remember { HeadingSectors() }
     var heading by remember { mutableStateOf<Float?>(null) }
+    var walk by rememberSaveable { mutableStateOf(false) }
+    val track = remember { mutableStateListOf<TrackPoint>() }
+    var here by remember { mutableStateOf<TrackPoint?>(null) }
+    var walkNote by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val ring = remember { RingSession(context) }
+    var ringing by remember { mutableStateOf(false) }
+    var ringBusy by remember { mutableStateOf(false) }
+    var ringNote by remember { mutableStateOf<String?>(null) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) { walk = false; walkNote = "Location permission is needed to draw the walk." }
+    }
+    DisposableEffect(Unit) {
+        onDispose { kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch { ring.stop() } }
+    }
 
     LaunchedEffect(live) {
         live?.let {
@@ -141,8 +171,40 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
         }
     }
 
+    // GPS fixes for the walk map. Each fix is stored with the current smoothed signal.
+    val currentSmoothed by rememberUpdatedState(smoothed)
+    val currentLost by rememberUpdatedState(lost)
+    DisposableEffect(walk) {
+        val manager = context.getSystemService(LocationManager::class.java)
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (currentLost) return
+                val p = TrackPoint(location.latitude, location.longitude, currentSmoothed)
+                here = p
+                val acc = if (location.hasAccuracy()) location.accuracy else null
+                if (TrackMap.shouldAdd(track.lastOrNull(), p, acc)) {
+                    track.add(p)
+                    if (track.size > TrackMap.MAX_POINTS) track.removeAt(0)
+                }
+            }
+            @Deprecated("Needed below API 30") override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+        }
+        var started = false
+        if (walk) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            } else {
+                started = startGps(manager, listener)
+                walkNote = if (started) null else "GPS is off. Turn on Location in the phone's quick settings."
+            }
+        }
+        onDispose { if (started) manager.removeUpdates(listener) }
+    }
+
     // Phone heading for the compass walk.
-    DisposableEffect(compass) {
+    DisposableEffect(compass || walk) {
         val manager = context.getSystemService(SensorManager::class.java)
         val sensor = manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val listener = object : SensorEventListener {
@@ -155,7 +217,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        if (compass && sensor != null) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        if ((compass || walk) && sensor != null) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
         onDispose { manager.unregisterListener(listener) }
     }
 
@@ -277,8 +339,31 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 OutlinedButton(onClick = { muted = !muted }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(if (muted) R.string.locate_unmute else R.string.locate_mute))
                 }
+                OutlinedButton(
+                    onClick = {
+                        if (ringBusy) return@OutlinedButton
+                        scope.launch {
+                            ringBusy = true
+                            if (ringing) {
+                                ring.stop()
+                                ringing = false
+                                ringNote = null
+                            } else {
+                                ringNote = "Connecting…"
+                                when (val r = ring.start(followed)) {
+                                    is RingResult.Ringing -> { ringing = true; ringNote = "Ringing. Tap again to stop." }
+                                    is RingResult.Unsupported -> ringNote = r.reason
+                                    is RingResult.Failed -> ringNote = r.reason
+                                }
+                            }
+                            ringBusy = false
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(if (ringing) R.string.locate_ring_stop else R.string.locate_ring)) }
                 OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.locate_done)) }
             }
+            ringNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Neon.Cyan, textAlign = TextAlign.Center) }
 
             if (followNote) {
                 Text(stringResource(R.string.locate_followed), style = MaterialTheme.typography.bodySmall, color = Neon.Cyan, textAlign = TextAlign.Center)
@@ -290,7 +375,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 style = MaterialTheme.typography.labelMedium,
                 color = Neon.TextDim,
             )
-            if (!compass) Canvas(Modifier.fillMaxWidth().height(60.dp)) {
+            if (!compass && !walk) Canvas(Modifier.fillMaxWidth().height(60.dp)) {
                 drawRect(Neon.Line.copy(alpha = 0.25f), style = Stroke(1.dp.toPx()))
                 for (q in 1..3) {
                     val y = size.height * q / 4f
@@ -310,6 +395,48 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                         drawCircle(Neon.Text, 4.dp.toPx(), Offset(x, yFor(history[top])), style = Stroke(2.dp.toPx()))
                     }
                 }
+            }
+
+            // Walk map: the GPS track coloured by signal, with the strongest spot marked.
+            if (walk) {
+                val best = TrackMap.strongestSpot(track)
+                Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+                    drawRect(Neon.Line.copy(alpha = 0.25f), style = Stroke(1.dp.toPx()))
+                    val all = track.toList() + listOfNotNull(best, here)
+                    val pos = TrackMap.layout(all, size.width.toDouble(), size.height.toDouble(), 14.dp.toPx().toDouble())
+                    val n = track.size
+                    for (i in 1 until n) {
+                        drawLine(
+                            heatColor(range.strength(track[i].rssi)),
+                            Offset(pos[i - 1].first.toFloat(), pos[i - 1].second.toFloat()),
+                            Offset(pos[i].first.toFloat(), pos[i].second.toFloat()),
+                            4.dp.toPx(), cap = StrokeCap.Round,
+                        )
+                    }
+                    var idx = n
+                    if (best != null) {
+                        val b = pos[idx++]
+                        drawCircle(Neon.Green, 9.dp.toPx(), Offset(b.first.toFloat(), b.second.toFloat()), style = Stroke(3.dp.toPx()))
+                    }
+                    if (here != null) {
+                        val h = pos[idx]
+                        val c = Offset(h.first.toFloat(), h.second.toFloat())
+                        drawCircle(Neon.Text, 5.dp.toPx(), c)
+                        heading?.let { hd ->
+                            val a = Math.toRadians(hd.toDouble() - 90.0)
+                            drawLine(Neon.Text, c, Offset(c.x + (cos(a) * 16.dp.toPx()).toFloat(), c.y + (sin(a) * 16.dp.toPx()).toFloat()), 2.dp.toPx())
+                        }
+                    }
+                }
+                val best2 = TrackMap.strongestSpot(track)
+                val h2 = here
+                Text(
+                    walkNote ?: if (best2 != null && h2 != null) {
+                        val (m, bearing) = TrackMap.distanceAndBearing(h2, best2)
+                        "Strongest spot so far: ${m.toInt()} m ${TrackMap.compassName(bearing)} of you (${best2.rssi.toInt()} dBm). North is up."
+                    } else stringResource(R.string.locate_walk_wait),
+                    style = MaterialTheme.typography.bodySmall, color = Neon.Green, modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             // Compass walk: turn slowly on the spot; the longest bar is the direction with the strongest signal.
@@ -355,7 +482,8 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                     FilterChip(selected = range == r, onClick = { rangeName = r.name }, label = { Text(r.label) })
                 }
                 FilterChip(selected = pulses, onClick = { pulses = !pulses }, label = { Text(stringResource(R.string.locate_pulses)) })
-                FilterChip(selected = compass, onClick = { compass = !compass }, label = { Text(stringResource(R.string.locate_compass)) })
+                FilterChip(selected = compass, onClick = { compass = !compass; if (compass) walk = false }, label = { Text(stringResource(R.string.locate_compass)) })
+                FilterChip(selected = walk, onClick = { walk = !walk; if (walk) { compass = false; walkNote = null } }, label = { Text(stringResource(R.string.locate_walk)) })
                 FilterChip(selected = keepOn, onClick = { keepOn = !keepOn }, label = { Text(stringResource(R.string.locate_keep_on)) })
             }
 
@@ -365,3 +493,11 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
 
 private fun compassName(degrees: Float): String =
     listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[(((degrees % 360f) + 22.5f) / 45f).toInt() % 8]
+
+
+/** Starts GPS updates once a second. False when no GPS provider is available or on. */
+@SuppressLint("MissingPermission")
+private fun startGps(manager: LocationManager, listener: LocationListener): Boolean {
+    if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) return false
+    return runCatching { manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, listener, Looper.getMainLooper()) }.isSuccess
+}

@@ -25,6 +25,7 @@ object AdvDecoder {
                 "fd3d", "0d00" -> out += switchBot(b)
                 "181a" -> out += atc(b)
                 "feaa" -> out += eddystone(b)
+                "fffa" -> out += remoteId(b)
             }
         }
         return out
@@ -37,6 +38,61 @@ object AdvDecoder {
             if (label == "Battery") "🔋${r.value}" else if (label.startsWith("Pod") || label == "Case") "$label ${r.value}" else r.value
         } }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    private fun s32le(b: ByteArray, i: Int) =
+        (u8(b, i) or (u8(b, i + 1) shl 8) or (u8(b, i + 2) shl 16) or (u8(b, i + 3) shl 24))
+
+    /**
+     * Open Drone ID / FAA Remote ID over Bluetooth 4 (service 0xFFFA): app code 0x0D, a counter, then one 25-byte message
+     * (or a message pack, type 0xF). Drones are required to broadcast this in many countries; nothing here is private data.
+     */
+    fun remoteId(b: ByteArray): List<Reading> {
+        if (b.size < 3 || u8(b, 0) != 0x0D) return emptyList()
+        val body = b.copyOfRange(2, b.size)
+        val messages = ArrayList<ByteArray>()
+        if (body.isNotEmpty() && (u8(body, 0) ushr 4) == 0xF) {
+            val size = if (body.size > 1) u8(body, 1) else 0
+            val count = if (body.size > 2) u8(body, 2) else 0
+            if (size == 25) for (i in 0 until count) {
+                val start = 3 + i * size
+                if (start + size <= body.size) messages += body.copyOfRange(start, start + size)
+            }
+        } else if (body.size >= 25) messages += body.copyOfRange(0, 25)
+        val out = ArrayList<Reading>()
+        for (m in messages) {
+            when (u8(m, 0) ushr 4) {
+                0 -> {
+                    val idType = when (u8(m, 1) ushr 4) { 1 -> "serial number"; 2 -> "registration"; 3 -> "UTM id"; 4 -> "session id"; else -> "id" }
+                    val id = String(m, 2, 20, Charsets.US_ASCII).trim { it == '\u0000' || it == ' ' }.filter { it in ' '..'~' }
+                    if (id.isNotEmpty()) out += Reading("Remote ID (UAS ID)", "$id ($idType)")
+                }
+                1 -> {
+                    val status = when (u8(m, 1) ushr 4) { 1 -> "on the ground"; 2 -> "airborne"; 3 -> "emergency"; 4 -> "Remote ID system failure"; else -> "not declared" }
+                    out += Reading("Remote ID status", status)
+                    val lat = s32le(m, 5) * 1e-7
+                    val lon = s32le(m, 9) * 1e-7
+                    if (!(lat == 0.0 && lon == 0.0) && lat in -90.0..90.0 && lon in -180.0..180.0) {
+                        out += Reading("Drone position", "%.5f, %.5f".format(lat, lon))
+                    }
+                    val rawSpeed = u8(m, 3)
+                    if (rawSpeed != 255) {
+                        val speed = if (u8(m, 1) and 1 == 0) rawSpeed * 0.25 else rawSpeed * 0.75 + 255 * 0.25
+                        out += Reading("Drone speed", f1(speed) + " m/s")
+                    }
+                    val alt = (u8(m, 15) or (u8(m, 16) shl 8)) * 0.5 - 1000
+                    if (alt > -999) out += Reading("Drone altitude", f1(alt) + " m")
+                }
+                4 -> {
+                    val lat = s32le(m, 2) * 1e-7
+                    val lon = s32le(m, 6) * 1e-7
+                    if (!(lat == 0.0 && lon == 0.0) && lat in -90.0..90.0 && lon in -180.0..180.0) {
+                        out += Reading("Operator position", "%.5f, %.5f".format(lat, lon))
+                    }
+                }
+            }
+        }
+        return out
     }
 
     fun bytes(hex: String): ByteArray {
