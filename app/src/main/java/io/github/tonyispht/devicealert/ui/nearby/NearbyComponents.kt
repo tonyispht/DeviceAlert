@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -152,7 +153,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
 
 /** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
 @Composable
-fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, tracker: Boolean, isNew: Boolean, watched: Boolean, now: Long, onClick: () -> Unit) {
+fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, tracker: Boolean, isNew: Boolean, watched: Boolean, now: Long, model: String? = null, onClick: () -> Unit) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
     val inferred = device.name.isNullOrBlank()
@@ -189,6 +190,7 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
                 val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
+                if (model != null) Text(model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(device.address, device.name?.takeIf { customName != null && it != title }, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
@@ -227,6 +229,7 @@ fun NearbyDialogs(
         val linkedRows = linkedMap[device.address].orEmpty().map { it to viewModel.identify(it) }
         val flaggedTrackers by viewModel.trackers.collectAsStateWithLifecycle()
         val ignoredSet by viewModel.ignored.collectAsStateWithLifecycle()
+        val resolvedModels by viewModel.resolvedModels.collectAsStateWithLifecycle()
         val mine = ignoredSet.contains(device.address)
         ModalBottomSheet(
             onDismissRequest = { ui.picked = null },
@@ -238,6 +241,8 @@ fun NearbyDialogs(
             DeviceSheet(
                 device = device,
                 identity = identity,
+                model = resolvedModels[device.address],
+                onRead = { name, model -> viewModel.saveRead(device.address, name, model) },
                 suggestions = remember(device.address, device.name, device.manufacturerHex, device.serviceUuids) { viewModel.suggest(device) },
                 custom = custom,
                 linkedRows = linkedRows,
@@ -311,6 +316,8 @@ private fun DeviceSheet(
     onAddName: (String) -> Unit,
     onRemove: (WatchEntry) -> Unit,
     suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> = emptyList(),
+    model: String? = null,
+    onRead: (String?, String?) -> Unit = { _, _ -> },
 ) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
@@ -369,7 +376,7 @@ private fun DeviceSheet(
 
         WhatIsThis(device, identity, suggestions)
 
-        DeviceDataPanels(device)
+        DeviceDataPanels(device, model, onRead)
 
         NeonPanel(Modifier.fillMaxWidth(), accent = heat) {
             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -533,7 +540,7 @@ internal fun statusText(status: NearbyStatus): Int = when (status) {
 
 /** Decoded readings, the raw advertisement, and the optional "connect and read" for one device. */
 @Composable
-private fun DeviceDataPanels(device: NearbyDevice) {
+private fun DeviceDataPanels(device: NearbyDevice, model: String?, onRead: (String?, String?) -> Unit) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val readings = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex) }
@@ -568,7 +575,14 @@ private fun DeviceDataPanels(device: NearbyDevice) {
                 reading = true
                 gatt = null
                 scope.launch {
-                    gatt = GattReader(context.applicationContext).read(device.address)
+                    val result = GattReader(context.applicationContext).read(device.address)
+                    gatt = result
+                    if (result is GattResult.Success) {
+                        onRead(
+                            result.items.firstOrNull { it.characteristic == "2a00" }?.value,
+                            result.items.firstOrNull { it.characteristic == "2a24" }?.value,
+                        )
+                    }
                     reading = false
                 }
             },

@@ -17,8 +17,17 @@ import kotlinx.coroutines.flow.map
 @Entity(tableName = "resolved_names")
 data class ResolvedNameEntity(@PrimaryKey val address: String, val name: String, val timeMillis: Long)
 
+@Entity(tableName = "resolved_models")
+data class ResolvedModelEntity(@PrimaryKey val address: String, val model: String, val timeMillis: Long)
+
 @Dao
 interface ResolvedNameDao {
+    @Query("SELECT * FROM resolved_models")
+    suspend fun allModels(): List<ResolvedModelEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putModel(row: ResolvedModelEntity)
+
     @Query("SELECT * FROM resolved_names")
     suspend fun all(): List<ResolvedNameEntity>
 
@@ -36,6 +45,8 @@ interface ResolvedNameDao {
 class ResolvedNameRepository(private val dao: ResolvedNameDao) {
     suspend fun load(): Map<String, String> = dao.all().associate { it.address to it.name }
     suspend fun save(address: String, name: String, now: Long) = dao.put(ResolvedNameEntity(address, name, now))
+    suspend fun loadModels(): Map<String, String> = dao.allModels().associate { it.address to it.model }
+    suspend fun saveModel(address: String, model: String, now: Long) = dao.putModel(ResolvedModelEntity(address, model, now))
     suspend fun forget(address: String) = dao.remove(address)
     suspend fun clear() = dao.clear()
 }

@@ -48,6 +48,29 @@ class NearbyViewModel(
 
     /** Names read from devices over a connection, by address. Kept for this run of the app. */
     private val _resolvedNames = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val _resolvedModels = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Model numbers read from devices (for example "MacBookPro17,1"), by address. Saved on the phone. */
+    val resolvedModels: StateFlow<Map<String, String>> = _resolvedModels
+
+    /** Keeps what "Read details" found: the device's own name (when it did not advertise one) and model number. */
+    fun saveRead(address: String, name: String?, model: String?) {
+        val cleanName = io.github.tonyispht.devicealert.core.NameResolution.clean(name)
+        val cleanModel = model?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("(") }?.take(60)
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            if (cleanName != null) {
+                _resolvedNames.value = _resolvedNames.value + (address to cleanName)
+                runCatching { resolvedNameStore.save(address, cleanName, now) }
+            }
+            if (cleanModel != null) {
+                _resolvedModels.value = _resolvedModels.value + (address to cleanModel)
+                runCatching { resolvedNameStore.saveModel(address, cleanModel, now) }
+            }
+            if (!_paused.value) refresh()
+        }
+    }
+
     private val nameAttempts = HashMap<String, io.github.tonyispht.devicealert.core.NameResolution.Attempt>()
     private val autoReadNames: StateFlow<Boolean> =
         settingsRepository.settings.map { it.autoReadNames }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
@@ -142,6 +165,8 @@ class NearbyViewModel(
         viewModelScope.launch {
             val saved = runCatching { resolvedNameStore.load() }.getOrDefault(emptyMap())
             if (saved.isNotEmpty()) _resolvedNames.value = saved + _resolvedNames.value
+            val models = runCatching { resolvedNameStore.loadModels() }.getOrDefault(emptyMap())
+            if (models.isNotEmpty()) _resolvedModels.value = models + _resolvedModels.value
         }
         // Every few seconds: store what weather sensors broadcast (one value a minute per device) and check the sensor alert rules.
         viewModelScope.launch {

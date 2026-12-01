@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, ResolvedNameEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 4, exportSchema = true)
+@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 5, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchEntryDao(): WatchEntryDao
     abstract fun detectionDao(): DetectionDao
@@ -67,9 +67,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Adds model numbers read from devices. */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `resolved_models` (`address` TEXT NOT NULL, `model` TEXT NOT NULL, `timeMillis` INTEGER NOT NULL, PRIMARY KEY(`address`))")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "devicealert.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }
