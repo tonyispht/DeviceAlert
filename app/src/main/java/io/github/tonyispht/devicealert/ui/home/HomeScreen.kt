@@ -89,6 +89,7 @@ fun HomeScreen(
 
     val devices by nearby.devices.collectAsStateWithLifecycle()
     val entries by nearby.entries.collectAsStateWithLifecycle()
+    val names by nearby.names.collectAsStateWithLifecycle()
     val ui = rememberNearbyUiState()
     val now by produceState(MonotonicClock.nowMillis()) {
         while (true) {
@@ -226,7 +227,7 @@ fun HomeScreen(
                 }
                 items(devices, key = { it.address }) { device ->
                     val identity = remember(device) { nearby.identify(device) }
-                    CompactDeviceRow(device, identity, matchesFor(device, entries).isNotEmpty(), now) { ui.picked = device }
+                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, matchesFor(device, entries).isNotEmpty(), now) { ui.picked = device }
                 }
             }
         }
@@ -237,9 +238,9 @@ fun HomeScreen(
 @Composable
 private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     NeonPanel(modifier = modifier.clickable(onClick = onClick), accent = Neon.Cyan) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("» ", color = Neon.Cyan, style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelMedium, color = Neon.Text, maxLines = 1)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("» ", color = Neon.Cyan, style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.Text, maxLines = 1)
         }
     }
 }
@@ -252,12 +253,12 @@ private fun fixEnabled(item: ReadinessItem, all: List<ReadinessItem>): Boolean =
 private fun StatusCard(state: HomeUiState, onToggle: () -> Unit) {
     val running = state.snapshot.serviceRunning
     NeonPanel(modifier = Modifier.fillMaxWidth(), accent = if (running) Neon.Green else Neon.Line) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            RadarPulse(active = running, size = 56.dp)
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RadarPulse(active = running, size = 38.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (running) Neon.Green else Neon.Red,
                 )
@@ -276,14 +277,15 @@ private fun StatusCard(state: HomeUiState, onToggle: () -> Unit) {
                         },
                     style = MaterialTheme.typography.labelSmall,
                     color = Neon.TextDim,
-                    maxLines = 2,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
             Button(
                 onClick = onToggle,
                 enabled = running || state.canStart,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.height(32.dp),
             ) { Text(stringResource(if (running) R.string.home_stop else R.string.home_start).uppercase(), style = MaterialTheme.typography.labelMedium) }
         }
     }

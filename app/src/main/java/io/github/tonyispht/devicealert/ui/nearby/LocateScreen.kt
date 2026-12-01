@@ -60,6 +60,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -> Unit) {
     val context = LocalContext.current
+    val allNames by viewModel.names.collectAsStateWithLifecycle()
+    val customName = allNames.find(target.address, target.name)?.name
     val live by remember(target.address) { viewModel.live(target.address) }.collectAsStateWithLifecycle(initialValue = target)
     var smoothed by remember { mutableDoubleStateOf(target.rssi.toDouble()) }
     var lastSeen by remember { mutableStateOf(target.lastSeenMillis) }
@@ -126,7 +128,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                target.name ?: stringResource(R.string.nearby_device_unnamed),
+                customName ?: target.name ?: stringResource(R.string.nearby_device_unnamed),
                 style = MaterialTheme.typography.titleMedium,
                 color = Neon.Green,
             )

@@ -179,6 +179,11 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P14-3 | Identification | Look at unnamed devices and open their details. | Registered addresses show a vendor; randomized ones say so; Find My, Tile, AirPods-style advertisements get a type. Clues listed; nothing absurd. | Not tested |
 | P14-4 | Add from details | Tap an unnamed device and add it by address. | The Add form is prefilled with the address and the best-guess name as the label. | Not tested |
 | P14-5 | App size and speed | Install and open the app. | Opens without delay; the database (about 1.5 MB) does not slow the first screen. | Not tested |
+| P15-1 | Name by address | Open a device's details, type a name, tap Save for this address. | The name shows in the list, the details sheet and Locate, and is still there after force-stopping and reopening the app. | Not tested |
+| P15-2 | Name by advertised name | On a named device, type a name and tap Save for this name. | Every device advertising that exact name shows your name. An address name on one of them wins. | Not tested |
+| P15-3 | Clear a name | Open the device, tap Clear name. | The row goes back to the advertised name or the database guess. | Not tested |
+| P15-4 | Collapsible filters | Tap Filters on Home. | Sort, Hide unnamed and Scan again appear and hide; Pause stays visible; sorting by Name uses your names. | Not tested |
+| P15-5 | Smaller Home layout | Look at Home. | The radar section and the Watch list, History and Settings buttons are visibly smaller, with nothing clipped. | Not tested |
 
 ## Log template
 

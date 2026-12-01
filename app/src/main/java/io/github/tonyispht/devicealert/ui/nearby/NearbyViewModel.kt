@@ -8,6 +8,9 @@ import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo
 import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier
 import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity
+import io.github.tonyispht.devicealert.core.DeviceName
+import io.github.tonyispht.devicealert.core.DeviceNames
+import io.github.tonyispht.devicealert.data.DeviceNameRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.scan.NearbyDevice
 import io.github.tonyispht.devicealert.scan.NearbyScanner
@@ -25,6 +28,7 @@ class NearbyViewModel(
     private val scanner: NearbyScanner,
     private val watchList: WatchListRepository,
     private val identifier: DeviceIdentifier,
+    private val deviceNames: DeviceNameRepository,
 ) : ViewModel() {
     private val _devices = MutableStateFlow<List<NearbyDevice>>(emptyList())
 
@@ -44,6 +48,10 @@ class NearbyViewModel(
     val entries: StateFlow<List<WatchEntry>> =
         watchList.entries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Names the user gave to devices (by address or by advertised name). */
+    val names: StateFlow<DeviceNames> =
+        deviceNames.names.stateIn(viewModelScope, SharingStarted.Eagerly, DeviceNames())
+
     init {
         viewModelScope.launch {
             while (true) {
@@ -55,9 +63,11 @@ class NearbyViewModel(
     }
 
     private fun refresh() {
-        val visible = scanner.devices.value.filter { !_hideUnnamed.value || !it.name.isNullOrBlank() }
+        val known = names.value
+        fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
+        val visible = scanner.devices.value.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         _devices.value = NearbyOrder.sort(
-            visible, _sortMode.value, { it.rssi }, { it.firstSeenMillis }, { it.name }, { it.address },
+            visible, _sortMode.value, { it.rssi }, { it.firstSeenMillis }, { shownName(it) }, { it.address },
         )
     }
 
@@ -93,6 +103,16 @@ class NearbyViewModel(
 
     /** Every reading for one device, not throttled. Used by the locate screen. */
     fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address } }
+
+    /** Saves [text] as the name for this device's address, or for its advertised name. Blank clears it. */
+    fun nameDevice(device: NearbyDevice, byAddress: Boolean, text: String) {
+        val key = if (byAddress) device.address else device.name ?: return
+        viewModelScope.launch { deviceNames.set(byAddress, key, text) }
+    }
+
+    fun clearName(entry: DeviceName) {
+        viewModelScope.launch { deviceNames.set(entry.byAddress, entry.key, "") }
+    }
 
     fun removeEntry(id: Long) {
         viewModelScope.launch { watchList.delete(id) }
