@@ -167,6 +167,11 @@
     <string name="backup_button">Back up</string>
     <string name="backup_subject">DeviceAlert backup</string>
     <string name="restore_names">%1$d device names restored.</string>
+    <string name="nearby_name_edit">Rename</string>
+    <string name="nearby_sheet_identity_short">Identified</string>
+    <string name="nearby_tracker_short">Tracker-type signal near you for a while</string>
+    <string name="tip_nearby_list">Every Bluetooth device in range, strongest first. Tap one for details, naming, Locate and watch-list options. Rows stay still for 1.5 seconds so you can tap them. Use Filters to change the sort or hide unnamed devices.</string>
+    <string name="tip_home_status">Monitoring scans in the background for the devices on your watch list and alerts when one appears. The list below is a separate live view of every nearby device while this screen is open.</string>
     <string name="nearby_filters">Filters</string>
     <string name="nearby_name_label">Your name for this device</string>
     <string name="nearby_name_save_address">Save for this address</string>

@@ -259,12 +259,15 @@ private fun StatusCard(state: HomeUiState, onToggle: () -> Unit) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RadarPulse(active = running, size = 38.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (running) Neon.Green else Neon.Red,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (running) Neon.Green else Neon.Red,
+                    )
+                    io.github.tonyispht.devicealert.ui.common.InfoTip(stringResource(R.string.tip_home_status))
+                }
                 if (running) {
                     Text(
                         stringResource(R.string.home_scanner_label, stringResource(ServiceNotifications.statusLabelRes(state.snapshot.scanner))) +

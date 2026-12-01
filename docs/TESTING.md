@@ -193,6 +193,9 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P17-5 | Steadier Apple grouping | Watch your iPhone's Nearby Info and Find My rows for a few minutes. | The merged row stays merged and does not flicker as the signal moves a few dB. | Not tested |
 | P17-6 | Seen devices | History > Seen devices after a few minutes of scanning; restart the app. | Named and fixed-address devices are listed with first and last seen, visits and signal range, and are still there after the restart. A NEW badge appears on a new fixed-address device only after the history has about 20 devices. | Not tested |
 | P17-7 | Back up and restore | Watch list > Back up, send the file to yourself. Delete an entry and a device name, then Import and load the file. | Entries return with all their options (cooldown, signal, enabled); names return; duplicates are skipped; custom sounds are not restored. | Not tested |
+| P18-1 | Details sheet fits | Open details for a named, an unnamed and a watched device on a small and a normal screen. | Everything is reachable: the sheet scrolls to the last button, nothing is cut off. | Not tested |
+| P18-2 | Question-mark tips | Tap the ? next to Identified, signal, Add by address, Add by name and in Settings. | Each opens a short explanation dialog that closes with OK. | Not tested |
+| P18-3 | Rename | Tap Rename in the sheet header. | The name editor opens and closes; saving still works as in P15-1. | Not tested |
 
 ## Log template
 

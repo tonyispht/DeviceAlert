@@ -3,6 +3,9 @@ package io.github.tonyispht.devicealert.ui.nearby
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.tonyispht.devicealert.ui.common.InfoTip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.tonyispht.devicealert.core.DeviceName
@@ -105,6 +108,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
                 modifier = Modifier.weight(1f),
             )
             Text(stringResource(R.string.nearby_found, count), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
+            InfoTip(stringResource(R.string.tip_nearby_list), title = stringResource(R.string.nearby_found, count))
             FilterChip(selected = paused, onClick = { viewModel.setPaused(!paused) }, label = { Text(stringResource(if (paused) R.string.nearby_resume else R.string.nearby_pause), style = chipText) })
             FilterChip(
                 selected = expanded,
@@ -206,6 +210,7 @@ fun NearbyDialogs(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = Neon.Panel,
             contentColor = Neon.Text,
+            dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle(color = Neon.Cyan.copy(alpha = 0.5f)) },
         ) {
             DeviceSheet(
                 device = device,
@@ -276,66 +281,97 @@ private fun DeviceSheet(
     onRemove: (WatchEntry) -> Unit,
 ) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
+    val heat = heatColor(strength)
+    var editing by rememberSaveable(device.address) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            custom?.name ?: device.name ?: stringResource(R.string.nearby_device_unnamed),
-            style = MaterialTheme.typography.titleLarge,
-            color = Neon.Green,
-            fontWeight = FontWeight.Bold,
-        )
-        if (custom != null && device.name != null) Text(device.name, style = MaterialTheme.typography.bodyMedium, color = Neon.TextDim)
-        Text(device.address, style = MaterialTheme.typography.bodyMedium)
-        NameEditor(device, custom, onSaveName, onClearName)
-        if (linkedRows.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.nearby_linked_title), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
-                linkedRows.forEach { (d, id) ->
-                    Text("• ${id.title ?: d.address} · ${d.address} · ${d.rssi} dBm", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
-                }
-                Text(stringResource(R.string.nearby_linked_note), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
-            }
-        }
-        // What the bundled database makes of it. A best guess, not proof.
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.nearby_sheet_identity), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
-            val title = identity.title
-            if (title == null) {
-                Text(stringResource(R.string.nearby_sheet_identity_none), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
-            } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    title + identity.confidence?.let { " (" + stringResource(if (it == Confidence.KNOWN) R.string.nearby_conf_known else R.string.nearby_conf_likely) + ")" }.orEmpty(),
-                    style = MaterialTheme.typography.titleSmall,
+                    custom?.name ?: device.name ?: stringResource(R.string.nearby_device_unnamed),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Neon.Green,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                if (identity.type != null && identity.type != title) Text(identity.type, style = MaterialTheme.typography.bodySmall)
-                if (identity.vendor != null && identity.vendor != title) Text(identity.vendor, style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                Text(
+                    listOfNotNull(device.address, device.name?.takeIf { custom != null }).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Neon.TextDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            identity.clues.forEach { Text("• $it", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim) }
-            Text(stringResource(R.string.nearby_sheet_identity_note), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+            TextButton(onClick = { editing = !editing }) { Text(stringResource(R.string.nearby_name_edit)) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SignalBars(device.rssi)
-            Text("${device.rssi} dBm", style = MaterialTheme.typography.titleMedium, color = heatColor(strength))
-            Text(stringResource(heatLabel(GeigerModel.heat(strength))), style = MaterialTheme.typography.labelMedium, color = Neon.TextDim)
+        AnimatedVisibility(visible = editing) { NameEditor(device, custom, onSaveName, onClearName) }
+
+        NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Cyan) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.nearby_sheet_identity_short).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
+                    val notes = (listOf(stringResource(R.string.nearby_sheet_identity_note)) + identity.clues.map { "• $it" }).joinToString("\n\n")
+                    InfoTip(notes, title = stringResource(R.string.nearby_sheet_identity))
+                }
+                val title = identity.title
+                if (title == null) {
+                    Text(stringResource(R.string.nearby_sheet_identity_none), style = MaterialTheme.typography.bodyMedium, color = Neon.TextDim)
+                } else {
+                    Text(
+                        title + identity.confidence?.let { " (" + stringResource(if (it == Confidence.KNOWN) R.string.nearby_conf_known else R.string.nearby_conf_likely) + ")" }.orEmpty(),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    val extra = listOfNotNull(identity.type?.takeIf { it != title }, identity.vendor?.takeIf { it != title }).joinToString(" · ")
+                    if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.labelMedium, color = Neon.TextDim)
+                }
+            }
         }
-        Canvas(Modifier.fillMaxWidth().height(5.dp)) {
-            drawRect(Neon.Line.copy(alpha = 0.35f))
-            drawRect(heatColor(strength), size = Size(size.width * strength, size.height))
+
+        NeonPanel(Modifier.fillMaxWidth(), accent = heat) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SignalBars(device.rssi)
+                    Text("${device.rssi} dBm", style = MaterialTheme.typography.titleMedium, color = heat)
+                    Text(stringResource(heatLabel(GeigerModel.heat(strength))), style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, modifier = Modifier.weight(1f))
+                    InfoTip(stringResource(R.string.nearby_sheet_distance_note))
+                }
+                Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                    drawRect(Neon.Line.copy(alpha = 0.35f))
+                    drawRect(heat, size = Size(size.width * strength, size.height))
+                }
+                Text(
+                    if (inRange) stringResource(R.string.nearby_sheet_times, ago(now, device.firstSeenMillis), ago(now, device.lastSeenMillis))
+                    else stringResource(R.string.nearby_sheet_gone, ago(now, device.lastSeenMillis)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (inRange) Neon.TextDim else MaterialTheme.colorScheme.error,
+                )
+            }
         }
-        Text(
-            if (inRange) {
-                stringResource(R.string.nearby_sheet_times, ago(now, device.firstSeenMillis), ago(now, device.lastSeenMillis))
-            } else {
-                stringResource(R.string.nearby_sheet_gone, ago(now, device.lastSeenMillis))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = if (inRange) Neon.TextDim else MaterialTheme.colorScheme.error,
-        )
-        Text(stringResource(R.string.nearby_sheet_distance_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+
         if (tracker) {
-            Text(stringResource(R.string.nearby_tracker_note), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFFE600))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.nearby_tracker_short), style = MaterialTheme.typography.labelLarge, color = Color(0xFFFFE600), modifier = Modifier.weight(1f))
+                InfoTip(stringResource(R.string.nearby_tracker_note))
+            }
+        }
+        if (linkedRows.isNotEmpty()) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.nearby_linked_title), style = MaterialTheme.typography.labelLarge, color = Neon.Cyan, modifier = Modifier.weight(1f))
+                    InfoTip(stringResource(R.string.nearby_linked_note))
+                }
+                linkedRows.forEach { (d, id) ->
+                    Text("• ${id.title ?: d.address} · ${d.rssi} dBm", style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
 
         Button(onClick = onLocate, enabled = inRange, modifier = Modifier.fillMaxWidth()) {
@@ -344,38 +380,34 @@ private fun DeviceSheet(
 
         if (matches.isEmpty()) {
             Text(stringResource(R.string.nearby_sheet_not_watched), style = MaterialTheme.typography.titleSmall)
-            OutlinedButton(onClick = onAddAddress, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.nearby_pick_by_address))
+            ActionWithTip(stringResource(R.string.nearby_pick_by_address), stringResource(R.string.nearby_pick_address_warning), onAddAddress)
+            val name = device.name
+            if (name != null) {
+                ActionWithTip(stringResource(R.string.nearby_pick_by_name), stringResource(R.string.nearby_pick_name_warning)) { onAddName(name) }
             }
-            Text(stringResource(R.string.nearby_pick_address_warning), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
             val ruleTitle = identity.title
             val ruleVendor = identity.vendor
             if (ruleTitle != null || ruleVendor != null) {
-                Text(stringResource(R.string.nearby_rule_title), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.nearby_rule_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    InfoTip(stringResource(R.string.nearby_rule_note), title = stringResource(R.string.nearby_rule_title))
+                }
                 if (ruleTitle != null) {
                     OutlinedButton(onClick = { onAddRule(DeviceRule(false, ruleTitle)) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.nearby_rule_type, ruleTitle), maxLines = 2)
+                        Text(stringResource(R.string.nearby_rule_type, ruleTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (ruleVendor != null && ruleVendor != ruleTitle) {
                     OutlinedButton(onClick = { onAddRule(DeviceRule(true, ruleVendor)) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.nearby_rule_vendor, ruleVendor), maxLines = 2)
+                        Text(stringResource(R.string.nearby_rule_vendor, ruleVendor), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Text(stringResource(R.string.nearby_rule_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
-            }
-            val name = device.name
-            if (name != null) {
-                OutlinedButton(onClick = { onAddName(name) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.nearby_pick_by_name))
-                }
-                Text(stringResource(R.string.nearby_pick_name_warning), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
             }
         } else {
             Text(stringResource(R.string.nearby_sheet_watched), style = MaterialTheme.typography.titleSmall, color = Neon.Magenta)
             matches.forEach { entry ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(entry.label + " · " + entry.matchValue, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2)
+                    Text(entry.label + " · " + entry.matchValue, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     OutlinedButton(onClick = { onRemove(entry) }) { Text(stringResource(R.string.nearby_sheet_remove)) }
                 }
             }
@@ -383,19 +415,29 @@ private fun DeviceSheet(
     }
 }
 
+/** An outlined action with its warning behind a "?". */
+@Composable
+private fun ActionWithTip(label: String, tip: String, onClick: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f)) { Text(label) }
+        InfoTip(tip, title = label)
+    }
+}
+
 /** Lets the user give the device a name of their own, for this address or for this advertised name. */
 @Composable
 private fun NameEditor(device: NearbyDevice, custom: DeviceName?, onSave: (Boolean, String) -> Unit, onClear: (DeviceName) -> Unit) {
     var text by rememberSaveable(device.address) { mutableStateOf(custom?.name.orEmpty()) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it.take(DeviceNames.MAX_NAME_LENGTH) },
             label = { Text(stringResource(R.string.nearby_name_label)) },
+            trailingIcon = { InfoTip(stringResource(R.string.nearby_name_note)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { onSave(true, text) },
                 enabled = text.isNotBlank(),
@@ -408,11 +450,12 @@ private fun NameEditor(device: NearbyDevice, custom: DeviceName?, onSave: (Boole
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.nearby_name_save_name), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+            if (custom != null) {
+                TextButton(onClick = { onClear(custom); text = "" }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                    Text(stringResource(R.string.nearby_name_clear), style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
-        if (custom != null) {
-            TextButton(onClick = { onClear(custom); text = "" }) { Text(stringResource(R.string.nearby_name_clear)) }
-        }
-        Text(stringResource(R.string.nearby_name_note), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
     }
 }
 

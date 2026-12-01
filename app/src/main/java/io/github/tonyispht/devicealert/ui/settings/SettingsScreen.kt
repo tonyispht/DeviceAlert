@@ -25,7 +25,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import io.github.tonyispht.devicealert.ui.common.InfoTip
 import io.github.tonyispht.devicealert.ui.common.NeonTopBar
+import io.github.tonyispht.devicealert.ui.common.TitleWithTip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -95,8 +97,10 @@ fun SettingsScreen(
                 field = viewModel.gone,
             )
 
-            Text(stringResource(R.string.settings_sound_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_sound_text), style = MaterialTheme.typography.bodySmall)
+            TitleWithTip(
+                stringResource(R.string.settings_sound_title),
+                stringResource(R.string.settings_sound_text) + "\n\n" + stringResource(R.string.settings_dnd_note) + "\n\n" + stringResource(R.string.settings_headphones_note),
+            )
             SoundChooser(uri = settings.soundUri, onChange = viewModel::setSound)
             if (volumeZero) {
                 Text(
@@ -122,8 +126,6 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Text(stringResource(R.string.settings_dnd_note), style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.settings_headphones_note), style = MaterialTheme.typography.bodySmall)
 
             NumberSetting(
                 title = R.string.settings_duration_title,
@@ -144,18 +146,18 @@ fun SettingsScreen(
                 modifier = Modifier.toggleable(value = settings.trackerAlerts, role = Role.Switch, onValueChange = viewModel::setTrackerAlerts),
             ) {
                 Text(stringResource(R.string.settings_tracker_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                InfoTip(stringResource(R.string.settings_tracker_text), title = stringResource(R.string.settings_tracker_switch))
                 Switch(checked = settings.trackerAlerts, onCheckedChange = null)
             }
-            Text(stringResource(R.string.settings_tracker_text), style = MaterialTheme.typography.bodySmall)
             val flashContext = androidx.compose.ui.platform.LocalContext.current
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.screenFlash, role = Role.Switch, onValueChange = viewModel::setScreenFlash),
             ) {
                 Text(stringResource(R.string.settings_flash_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                InfoTip(stringResource(R.string.settings_flash_text), title = stringResource(R.string.settings_flash_switch))
                 Switch(checked = settings.screenFlash, onCheckedChange = null)
             }
-            Text(stringResource(R.string.settings_flash_text), style = MaterialTheme.typography.bodySmall)
             val fullScreenOk = io.github.tonyispht.devicealert.flash.FlashLauncher.fullScreenAllowed(flashContext)
             val overlayOk = io.github.tonyispht.devicealert.flash.FlashLauncher.overlayAllowed(flashContext)
             OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.fullScreenSettingsIntent(flashContext)) }) {
@@ -164,7 +166,7 @@ fun SettingsScreen(
             OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.overlaySettingsIntent(flashContext)) }) {
                 Text(stringResource(if (overlayOk) R.string.settings_flash_overlay_ok else R.string.settings_flash_overlay))
             }
-            Text(stringResource(R.string.settings_classic_title), style = MaterialTheme.typography.titleMedium)
+            TitleWithTip(stringResource(R.string.settings_classic_title), stringResource(R.string.settings_classic_text))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.classicDiscovery, role = Role.Switch, onValueChange = viewModel::setClassicDiscovery),
@@ -172,7 +174,6 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_classic_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.classicDiscovery, onCheckedChange = null)
             }
-            Text(stringResource(R.string.settings_classic_text), style = MaterialTheme.typography.bodySmall)
             NumberSetting(
                 title = R.string.settings_snooze_title,
                 help = null,
@@ -184,8 +185,7 @@ fun SettingsScreen(
             OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
             OutlinedButton(onClick = onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
 
-            Text(stringResource(R.string.settings_limits_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.settings_limits_text), style = MaterialTheme.typography.bodySmall)
+            TitleWithTip(stringResource(R.string.settings_limits_title), stringResource(R.string.settings_limits_text))
             if (databaseInfo.isNotEmpty()) {
                 val vendors = listOf("oui_ma_l", "oui_ma_m", "oui_ma_s").sumOf { databaseInfo[it]?.toIntOrNull() ?: 0 }
                 Text(stringResource(R.string.settings_database_title), style = MaterialTheme.typography.titleMedium)
@@ -227,8 +227,7 @@ private fun ScanModeOption(
 @Composable
 private fun NumberSetting(title: Int, help: Int?, error: Int, current: Int, field: NumberField) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-        if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
+        TitleWithTip(stringResource(title), help?.let { stringResource(it) })
         OutlinedTextField(
             value = field.input ?: current.toString(),
             onValueChange = field::edit,
