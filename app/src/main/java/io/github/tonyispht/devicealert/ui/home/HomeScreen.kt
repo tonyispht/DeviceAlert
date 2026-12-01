@@ -209,11 +209,6 @@ fun HomeScreen(
                 SectionLabel(stringResource(R.string.home_checklist_title), "${pending.size}")
                 pending.forEach { item -> ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) } }
             }
-            TextButton(onClick = {
-                openSettings(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com")))
-            }) { Text(stringResource(R.string.home_battery_help), style = MaterialTheme.typography.labelMedium) }
-
-            Text(stringResource(R.string.home_limits_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
         }
     }
 }

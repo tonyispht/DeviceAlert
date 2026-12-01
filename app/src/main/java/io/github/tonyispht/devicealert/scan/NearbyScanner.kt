@@ -16,7 +16,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-data class NearbyDevice(val address: String, val name: String?, val rssi: Int, val lastSeenMillis: Long)
+data class NearbyDevice(
+    val address: String,
+    val name: String?,
+    val rssi: Int,
+    val lastSeenMillis: Long,
+    val firstSeenMillis: Long = lastSeenMillis,
+)
 
 enum class NearbyStatus { IDLE, SCANNING, PERMISSION_MISSING, BLUETOOTH_OFF, LOCATION_OFF, RATE_LIMITED, FAILED }
 
@@ -71,6 +77,7 @@ class NearbyScanner(
                     name = obs.scanRecordName ?: obs.cachedName,
                     rssi = obs.rssi,
                     lastSeenMillis = clock.nowMillis(),
+                    firstSeenMillis = found[address]?.firstSeenMillis ?: clock.nowMillis(),
                 )
                 publish()
             }

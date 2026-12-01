@@ -201,3 +201,11 @@ fun SignalBars(rssi: Int, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Cold cyan through green and yellow to hot magenta and red, for signal strength from 0 to 1. */
+fun heatColor(strength: Float): Color {
+    val stops = listOf(Neon.Cyan, Neon.Green, Color(0xFFFFE600), Neon.Magenta, Color(0xFFFF2A2A))
+    val x = strength.coerceIn(0f, 1f) * (stops.size - 1)
+    val i = x.toInt().coerceAtMost(stops.size - 2)
+    return androidx.compose.ui.graphics.lerp(stops[i], stops[i + 1], x - i)
+}

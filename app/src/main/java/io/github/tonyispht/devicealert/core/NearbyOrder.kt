@@ -1,20 +1,26 @@
 package io.github.tonyispht.devicealert.core
 
-/** Keeps the Scan nearby list from jumping around so a row can be tapped. */
+enum class NearbySortMode { SIGNAL, NEWEST, NAME }
+
+/** Ordering and signal helpers for the Scan nearby list. */
 object NearbyOrder {
-    /** How often the visible list may change. */
+    /** How often the visible list may change, so rows hold still long enough to tap. */
     const val REFRESH_MILLIS = 1_500L
 
-    /**
-     * Rows already shown keep their position (with fresh values); devices seen for the first time are added at the
-     * bottom, strongest signal first. Rows no longer in [latest] are dropped (for example after Rescan).
-     */
-    fun <T> merge(shown: List<T>, latest: List<T>, key: (T) -> String, strength: (T) -> Int): List<T> {
-        val latestByKey = latest.associateBy(key)
-        val kept = shown.mapNotNull { latestByKey[key(it)] }
-        val keptKeys = kept.map(key).toSet()
-        val added = latest.filter { key(it) !in keptKeys }.sortedByDescending(strength)
-        return kept + added
+    /** Strongest signal first, newest discovery first, or alphabetical (unnamed last). */
+    fun <T> sort(
+        items: List<T>,
+        mode: NearbySortMode,
+        rssi: (T) -> Int,
+        firstSeen: (T) -> Long,
+        name: (T) -> String?,
+        key: (T) -> String,
+    ): List<T> = when (mode) {
+        NearbySortMode.SIGNAL -> items.sortedWith(compareByDescending<T> { rssi(it) }.thenBy { key(it) })
+        NearbySortMode.NEWEST -> items.sortedWith(compareByDescending<T> { firstSeen(it) }.thenBy { key(it) })
+        NearbySortMode.NAME -> items.sortedWith(
+            compareBy<T> { name(it).isNullOrBlank() }.thenBy { name(it)?.lowercase().orEmpty() }.thenBy { key(it) },
+        )
     }
 
     /** 1 to 4 bars from the signal strength in dBm. */
