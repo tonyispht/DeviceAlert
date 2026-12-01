@@ -15,7 +15,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -113,10 +114,13 @@ class AlertPlayer(private val context: Context, private val scope: CoroutineScop
                 }
                 audioManager.registerAudioDeviceCallback(callback, null)
             }
-            ready.isLooping = true
+            // Plays once. The alert ends when the sound finishes, or at the alert duration if the sound is longer.
+            val finished = CompletableDeferred<Unit>()
+            ready.isLooping = false
+            ready.setOnCompletionListener { finished.complete(Unit) }
             ready.start()
             if (request.vibrate) startVibration()
-            delay(request.durationMillis)
+            withTimeoutOrNull(request.durationMillis) { finished.await() }
             return PlayResult.PLAYED
         } finally {
             // Also runs when Silence cancels the coroutine.

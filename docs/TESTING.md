@@ -169,6 +169,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P11-1 | Stable scan list | Open Scan nearby in a busy place and tap a device. | Rows do not move while you aim; the list updates about every 1.5 s; new devices appear at the bottom; Rescan clears it. | Not tested |
 | P11-2 | Neon layout | Open every screen. | Compact layout, no clipped text or overlap with the status bar, top bar line animates, grid/scan backdrop visible. | Not tested |
 | P11-3 | Active animation | Start monitoring. | Radar sweeps and ripples on Home, LIVE badge pulses in the top bar on every screen; stopping returns to the dim static dial. | Not tested |
+| P12-1 | Sound plays once | Trigger an alert with the default and with a custom sound. | The sound plays once and stops when it ends (or at the Longest alert limit if it is longer); it never repeats. Vibration stops with it. | Not tested |
 
 ## Log template
 

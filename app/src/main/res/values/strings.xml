@@ -216,7 +216,7 @@
     <string name="settings_test_played">Played.</string>
     <string name="settings_test_blocked">Android blocked the alarm sound. Nothing was played.</string>
     <string name="settings_test_failed">No sound could be played.</string>
-    <string name="settings_duration_title">Alert duration (seconds)</string>
+    <string name="settings_duration_title">Longest alert (seconds). The sound plays once; this only cuts off a longer sound.</string>
     <string name="settings_duration_error">Enter a whole number from 1 to 120.</string>
     <string name="settings_vibrate">Vibrate on alert</string>
     <string name="settings_snooze_title">Snooze time (minutes)</string>
