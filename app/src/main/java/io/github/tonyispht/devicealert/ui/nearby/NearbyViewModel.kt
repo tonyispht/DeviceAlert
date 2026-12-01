@@ -2,6 +2,7 @@ package io.github.tonyispht.devicealert.ui.nearby
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.tonyispht.devicealert.core.AppleGrouping
 import io.github.tonyispht.devicealert.core.NearbyOrder
 import io.github.tonyispht.devicealert.core.NearbySortMode
 import io.github.tonyispht.devicealert.core.WatchEntry
@@ -42,6 +43,14 @@ class NearbyViewModel(
     private val _hideUnnamed = MutableStateFlow(false)
     val hideUnnamed: StateFlow<Boolean> = _hideUnnamed
 
+    private val _groupApple = MutableStateFlow(true)
+    val groupApple: StateFlow<Boolean> = _groupApple
+
+    private val _linked = MutableStateFlow<Map<String, List<NearbyDevice>>>(emptyMap())
+
+    /** For each shown row, the other rows it is probably the same Apple device as. A guess. */
+    val linked: StateFlow<Map<String, List<NearbyDevice>>> = _linked
+
     private val _paused = MutableStateFlow(false)
     val paused: StateFlow<Boolean> = _paused
 
@@ -65,7 +74,15 @@ class NearbyViewModel(
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
-        val visible = scanner.devices.value.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
+        var visible = scanner.devices.value.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
+        if (_groupApple.value) {
+            val groups = AppleGrouping.group(visible) { identify(it).title }
+            val hidden = groups.values.flatten().mapTo(HashSet()) { it.address }
+            visible = visible.filter { it.address !in hidden }
+            _linked.value = groups
+        } else {
+            _linked.value = emptyMap()
+        }
         _devices.value = NearbyOrder.sort(
             visible, _sortMode.value, { it.rssi }, { it.firstSeenMillis }, { shownName(it) }, { it.address },
         )
@@ -73,6 +90,11 @@ class NearbyViewModel(
 
     fun setSortMode(mode: NearbySortMode) {
         _sortMode.value = mode
+        if (!_paused.value) refresh()
+    }
+
+    fun setGroupApple(value: Boolean) {
+        _groupApple.value = value
         if (!_paused.value) refresh()
     }
 
@@ -126,6 +148,7 @@ class NearbyViewModel(
         scanner.stop()
         scanner.clear()
         _devices.value = emptyList()
+        _linked.value = emptyMap()
         if (!_paused.value) scanner.start()
     }
 

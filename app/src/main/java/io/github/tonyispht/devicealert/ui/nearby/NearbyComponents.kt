@@ -89,6 +89,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val hideUnnamed by viewModel.hideUnnamed.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val groupApple by viewModel.groupApple.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     val chipText = MaterialTheme.typography.labelMedium
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -116,6 +117,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
                 FilterChip(selected = sortMode == NearbySortMode.NEWEST, onClick = { viewModel.setSortMode(NearbySortMode.NEWEST) }, label = { Text(stringResource(R.string.nearby_sort_newest), style = chipText) })
                 FilterChip(selected = sortMode == NearbySortMode.NAME, onClick = { viewModel.setSortMode(NearbySortMode.NAME) }, label = { Text(stringResource(R.string.nearby_sort_name), style = chipText) })
                 FilterChip(selected = hideUnnamed, onClick = { viewModel.setHideUnnamed(!hideUnnamed) }, label = { Text(stringResource(R.string.nearby_hide_unnamed), style = chipText) })
+                FilterChip(selected = groupApple, onClick = { viewModel.setGroupApple(!groupApple) }, label = { Text(stringResource(R.string.nearby_group_apple), style = chipText) })
                 OutlinedButton(onClick = viewModel::rescan, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
                     Text(stringResource(R.string.nearby_rescan), style = chipText)
                 }
@@ -126,7 +128,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
 
 /** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
 @Composable
-fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, watched: Boolean, now: Long, onClick: () -> Unit) {
+fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, watched: Boolean, now: Long, onClick: () -> Unit) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
     val inferred = device.name.isNullOrBlank()
@@ -157,6 +159,7 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (linkedCount > 0) Text(stringResource(R.string.nearby_linked_badge, linkedCount), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
                 Text(
@@ -192,6 +195,8 @@ fun NearbyDialogs(
         val identity = remember(device) { viewModel.identify(device) }
         val allNames by viewModel.names.collectAsStateWithLifecycle()
         val custom = allNames.find(device.address, device.name)
+        val linkedMap by viewModel.linked.collectAsStateWithLifecycle()
+        val linkedRows = linkedMap[device.address].orEmpty().map { it to viewModel.identify(it) }
         ModalBottomSheet(
             onDismissRequest = { ui.picked = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -202,6 +207,7 @@ fun NearbyDialogs(
                 device = device,
                 identity = identity,
                 custom = custom,
+                linkedRows = linkedRows,
                 onSaveName = { byAddress, text -> viewModel.nameDevice(device, byAddress, text) },
                 onClearName = { entry -> viewModel.clearName(entry) },
                 inRange = live != null,
@@ -247,6 +253,7 @@ private fun DeviceSheet(
     device: NearbyDevice,
     identity: DeviceIdentity,
     custom: DeviceName?,
+    linkedRows: List<Pair<NearbyDevice, DeviceIdentity>>,
     onSaveName: (Boolean, String) -> Unit,
     onClearName: (DeviceName) -> Unit,
     inRange: Boolean,
@@ -271,6 +278,15 @@ private fun DeviceSheet(
         if (custom != null && device.name != null) Text(device.name, style = MaterialTheme.typography.bodyMedium, color = Neon.TextDim)
         Text(device.address, style = MaterialTheme.typography.bodyMedium)
         NameEditor(device, custom, onSaveName, onClearName)
+        if (linkedRows.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.nearby_linked_title), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
+                linkedRows.forEach { (d, id) ->
+                    Text("• ${id.title ?: d.address} · ${d.address} · ${d.rssi} dBm", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+                }
+                Text(stringResource(R.string.nearby_linked_note), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+            }
+        }
         // What the bundled database makes of it. A best guess, not proof.
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.nearby_sheet_identity), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)

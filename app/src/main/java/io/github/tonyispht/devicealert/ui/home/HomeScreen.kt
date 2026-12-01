@@ -90,6 +90,7 @@ fun HomeScreen(
     val devices by nearby.devices.collectAsStateWithLifecycle()
     val entries by nearby.entries.collectAsStateWithLifecycle()
     val names by nearby.names.collectAsStateWithLifecycle()
+    val linked by nearby.linked.collectAsStateWithLifecycle()
     val ui = rememberNearbyUiState()
     val now by produceState(MonotonicClock.nowMillis()) {
         while (true) {
@@ -227,7 +228,7 @@ fun HomeScreen(
                 }
                 items(devices, key = { it.address }) { device ->
                     val identity = remember(device) { nearby.identify(device) }
-                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, matchesFor(device, entries).isNotEmpty(), now) { ui.picked = device }
+                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, matchesFor(device, entries).isNotEmpty(), now) { ui.picked = device }
                 }
             }
         }

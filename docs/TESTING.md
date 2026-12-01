@@ -184,6 +184,8 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P15-3 | Clear a name | Open the device, tap Clear name. | The row goes back to the advertised name or the database guess. | Not tested |
 | P15-4 | Collapsible filters | Tap Filters on Home. | Sort, Hide unnamed and Scan again appear and hide; Pause stays visible; sorting by Name uses your names. | Not tested |
 | P15-5 | Smaller Home layout | Look at Home. | The radar section and the Watch list, History and Settings buttons are visibly smaller, with nothing clipped. | Not tested |
+| P16-1 | Group Apple rows | Stand near your iPhone with Filters open. Leave Group Apple on. | The Nearby Info and Find My rows from your phone merge into one row with a "+1 linked" badge. Tapping it lists the linked row. Turning Group Apple off splits them again. | Not tested |
+| P16-2 | Grouping mistakes | Look at the weak Apple rows and rows from other people's phones. | Weak rows (below -85 dBm) are never merged. Note any wrongly merged rows with their signal values. | Not tested |
 
 ## Log template
 
