@@ -21,6 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.scale
 import androidx.compose.material3.Text
 import io.github.tonyispht.devicealert.ui.theme.Neon
 import androidx.compose.material3.OutlinedButton
@@ -78,7 +81,7 @@ fun WatchListScreen(
     ) { padding ->
         val list = entries
         Column(Modifier.fillMaxSize().padding(padding)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
                 onClick = {
                     val text = WatchListExport.format(entries.orEmpty())
@@ -89,9 +92,10 @@ fun WatchListScreen(
                     context.startActivity(Intent.createChooser(send, exportChooser))
                 },
                 enabled = !entries.isNullOrEmpty(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(34.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             ) { Text(stringResource(R.string.export_button), style = MaterialTheme.typography.labelMedium) }
-            OutlinedButton(onClick = { showImport = true }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = { showImport = true }, modifier = Modifier.weight(1f).height(34.dp), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                 Text(stringResource(R.string.import_button), style = MaterialTheme.typography.labelMedium)
             }
             OutlinedButton(
@@ -105,7 +109,8 @@ fun WatchListScreen(
                         context.startActivity(Intent.createChooser(send, backupChooser))
                     }
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(34.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
             ) { Text(stringResource(R.string.backup_button), style = MaterialTheme.typography.labelMedium) }
         }
         when {
@@ -116,7 +121,7 @@ fun WatchListScreen(
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(12.dp, 4.dp, 12.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 items(list, key = { it.id }) { entry ->
                     EntryCard(
@@ -183,33 +188,30 @@ private fun EntryCard(
     onDelete: () -> Unit,
 ) {
     NeonPanel(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(entry.label, style = MaterialTheme.typography.titleMedium)
-                    Text(matchSummary(entry), style = MaterialTheme.typography.bodyMedium)
-                }
-                val toggleDescription = stringResource(
-                    if (entry.enabled) R.string.watchlist_toggle_on else R.string.watchlist_toggle_off,
-                    entry.label,
-                )
-                Switch(
-                    checked = entry.enabled,
-                    onCheckedChange = onToggle,
-                    modifier = Modifier.semantics { contentDescription = toggleDescription },
+        Row(Modifier.padding(start = 10.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(entry.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val screenOn = if (entry.needsSoftwareMatching) " · " + stringResource(R.string.summary_screen_on_only) else ""
+                Text(
+                    matchSummary(entry) + " · " + detailSummary(entry) + screenOn,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Neon.TextDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(detailSummary(entry), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
-                    if (entry.needsSoftwareMatching) {
-                        Text(stringResource(R.string.warning_screen_on_only), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
-                    }
-                }
-                TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelMedium)
-                }
+            TextButton(onClick = onDelete, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)) {
+                Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelSmall)
             }
+            val toggleDescription = stringResource(
+                if (entry.enabled) R.string.watchlist_toggle_on else R.string.watchlist_toggle_off,
+                entry.label,
+            )
+            Switch(
+                checked = entry.enabled,
+                onCheckedChange = onToggle,
+                modifier = Modifier.scale(0.8f).semantics { contentDescription = toggleDescription },
+            )
         }
     }
 }
