@@ -174,6 +174,11 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P13-2 | Device details | Tap a device. | Sheet shows name, address, dBm, first and last seen. Unwatched: add by address or name opens the Add form prefilled. Watched: Remove deletes the matching entry after confirmation. | Not tested |
 | P13-3 | Locate | Tap Locate (Geiger mode) on a nearby device and walk toward and away from it. | Click rate, needle, colour and COLD to VERY CLOSE label follow the signal; warmer/colder shows; SIGNAL LOST appears when it goes quiet; Mute works; screen stays on. | Not tested |
 | P13-4 | Settings move | Open Settings and scroll to the bottom. | Battery help link is there; Home no longer shows it or the limits note. | Not tested |
+| P14-1 | Scanner on Home | Open the app. | The nearby list is on Home and fills without pressing anything; rows are compact (name or best guess, address, vendor, dBm, bars). | Not tested |
+| P14-2 | Pause and resume | Tap Pause, wait, tap Resume. | Pause freezes the list and stops scanning ("Paused"); Resume scans again. Leaving Home and coming back resumes unless paused. | Not tested |
+| P14-3 | Identification | Look at unnamed devices and open their details. | Registered addresses show a vendor; randomized ones say so; Find My, Tile, AirPods-style advertisements get a type. Clues listed; nothing absurd. | Not tested |
+| P14-4 | Add from details | Tap an unnamed device and add it by address. | The Add form is prefilled with the address and the best-guess name as the label. | Not tested |
+| P14-5 | App size and speed | Install and open the app. | Opens without delay; the database (about 1.5 MB) does not slow the first screen. | Not tested |
 
 ## Log template
 

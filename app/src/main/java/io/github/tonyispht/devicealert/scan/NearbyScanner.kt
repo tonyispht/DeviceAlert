@@ -22,6 +22,10 @@ data class NearbyDevice(
     val rssi: Int,
     val lastSeenMillis: Long,
     val firstSeenMillis: Long = lastSeenMillis,
+    /** Manufacturer data as hex (first 24 bytes) by Bluetooth company id, for the device database. */
+    val manufacturerHex: Map<Int, String> = emptyMap(),
+    /** Advertised service UUIDs: 4 hex digits for 16-bit ones, the full UUID otherwise. */
+    val serviceUuids: List<String> = emptyList(),
 )
 
 enum class NearbyStatus { IDLE, SCANNING, PERMISSION_MISSING, BLUETOOTH_OFF, LOCATION_OFF, RATE_LIMITED, FAILED }
@@ -72,12 +76,25 @@ class NearbyScanner(
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val obs = ScanSupport.toObservation(result)
                 val address = obs.address
+                val previous = found[address]
+                val record = result.scanRecord
+                val mfg = HashMap<Int, String>(previous?.manufacturerHex.orEmpty())
+                record?.manufacturerSpecificData?.let { sparse ->
+                    for (i in 0 until sparse.size()) {
+                        mfg[sparse.keyAt(i)] = sparse.valueAt(i).take(24).joinToString("") { "%02x".format(it) }
+                    }
+                }
+                val uuids = LinkedHashSet<String>(previous?.serviceUuids.orEmpty())
+                record?.serviceUuids?.forEach { uuids += shortUuid(it.uuid.toString()) }
+                record?.serviceData?.keys?.forEach { uuids += shortUuid(it.uuid.toString()) }
                 found[address] = NearbyDevice(
                     address = address,
                     name = obs.scanRecordName ?: obs.cachedName,
                     rssi = obs.rssi,
                     lastSeenMillis = clock.nowMillis(),
-                    firstSeenMillis = found[address]?.firstSeenMillis ?: clock.nowMillis(),
+                    firstSeenMillis = previous?.firstSeenMillis ?: clock.nowMillis(),
+                    manufacturerHex = mfg,
+                    serviceUuids = uuids.toList(),
                 )
                 publish()
             }
@@ -138,6 +155,14 @@ class NearbyScanner(
     }
 
     private companion object {
+        const val BASE_UUID_SUFFIX = "-0000-1000-8000-00805f9b34fb"
+
+        /** 16-bit UUIDs shown as 4 hex digits, everything else as the full lower-case UUID. */
+        fun shortUuid(uuid: String): String {
+            val u = uuid.lowercase()
+            return if (u.startsWith("0000") && u.endsWith(BASE_UUID_SUFFIX)) u.substring(4, 8) else u
+        }
+
         const val PRUNE_PERIOD_MILLIS = 5_000L
         const val STALE_AFTER_MILLIS = 30_000L
     }

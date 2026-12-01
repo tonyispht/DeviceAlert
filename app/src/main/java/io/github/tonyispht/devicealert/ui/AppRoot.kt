@@ -25,7 +25,6 @@ import io.github.tonyispht.devicealert.ui.history.HistoryScreen
 import io.github.tonyispht.devicealert.ui.history.HistoryViewModel
 import io.github.tonyispht.devicealert.ui.home.HomeScreen
 import io.github.tonyispht.devicealert.ui.home.HomeViewModel
-import io.github.tonyispht.devicealert.ui.nearby.NearbyScreen
 import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
 import io.github.tonyispht.devicealert.ui.settings.DiagnosticsScreen
 import io.github.tonyispht.devicealert.update.AutoUpdateCheck
@@ -44,7 +43,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, NEARBY, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES }
 
 private const val NEW_ENTRY = 0L
 
@@ -87,6 +86,20 @@ fun AppRoot() {
         }
     }
 
+    val nearbyVm = viewModel<NearbyViewModel>(factory = viewModelFactory {
+        initializer {
+            NearbyViewModel(
+                NearbyScanner(
+                    context = appContext,
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+                    rateLimiter = container.scanRateLimiter,
+                    clock = MonotonicClock,
+                ),
+                container.watchListRepository,
+                container.deviceIdentifier,
+            )
+        }
+    })
     val live by container.monitoringState.snapshot.collectAsState()
     androidx.compose.runtime.CompositionLocalProvider(LocalMonitoringActive provides live.serviceRunning) {
     NeonBackdrop {
@@ -98,7 +111,15 @@ fun AppRoot() {
             HomeScreen(
                 viewModel = vm,
                 onOpenWatchList = { route = Route.WATCH_LIST },
-                onOpenNearby = { route = Route.NEARBY },
+                nearby = nearbyVm,
+                onPickDevice = { type, value, label ->
+                    editId = NEW_ENTRY
+                    prefillType = type.name
+                    prefillValue = value
+                    prefillLabel = label
+                    formOpenCount++
+                    route = Route.FORM
+                },
                 onOpenHistory = { route = Route.HISTORY },
                 onOpenSettings = { route = Route.SETTINGS },
                 onOpenUpdates = { route = Route.UPDATES },
@@ -134,33 +155,6 @@ fun AppRoot() {
                 onClose = { route = Route.WATCH_LIST },
             )
         }
-        Route.NEARBY -> {
-            val vm = viewModel<NearbyViewModel>(factory = viewModelFactory {
-                initializer {
-                    NearbyViewModel(
-                        NearbyScanner(
-                            context = appContext,
-                            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-                            rateLimiter = container.scanRateLimiter,
-                            clock = MonotonicClock,
-                        ),
-                        container.watchListRepository,
-                    )
-                }
-            })
-            NearbyScreen(
-                viewModel = vm,
-                onBack = { route = Route.HOME },
-                onPick = { type, value, label ->
-                    editId = NEW_ENTRY
-                    prefillType = type.name
-                    prefillValue = value
-                    prefillLabel = label
-                    formOpenCount++
-                    route = Route.FORM
-                },
-            )
-        }
         Route.SETTINGS -> {
             val vm = viewModel<SettingsViewModel>(factory = viewModelFactory {
                 initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator) }
@@ -170,6 +164,7 @@ fun AppRoot() {
                 onBack = { route = Route.HOME },
                 onOpenDiagnostics = { route = Route.DIAGNOSTICS },
                 onOpenUpdates = { route = Route.UPDATES },
+                databaseInfo = container.deviceIdentifier.meta,
             )
         }
         Route.HISTORY -> {

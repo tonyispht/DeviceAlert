@@ -14,6 +14,9 @@ import io.github.tonyispht.devicealert.data.SettingsRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.service.MonitoringState
 import io.github.tonyispht.devicealert.update.UpdateInfo
+import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier
+import io.github.tonyispht.devicealert.data.DeviceDbLoader
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,6 +36,13 @@ class AppContainer(context: Context) {
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val monitoringState: MonitoringState = MonitoringState()
+
+    /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */
+    val deviceIdentifier: DeviceIdentifier by lazy { DeviceDbLoader.load(context) }
+
+    init {
+        appScope.launch { runCatching { deviceIdentifier } }
+    }
     val eventLog: EventLogStore = EventLogStore(context)
 
     /** The single limiter every BLE scan start (monitoring and Scan nearby) must go through. */

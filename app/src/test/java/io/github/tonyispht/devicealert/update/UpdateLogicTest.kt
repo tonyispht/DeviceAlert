@@ -136,3 +136,59 @@ class GeigerAndSortTest {
         assertEquals(44 + 280 * 2, bytes.size)
     }
 }
+
+class DeviceDatabaseTest {
+    private val dir = java.io.File("src/main/assets/devicedb")
+    private val identifier by lazy {
+        io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier.fromData(
+            java.io.File(dir, "oui.bin").readBytes(),
+            java.io.File(dir, "companies.tsv").readText(),
+            java.io.File(dir, "services.tsv").readText(),
+            java.io.File(dir, "fingerprints.tsv").readText(),
+            java.io.File(dir, "meta.txt").readText(),
+        )
+    }
+    private fun ad(address: String, name: String? = null, mfg: Map<Int, String> = emptyMap(), uuids: List<String> = emptyList()) =
+        io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(address, name, mfg, uuids)
+
+    @Test fun bundledFilesLoadWithPlausibleSizes() {
+        assertTrue(identifier.meta["oui_ma_l"]!!.toInt() > 30_000)
+        assertTrue(identifier.companyName(0x004c)!!.contains("Apple"))
+        assertEquals("Heart Rate", identifier.serviceName("180d"))
+    }
+
+    @Test fun registeredAddressGivesVendor() {
+        val id = identifier.identify(ad("00:25:DF:12:34:56"))
+        assertEquals("Axon Enterprise, Inc.", id.vendor)
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.AddressKind.PUBLIC, id.addressKind)
+        assertEquals("Body camera / TASER", id.type) // from the vendor rule
+    }
+
+    @Test fun randomizedAddressHasNoVendor() {
+        val id = identifier.identify(ad("4E:76:5D:D1:E9:8B")) // low bits of the first byte set
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.AddressKind.RANDOM, id.addressKind)
+        assertNull(id.vendor)
+    }
+
+    @Test fun advertisementDataBeatsAddress() {
+        val findMy = identifier.identify(ad("5A:11:22:33:44:55", mfg = mapOf(0x004c to "1219000102030405")))
+        assertEquals("Tracker tag", findMy.type)
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.Confidence.KNOWN, findMy.confidence)
+        assertTrue(findMy.vendor!!.contains("Apple"))
+        val tile = identifier.identify(ad("5A:11:22:33:44:56", uuids = listOf("feed")))
+        assertEquals("Tile tracker", tile.model)
+    }
+
+    @Test fun nameRuleAndNoMatch() {
+        assertEquals("AirPods", identifier.identify(ad("5A:11:22:33:44:57", name = "Tony's AirPods Pro")).model)
+        val nothing = identifier.identify(ad("5A:11:22:33:44:58"))
+        assertNull(nothing.title)
+        assertNull(nothing.type)
+    }
+
+    @Test fun rulesFileParses() {
+        val rules = io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier.parseRules(java.io.File(dir, "fingerprints.tsv").readText())
+        assertTrue(rules.size > 80)
+        assertTrue(rules.all { it.type.isNotBlank() && it.pattern.isNotBlank() })
+    }
+}

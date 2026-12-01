@@ -1,0 +1,116 @@
+# kind	pattern	type	model	confidence(H=known protocol/product, L=likely)
+# Advertisement payload rules (company id : first bytes of manufacturer data, hex)
+company_data	004c:02	Beacon	iBeacon	H
+company_data	004c:05	Apple device	AirDrop nearby	L
+company_data	004c:07	Headphones / earbuds	AirPods / Beats (proximity pairing)	H
+company_data	004c:09	Streaming target	AirPlay target (Apple TV / HomePod / speaker)	L
+company_data	004c:0a	Apple device	AirPlay source	L
+company_data	004c:0b	Apple device	Apple Watch / Magic Switch	L
+company_data	004c:0c	Apple device	Handoff / Continuity	L
+company_data	004c:0d	Phone	iPhone (Wi-Fi tethering target)	L
+company_data	004c:0e	Phone	iPhone (Instant Hotspot)	L
+company_data	004c:0f	Apple device	Nearby Action	L
+company_data	004c:10	Apple device	Nearby Info (iPhone / iPad / Mac / Watch)	L
+company_data	004c:12	Tracker tag	Find My network (AirTag / Find My accessory)	H
+company_data	0006:01	Windows PC	Connected Devices Platform beacon	L
+company_data	0006:03	Windows accessory	Swift Pair device	L
+# Company id alone
+company	0499	Environment sensor	RuuviTag	H
+# Service UUIDs (16-bit hex, or a full UUID in lower case)
+service	feed	Tracker tag	Tile tracker	H
+service	feec	Tracker tag	Tile tracker	H
+service	fd5a	Tracker tag	Samsung SmartTag (SmartThings Find)	L
+service	fe2c	Accessory	Google Fast Pair device (earbuds / accessory)	L
+service	feaa	Beacon	Eddystone beacon	H
+service	fd6f	Phone	Exposure Notification (phone)	L
+service	fee0	Fitness tracker / watch	Mi Band / Huami wearable	L
+service	fee1	Fitness tracker / watch	Mi Band / Huami wearable	L
+service	fe95	Smart device	Xiaomi device (Mi Home)	L
+service	fe07	Speaker	Sonos	L
+service	fe03	Smart device	Amazon device (Echo / Fire / Ring)	L
+service	180d	Fitness sensor	Heart-rate monitor	L
+service	1816	Fitness sensor	Cycling speed / cadence sensor	L
+service	1818	Fitness sensor	Cycling power meter	L
+service	1826	Fitness equipment	Fitness machine	L
+service	181a	Environment sensor	Environmental sensing	L
+service	1809	Health sensor	Thermometer	L
+service	1810	Health sensor	Blood pressure monitor	L
+service	1808	Health sensor	Glucose meter	L
+service	1822	Health sensor	Pulse oximeter	L
+service	181d	Health sensor	Weight scale	L
+service	181b	Health sensor	Body composition scale	L
+service	1812	Input device	HID keyboard / mouse / gamepad	L
+service	1802	Tracker tag	Find-me / immediate alert	L
+service	184e	Headphones / earbuds	LE Audio device	L
+service	1850	Headphones / earbuds	LE Audio device	L
+service	6e400001-b5a3-f393-e0a9-e50e24dcca9e	Embedded device	Nordic UART (serial module)	L
+service	ffe0	Embedded device	BLE serial module (HM-10 style)	L
+service	fe59	Embedded device	Nordic DFU bootloader	L
+# Address prefix overrides (6, 7 or 9 hex digits). None needed yet; the vendor rules below cover common cases.
+# Vendor name contains (lower case). Matched against the IEEE vendor and the Bluetooth company name.
+vendor	axon enterprise	Body camera / TASER	Axon device	L
+vendor	bose	Headphones / speaker	Bose audio	L
+vendor	sennheiser	Headphones / speaker	Sennheiser audio	L
+vendor	jabra	Headset	Jabra headset	L
+vendor	gn audio	Headset	Jabra headset	L
+vendor	plantronics	Headset	Poly / Plantronics headset	L
+vendor	skullcandy	Headphones / earbuds	Skullcandy audio	L
+vendor	bang & olufsen	Headphones / speaker	Bang & Olufsen audio	L
+vendor	sonos	Speaker	Sonos	L
+vendor	harman	Headphones / speaker	Harman audio (JBL / AKG)	L
+vendor	audio-technica	Headphones / microphone	Audio-Technica	L
+vendor	shure	Microphone / headphones	Shure	L
+vendor	garmin	GPS / watch / bike sensor	Garmin device	L
+vendor	fitbit	Fitness tracker / watch	Fitbit	L
+vendor	polar electro	Fitness sensor	Polar sensor / watch	L
+vendor	suunto	Fitness tracker / watch	Suunto watch	L
+vendor	wahoo	Fitness sensor	Wahoo cycling / fitness sensor	L
+vendor	whoop	Fitness tracker / watch	WHOOP band	L
+vendor	tile, inc	Tracker tag	Tile tracker	L
+vendor	chipolo	Tracker tag	Chipolo tracker	L
+vendor	pebblebee	Tracker tag	Pebblebee tracker	L
+vendor	logitech	Keyboard / mouse / webcam	Logitech accessory	L
+vendor	espressif	IoT module	ESP32 / ESP8266 device (DIY or smart home)	L
+vendor	raspberry pi	Single-board computer	Raspberry Pi	L
+vendor	gopro	Action camera	GoPro	L
+vendor	dji	Drone / camera	DJI device	L
+vendor	parrot	Drone	Parrot drone	L
+vendor	nintendo	Game console / controller	Nintendo device	L
+vendor	valve	Game console / controller	Valve (Steam Deck / Controller)	L
+vendor	sony interactive	Game console / controller	PlayStation device	L
+vendor	tesla	Vehicle	Tesla	L
+vendor	ford motor	Vehicle	Ford vehicle	L
+vendor	ecobee	Thermostat	ecobee	L
+vendor	nest labs	Thermostat / camera	Google Nest	L
+vendor	signify	Smart lighting	Philips Hue / Signify	L
+vendor	philips lighting	Smart lighting	Philips Hue	L
+vendor	ruuvi	Environment sensor	RuuviTag	L
+vendor	flir	Camera	FLIR camera	L
+vendor	hikvision	Camera	Hikvision camera	L
+vendor	dahua	Camera	Dahua camera	L
+vendor	ring llc	Doorbell / camera	Ring	L
+vendor	arlo	Camera	Arlo camera	L
+vendor	motorola solutions	Radio / public safety gear	Motorola Solutions device	L
+vendor	cradlepoint	Router	Cradlepoint router	L
+vendor	sierra wireless	Cellular modem / router	Sierra Wireless modem	L
+# Advertised name contains (lower case)
+name	airpods	Headphones / earbuds	AirPods	H
+name	galaxy buds	Headphones / earbuds	Samsung Galaxy Buds	H
+name	pixel buds	Headphones / earbuds	Google Pixel Buds	H
+name	wh-1000xm	Headphones / earbuds	Sony WH-1000XM headphones	H
+name	wf-1000xm	Headphones / earbuds	Sony WF-1000XM earbuds	H
+name	mx master	Mouse	Logitech MX Master	H
+name	mi band	Fitness tracker / watch	Xiaomi Mi Band	H
+name	smart band	Fitness tracker / watch	Smart band	L
+name	apple watch	Fitness tracker / watch	Apple Watch	H
+name	galaxy watch	Fitness tracker / watch	Samsung Galaxy Watch	H
+name	iphone	Phone	iPhone	H
+name	ipad	Tablet	iPad	H
+name	macbook	Computer	MacBook	H
+name	forerunner	Fitness tracker / watch	Garmin Forerunner	H
+name	steam deck	Game console / controller	Steam Deck	H
+name	steam controller	Game console / controller	Steam Controller	H
+name	tile	Tracker tag	Tile tracker	L
+name	smarttag	Tracker tag	Samsung SmartTag	H
+name	airtag	Tracker tag	Apple AirTag	H
+name	axon	Body camera / TASER	Axon device	L

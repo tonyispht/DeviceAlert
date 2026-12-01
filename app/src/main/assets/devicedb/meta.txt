@@ -1,0 +1,8 @@
+built=2026-12-01
+oui_ma_l=40459
+oui_ma_m=6627
+oui_ma_s=7275
+companies=3407
+services=109
+sources=IEEE Registration Authority OUI registry (via oui-data, BSD-2-Clause); Bluetooth SIG assigned numbers (via bluetooth-numbers / Nordic Semiconductor Bluetooth Numbers Database, MIT)
+note=oui-data 2.1.69, bluetooth-numbers 1.1.2
