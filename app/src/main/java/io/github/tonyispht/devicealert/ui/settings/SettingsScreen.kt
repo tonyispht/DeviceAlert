@@ -1,6 +1,10 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package io.github.tonyispht.devicealert.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -97,7 +101,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = viewModel::testSound) { Text(stringResource(R.string.settings_test_sound)) }
                 OutlinedButton(onClick = viewModel::silenceTest) { Text(stringResource(R.string.alert_action_silence)) }
             }
