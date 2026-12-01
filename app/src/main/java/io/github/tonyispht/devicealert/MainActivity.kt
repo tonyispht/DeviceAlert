@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import io.github.tonyispht.devicealert.alert.AlertNotifications
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import io.github.tonyispht.devicealert.ui.AppRoot
 import io.github.tonyispht.devicealert.ui.theme.DeviceAlertTheme
 
@@ -18,6 +21,13 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            val app = application as DeviceAlertApp
+            lifecycleScope.launch {
+                val enabled = runCatching { app.container.settingsRepository.settings.first().soundEnabled }.getOrDefault(true)
+                io.github.tonyispht.devicealert.alert.IntroSound.playOnce(applicationContext, enabled)
+            }
+        }
         setContent {
             DeviceAlertTheme {
                 AppRoot()

@@ -229,6 +229,22 @@ fun SettingsScreen(
             )
 
             OutlinedButton(onClick = onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
+            var showCredits by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            OutlinedButton(onClick = { showCredits = true }) { Text(stringResource(R.string.settings_credits)) }
+            if (showCredits) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showCredits = false },
+                    title = { Text(stringResource(R.string.settings_credits)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.credits_intro_sound))
+                            TextButton(onClick = { openUrl(context, "https://pixabay.com/users/dragon-studio-38165424/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=478365") }) { Text("DRAGON-STUDIO") }
+                            TextButton(onClick = { openUrl(context, "https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=478365") }) { Text("Pixabay") }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showCredits = false }) { Text(stringResource(R.string.action_ok)) } },
+                )
+            }
 
             TitleWithTip(stringResource(R.string.settings_limits_title), stringResource(R.string.settings_limits_text))
             if (databaseInfo.isNotEmpty()) {
@@ -287,5 +303,11 @@ private fun NumberSetting(title: Int, help: Int?, error: Int, current: Int, fiel
         OutlinedButton(onClick = field::apply, enabled = field.input != null) {
             Text(stringResource(R.string.settings_apply))
         }
+    }
+}
+
+private fun openUrl(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

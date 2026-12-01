@@ -219,6 +219,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P21-4 | Read details (GATT) | On a device that allows connections (a fitness band, thermometer, speaker) tap Read details. | After a few seconds a list of device name, model, firmware, battery or sensor values and services appears; on devices that refuse, a clear message appears. Note failures and battery use. | Not tested |
 | P21-5 | Identification evidence | Open the "?" next to Identified. | The clues list the exact manufacturer data bytes and the matching rule (pattern or id). | Not tested |
 | P22-1 | Watch whole categories | Settings > Watch whole categories: turn on Security and tactical (or Wearables), start monitoring with the screen on, bring such a device near. Also keep one normal watch list entry enabled. | The category device alerts under "Any security and tactical" (each device once, again after it leaves and returns); the normal entry still alerts; turning the chip off stops those alerts. Works with no watch list entries at all. | Not tested |
+| P23-1 | Start-up sound and credits | Force-stop the app and open it; then Settings > Credits. Also turn off Alert sounds and reopen. | The short intro sound plays once at start (not when rotating or coming back from another screen) and not when alert sounds are off. Credits shows the DRAGON-STUDIO / Pixabay attribution and both links open. | Not tested |
 
 ## Log template
 
