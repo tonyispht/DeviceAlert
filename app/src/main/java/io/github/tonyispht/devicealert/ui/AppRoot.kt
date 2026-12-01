@@ -144,6 +144,7 @@ fun AppRoot() {
                             rateLimiter = container.scanRateLimiter,
                             clock = MonotonicClock,
                         ),
+                        container.watchListRepository,
                     )
                 }
             })

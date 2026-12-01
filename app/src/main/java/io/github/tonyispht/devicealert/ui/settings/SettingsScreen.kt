@@ -2,6 +2,7 @@
 
 package io.github.tonyispht.devicealert.ui.settings
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -176,6 +177,13 @@ fun SettingsScreen(
 
             Text(stringResource(R.string.settings_limits_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.settings_limits_text), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = {
+                runCatching {
+                    flashContext.startActivity(
+                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://dontkillmyapp.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }) { Text(stringResource(R.string.home_battery_help)) }
         }
     }
 }

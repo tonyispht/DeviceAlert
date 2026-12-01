@@ -91,30 +91,48 @@ class FlashSpecTest {
     }
 }
 
-class NearbyOrderTest {
-    private data class D(val id: String, val rssi: Int)
-    private fun merge(shown: List<D>, latest: List<D>) =
-        io.github.tonyispht.devicealert.core.NearbyOrder.merge(shown, latest, { it.id }, { it.rssi })
+class GeigerAndSortTest {
+    private data class D(val id: String, val rssi: Int, val first: Long, val name: String?)
+    private val a = D("a", -80, 1, "Zed")
+    private val b = D("b", -50, 3, null)
+    private val c = D("c", -65, 2, "alpha")
+    private fun sort(mode: io.github.tonyispht.devicealert.core.NearbySortMode) =
+        io.github.tonyispht.devicealert.core.NearbyOrder.sort(listOf(a, b, c), mode, { it.rssi }, { it.first }, { it.name }, { it.id }).map { it.id }
 
-    @Test fun shownRowsKeepPositionWhileValuesUpdate() {
-        val shown = listOf(D("a", -50), D("b", -60), D("c", -70))
-        val latest = listOf(D("c", -40), D("a", -55), D("b", -90)) // c is now strongest
-        val result = merge(shown, latest)
-        assertEquals(listOf("a", "b", "c"), result.map { it.id })
-        assertEquals(-40, result.last().rssi)
+    @Test fun sortModes() {
+        assertEquals(listOf("b", "c", "a"), sort(io.github.tonyispht.devicealert.core.NearbySortMode.SIGNAL))
+        assertEquals(listOf("b", "c", "a"), sort(io.github.tonyispht.devicealert.core.NearbySortMode.NEWEST))
+        assertEquals(listOf("c", "a", "b"), sort(io.github.tonyispht.devicealert.core.NearbySortMode.NAME)) // unnamed last
     }
 
-    @Test fun newDevicesGoToTheBottomStrongestFirst() {
-        val result = merge(listOf(D("a", -50)), listOf(D("a", -50), D("x", -80), D("y", -45)))
-        assertEquals(listOf("a", "y", "x"), result.map { it.id })
+    @Test fun strengthAndRate() {
+        val g = io.github.tonyispht.devicealert.core.GeigerModel
+        assertEquals(0f, g.strength(-120.0)); assertEquals(1f, g.strength(-30.0)); assertEquals(0.5f, g.strength(-70.0), 0.001f)
+        assertTrue(g.clicksPerSecond(1f) > g.clicksPerSecond(0.5f))
+        assertTrue(g.clicksPerSecond(0f) in 0.5f..1.5f)
     }
 
-    @Test fun clearedListEmpties() {
-        assertEquals(emptyList<D>(), merge(listOf(D("a", -50)), emptyList()))
+    @Test fun intervalIsBoundedAndShorterWhenFaster() {
+        val g = io.github.tonyispht.devicealert.core.GeigerModel
+        assertEquals(1_000.0, g.intervalMillis(1f, (1.0 / Math.E).toFloat()).toDouble(), 5.0)
+        assertTrue(g.intervalMillis(24f, 0.0001f) <= 2_500L)
+        assertTrue(g.intervalMillis(24f, 0.99f) >= 15L)
+        assertTrue(g.intervalMillis(24f, 0.5f) < g.intervalMillis(1f, 0.5f))
     }
 
-    @Test fun signalLevels() {
-        val n = io.github.tonyispht.devicealert.core.NearbyOrder
-        assertEquals(4, n.signalLevel(-45)); assertEquals(3, n.signalLevel(-65)); assertEquals(2, n.signalLevel(-75)); assertEquals(1, n.signalLevel(-95))
+    @Test fun smoothingAndTrend() {
+        val g = io.github.tonyispht.devicealert.core.GeigerModel
+        assertEquals(-60.0, g.smooth(null, -60), 0.0001)
+        assertEquals(-60.0 + 0.35 * -20.0, g.smooth(-60.0, -80), 0.0001)
+        assertEquals(0f, g.trend(listOf(0.5f, 0.6f)))
+        assertTrue(g.trend(List(6) { 0.2f } + List(6) { 0.6f }) > 0.3f)
+        assertTrue(g.trend(List(6) { 0.6f } + List(6) { 0.2f }) < -0.3f)
+        assertEquals(4, g.heat(0.9f)); assertEquals(0, g.heat(0.1f))
+    }
+
+    @Test fun clickWavIsValid() {
+        val bytes = io.github.tonyispht.devicealert.core.ClickWav.bytes()
+        assertEquals("RIFF", String(bytes, 0, 4)); assertEquals("WAVE", String(bytes, 8, 4)); assertEquals("data", String(bytes, 36, 4))
+        assertEquals(44 + 280 * 2, bytes.size)
     }
 }

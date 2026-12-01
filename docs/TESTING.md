@@ -170,6 +170,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P11-2 | Neon layout | Open every screen. | Compact layout, no clipped text or overlap with the status bar, top bar line animates, grid/scan backdrop visible. | Not tested |
 | P11-3 | Active animation | Start monitoring. | Radar sweeps and ripples on Home, LIVE badge pulses in the top bar on every screen; stopping returns to the dim static dial. | Not tested |
 | P12-1 | Sound plays once | Trigger an alert with the default and with a custom sound. | The sound plays once and stops when it ends (or at the Longest alert limit if it is longer); it never repeats. Vibration stops with it. | Not tested |
+| P13-1 | Nearby list | Open Scan nearby. Try Signal, Newest and Name sorting, Hide unnamed and Pause. | Compact rows with signal bars and a strength meter; the list updates about every 1.5 s; Pause freezes it; watch-listed devices show WATCHED. | Not tested |
+| P13-2 | Device details | Tap a device. | Sheet shows name, address, dBm, first and last seen. Unwatched: add by address or name opens the Add form prefilled. Watched: Remove deletes the matching entry after confirmation. | Not tested |
+| P13-3 | Locate | Tap Locate (Geiger mode) on a nearby device and walk toward and away from it. | Click rate, needle, colour and COLD to VERY CLOSE label follow the signal; warmer/colder shows; SIGNAL LOST appears when it goes quiet; Mute works; screen stays on. | Not tested |
+| P13-4 | Settings move | Open Settings and scroll to the bottom. | Battery help link is there; Home no longer shows it or the limits note. | Not tested |
 
 ## Log template
 
