@@ -115,3 +115,7 @@ Phase 6: accessibility and dark theme review, final docs and known limits, relea
 
 - Optional Classic Bluetooth discovery (Settings, off by default): short inquiry every 60 s with the screen on and 180 s with it off, only while monitoring with at least one enabled entry. Devices found are matched by the same watch list in software. Tests P7-1 to P7-5, all Not tested; behaviour with the screen off is unknown.
 - Neon hacker theme: always dark, green/cyan/magenta on near-black, monospace text, small corner radii. The old dynamic color and light theme are gone. Test P7-6.
+
+## Export
+
+Export list button on the watch list sends the list as plain text through the share sheet, in the same one-device-per-line format Import reads. Only devices and labels are exported (not options, cooldowns, sounds or the enabled switch). Tests P8-1 and P8-2 Not tested.

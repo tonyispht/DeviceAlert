@@ -1,5 +1,6 @@
 package io.github.tonyispht.devicealert.ui.watchlist
 
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.MatchType
 import io.github.tonyispht.devicealert.core.WatchEntry
+import io.github.tonyispht.devicealert.core.WatchListExport
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,6 +53,9 @@ fun WatchListScreen(
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<WatchEntry?>(null) }
     var showImport by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val exportSubject = stringResource(R.string.export_subject)
+    val exportChooser = stringResource(R.string.export_button)
     val summary = viewModel.importSummary
 
     Scaffold(
@@ -58,7 +63,20 @@ fun WatchListScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.watchlist_title)) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-                actions = { TextButton(onClick = { showImport = true }) { Text(stringResource(R.string.import_button)) } },
+                actions = {
+                    TextButton(
+                        onClick = {
+                            val text = WatchListExport.format(entries.orEmpty())
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType("text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, exportSubject)
+                                .putExtra(Intent.EXTRA_TEXT, text)
+                            context.startActivity(Intent.createChooser(send, exportChooser))
+                        },
+                        enabled = !entries.isNullOrEmpty(),
+                    ) { Text(stringResource(R.string.export_button)) }
+                    TextButton(onClick = { showImport = true }) { Text(stringResource(R.string.import_button)) }
+                },
             )
         },
         floatingActionButton = {

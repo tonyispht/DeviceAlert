@@ -262,7 +262,7 @@
     <string name="settings_headphones_note">When headphones are connected, alert sound plays only through them, never the phone speaker. Vibration still happens.</string>
     <string name="import_button">Import list</string>
     <string name="import_title">Import devices</string>
-    <string name="import_help">One device per line: a MAC address (AA:BB:CC:DD:EE:FF, dashes or no separators) or a device name. Use "Label, MAC" to set a label. A partial address like CC:61:E5 or CC:61:E5:* (2 to 5 pairs) imports as an address prefix. Blank lines and lines starting with # are ignored. Names are matched exactly.</string>
+    <string name="import_help">One device per line: a MAC address (AA:BB:CC:DD:EE:FF, dashes or no separators) or a device name. Use "Label, MAC" to set a label. The Export list button writes this same format, so an exported list can be imported again (labels of name entries, options, cooldowns and sounds are not exported). A partial address like CC:61:E5 or CC:61:E5:* (2 to 5 pairs) imports as an address prefix. Blank lines and lines starting with # are ignored. Names are matched exactly.</string>
     <string name="import_hint">Paste your list here</string>
     <string name="import_load_file">Load from file</string>
     <string name="import_confirm">Import</string>
@@ -279,4 +279,6 @@
     <string name="settings_classic_title">Classic Bluetooth (experimental)</string>
     <string name="settings_classic_switch">Also look for Classic Bluetooth devices</string>
     <string name="settings_classic_text">Off by default. Runs a short Bluetooth inquiry about once a minute (every 3 minutes with the screen off) to find devices that do not advertise over Bluetooth LE, such as some older headsets and speakers. It uses more battery, devices must be discoverable, and it may not work with the screen off. Matching uses the same watch list.</string>
+    <string name="export_button">Export list</string>
+    <string name="export_subject">DeviceAlert device list</string>
 </resources>
