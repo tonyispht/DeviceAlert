@@ -82,6 +82,7 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
             Text(stringResource(R.string.settings_scan_mode_title), style = MaterialTheme.typography.titleMedium)
             Column(Modifier.selectableGroup()) {
                 ScanModeOption(ScanModeSetting.LOW_LATENCY, R.string.settings_scan_mode_low_latency, settings.scanMode, viewModel::setScanMode)
@@ -215,7 +216,6 @@ fun SettingsScreen(
                 field = viewModel.snooze,
             )
 
-            OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
             OutlinedButton(onClick = onOpenDiagnostics) { Text(stringResource(R.string.settings_open_diagnostics)) }
 
             TitleWithTip(stringResource(R.string.settings_limits_title), stringResource(R.string.settings_limits_text))

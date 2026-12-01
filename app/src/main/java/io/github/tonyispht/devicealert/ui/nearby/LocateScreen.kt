@@ -198,8 +198,8 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             navigationIcon = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_back)) } },
         )
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -209,8 +209,8 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             )
             Text(target.address, style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
 
-            NeonPanel(Modifier.fillMaxWidth(), accent = color) {
-                Canvas(Modifier.fillMaxWidth().height(210.dp).padding(8.dp)) {
+            NeonPanel(Modifier.fillMaxWidth().weight(1f), accent = color) {
+                Canvas(Modifier.fillMaxSize().padding(8.dp)) {
                     val cx = size.width / 2f
                     val cy = size.height - 10.dp.toPx()
                     val r = min(size.width / 2f - 14.dp.toPx(), size.height - 30.dp.toPx())
@@ -273,6 +273,13 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 )
             }
 
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { muted = !muted }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(if (muted) R.string.locate_unmute else R.string.locate_mute))
+                }
+                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.locate_done)) }
+            }
+
             if (followNote) {
                 Text(stringResource(R.string.locate_followed), style = MaterialTheme.typography.bodySmall, color = Neon.Cyan, textAlign = TextAlign.Center)
             }
@@ -283,7 +290,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 style = MaterialTheme.typography.labelMedium,
                 color = Neon.TextDim,
             )
-            Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+            if (!compass) Canvas(Modifier.fillMaxWidth().height(60.dp)) {
                 drawRect(Neon.Line.copy(alpha = 0.25f), style = Stroke(1.dp.toPx()))
                 for (q in 1..3) {
                     val y = size.height * q / 4f
@@ -308,7 +315,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
             // Compass walk: turn slowly on the spot; the longest bar is the direction with the strongest signal.
             if (compass) {
                 val bestHeading = sectors.bestHeading()
-                Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(130.dp)) {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val radius = min(size.width, size.height) / 2f - 8.dp.toPx()
                     drawCircle(Neon.Line.copy(alpha = 0.4f), radius, c, style = Stroke(1.dp.toPx()))
@@ -332,12 +339,15 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                     }
                     drawCircle(Neon.Text, 4.dp.toPx(), c)
                 }
-                Text(
-                    bestHeading?.let { stringResource(R.string.locate_compass_best, it.toInt(), compassName(it)) } ?: stringResource(R.string.locate_compass_wait),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Neon.Green,
-                )
-                OutlinedButton(onClick = { sectors.reset() }) { Text(stringResource(R.string.locate_compass_reset)) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        bestHeading?.let { stringResource(R.string.locate_compass_best, it.toInt(), compassName(it)) } ?: stringResource(R.string.locate_compass_wait),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Neon.Green,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { sectors.reset() }) { Text(stringResource(R.string.locate_compass_reset)) }
+                }
             }
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -349,13 +359,6 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 FilterChip(selected = keepOn, onClick = { keepOn = !keepOn }, label = { Text(stringResource(R.string.locate_keep_on)) })
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { muted = !muted }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(if (muted) R.string.locate_unmute else R.string.locate_mute))
-                }
-                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.locate_done)) }
-            }
-            Text(stringResource(R.string.locate_tip), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
         }
     }
 }
