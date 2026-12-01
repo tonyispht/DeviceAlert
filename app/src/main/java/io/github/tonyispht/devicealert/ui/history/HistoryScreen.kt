@@ -12,14 +12,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import io.github.tonyispht.devicealert.ui.common.NeonPanel
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import io.github.tonyispht.devicealert.ui.common.NeonTopBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,8 +44,9 @@ fun HistoryScreen(viewModel: HistoryViewModel, onBack: () -> Unit, onOpen: (Long
     var confirmClear by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            TopAppBar(
+            NeonTopBar(
                 title = { Text(stringResource(R.string.history_title)) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
             )
@@ -87,8 +88,8 @@ fun HistoryScreen(viewModel: HistoryViewModel, onBack: () -> Unit, onOpen: (Long
 
 @Composable
 private fun HistoryRow(d: DetectionEntity, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(14.dp)) {
+    NeonPanel(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Column(Modifier.padding(10.dp)) {
             Text(d.label, style = MaterialTheme.typography.titleMedium)
             val name = d.advertisedName ?: stringResource(R.string.home_unnamed)
             Text(stringResource(R.string.alert_summary, name, d.address, d.rssi, formatTime(d.timeMillis)), style = MaterialTheme.typography.bodySmall)
@@ -100,8 +101,9 @@ private fun HistoryRow(d: DetectionEntity, onClick: () -> Unit) {
 @Composable
 fun DetectionDetailsScreen(viewModel: DetectionDetailsViewModel, onBack: () -> Unit) {
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
-            TopAppBar(
+            NeonTopBar(
                 title = { Text(stringResource(R.string.details_title)) },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
             )

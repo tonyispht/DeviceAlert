@@ -29,6 +29,8 @@ import io.github.tonyispht.devicealert.ui.nearby.NearbyScreen
 import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
 import io.github.tonyispht.devicealert.ui.settings.DiagnosticsScreen
 import io.github.tonyispht.devicealert.update.AutoUpdateCheck
+import io.github.tonyispht.devicealert.ui.common.LocalMonitoringActive
+import io.github.tonyispht.devicealert.ui.common.NeonBackdrop
 import io.github.tonyispht.devicealert.ui.update.UpdateScreen
 import io.github.tonyispht.devicealert.ui.update.UpdateViewModel
 import io.github.tonyispht.devicealert.ui.settings.SettingsScreen
@@ -85,6 +87,9 @@ fun AppRoot() {
         }
     }
 
+    val live by container.monitoringState.snapshot.collectAsState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalMonitoringActive provides live.serviceRunning) {
+    NeonBackdrop {
     when (route) {
         Route.HOME -> {
             val vm = viewModel<HomeViewModel>(factory = viewModelFactory {
@@ -193,5 +198,7 @@ fun AppRoot() {
             settingsRepository = container.settingsRepository,
             onBack = { route = Route.SETTINGS },
         )
+    }
+    }
     }
 }

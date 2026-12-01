@@ -66,7 +66,12 @@ private val NeonShapes = Shapes(
 )
 
 private fun Typography.monospaced(): Typography {
-    fun TextStyle.mono() = copy(fontFamily = FontFamily.Monospace)
+    // Slightly smaller text overall so more fits on screen.
+    fun TextStyle.mono() = copy(
+        fontFamily = FontFamily.Monospace,
+        fontSize = fontSize * 0.9f,
+        lineHeight = lineHeight * 0.9f,
+    )
     return copy(
         displayLarge = displayLarge.mono(), displayMedium = displayMedium.mono(), displaySmall = displaySmall.mono(),
         headlineLarge = headlineLarge.mono(), headlineMedium = headlineMedium.mono(), headlineSmall = headlineSmall.mono(),

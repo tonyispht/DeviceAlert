@@ -166,6 +166,9 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P10-2 | Flash, phone in use | Use another app and trigger an alert. | Red flash appears on top (needs display over other apps); tap dismisses it. | Not tested |
 | P10-3 | Without permissions | Revoke both permissions, trigger an alert with the screen off. | No flash; normal notification and sound as before. | Not tested |
 | P10-4 | Flash off | Turn the switch off, trigger an alert. | No flash. | Not tested |
+| P11-1 | Stable scan list | Open Scan nearby in a busy place and tap a device. | Rows do not move while you aim; the list updates about every 1.5 s; new devices appear at the bottom; Rescan clears it. | Not tested |
+| P11-2 | Neon layout | Open every screen. | Compact layout, no clipped text or overlap with the status bar, top bar line animates, grid/scan backdrop visible. | Not tested |
+| P11-3 | Active animation | Start monitoring. | Radar sweeps and ripples on Home, LIVE badge pulses in the top bar on every screen; stopping returns to the dim static dial. | Not tested |
 
 ## Log template
 

@@ -90,3 +90,31 @@ class FlashSpecTest {
         assertEquals(30, io.github.tonyispht.devicealert.flash.FlashSpec.seconds(120))
     }
 }
+
+class NearbyOrderTest {
+    private data class D(val id: String, val rssi: Int)
+    private fun merge(shown: List<D>, latest: List<D>) =
+        io.github.tonyispht.devicealert.core.NearbyOrder.merge(shown, latest, { it.id }, { it.rssi })
+
+    @Test fun shownRowsKeepPositionWhileValuesUpdate() {
+        val shown = listOf(D("a", -50), D("b", -60), D("c", -70))
+        val latest = listOf(D("c", -40), D("a", -55), D("b", -90)) // c is now strongest
+        val result = merge(shown, latest)
+        assertEquals(listOf("a", "b", "c"), result.map { it.id })
+        assertEquals(-40, result.last().rssi)
+    }
+
+    @Test fun newDevicesGoToTheBottomStrongestFirst() {
+        val result = merge(listOf(D("a", -50)), listOf(D("a", -50), D("x", -80), D("y", -45)))
+        assertEquals(listOf("a", "y", "x"), result.map { it.id })
+    }
+
+    @Test fun clearedListEmpties() {
+        assertEquals(emptyList<D>(), merge(listOf(D("a", -50)), emptyList()))
+    }
+
+    @Test fun signalLevels() {
+        val n = io.github.tonyispht.devicealert.core.NearbyOrder
+        assertEquals(4, n.signalLevel(-45)); assertEquals(3, n.signalLevel(-65)); assertEquals(2, n.signalLevel(-75)); assertEquals(1, n.signalLevel(-95))
+    }
+}
