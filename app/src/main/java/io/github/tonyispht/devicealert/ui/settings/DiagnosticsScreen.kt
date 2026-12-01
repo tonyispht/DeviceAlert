@@ -34,7 +34,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.LogRedactor
+import io.github.tonyispht.devicealert.core.AppSettings
 import io.github.tonyispht.devicealert.data.EventLogStore
+import io.github.tonyispht.devicealert.data.SettingsRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.scan.ScanSupport
 import io.github.tonyispht.devicealert.service.MonitoringState
@@ -49,6 +51,7 @@ fun DiagnosticsScreen(
     state: MonitoringState,
     eventLog: EventLogStore,
     watchList: WatchListRepository,
+    settingsRepository: SettingsRepository,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -63,6 +66,7 @@ fun DiagnosticsScreen(
         names = watchList.entries.first().flatMap { listOf(it.label, it.matchValue) }
     }
 
+    val storedSettings by settingsRepository.settings.collectAsStateWithLifecycle(AppSettings())
     val exportTitle = stringResource(R.string.diag_export_title)
     val exportChooser = stringResource(R.string.diag_export)
     val yes = stringResource(R.string.diag_yes)
@@ -72,6 +76,7 @@ fun DiagnosticsScreen(
         appendLine("Service: " + if (s.serviceRunning) "running" else "not running")
         appendLine("Scanner: ${s.scanner}")
         appendLine("Enabled entries: ${s.enabledEntryCount}")
+        appendLine("Scan mode setting: ${storedSettings.scanMode}")
         appendLine("Scan restarts: ${s.scanRestartCount}")
         appendLine("Last scan start: ${time(s.lastScanStartWallMillis)}")
         appendLine("Last scan result: ${time(s.lastResultWallMillis)}")
@@ -105,6 +110,7 @@ fun DiagnosticsScreen(
             Text(stringResource(R.string.diag_scanner, stringResource(ServiceNotifications.statusLabelRes(s.scanner))))
             Text(stringResource(R.string.diag_last_start, time(s.lastScanStartWallMillis)))
             Text(stringResource(R.string.diag_last_result, time(s.lastResultWallMillis)))
+            Text(stringResource(R.string.diag_scan_mode, storedSettings.scanMode.name))
             Text(stringResource(R.string.diag_restarts, s.scanRestartCount))
             Text(stringResource(R.string.diag_last_error, s.lastError ?: stringResource(R.string.diag_none)))
             Text(stringResource(R.string.diag_no_results_note), style = MaterialTheme.typography.bodySmall)

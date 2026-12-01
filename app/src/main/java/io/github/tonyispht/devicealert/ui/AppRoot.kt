@@ -169,6 +169,7 @@ fun AppRoot() {
             state = container.monitoringState,
             eventLog = container.eventLog,
             watchList = container.watchListRepository,
+            settingsRepository = container.settingsRepository,
             onBack = { route = Route.SETTINGS },
         )
     }
