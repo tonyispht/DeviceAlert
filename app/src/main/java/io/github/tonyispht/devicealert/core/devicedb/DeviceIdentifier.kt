@@ -80,6 +80,7 @@ class DeviceIdentifier(
             }
         }
 
+        ad.manufacturerHex.forEach { (id, data) -> clues += "Manufacturer data %04x: %s%s".format(id, RawAdv.spaced(data.take(24)), if (data.length > 24) " …" else "") }
         val companyNames = ad.manufacturerHex.keys.mapNotNull { companies[it] }
         companyNames.forEach { clues += "Advertises as $it (Bluetooth company)" }
         if (vendor == null) vendor = companyNames.firstOrNull()
@@ -97,28 +98,28 @@ class DeviceIdentifier(
 
         if (kind == AddressKind.PUBLIC && mac != null) {
             val hex = "%012X".format(mac)
-            ouiRules.firstOrNull { hex.startsWith(it.pattern.uppercase()) }?.let { take(it, "Address prefix rule") }
+            ouiRules.firstOrNull { hex.startsWith(it.pattern.uppercase()) }?.let { take(it, "Address prefix rule: ${it.pattern}") }
         }
         for ((id, data) in ad.manufacturerHex) {
             val idHex = "%04x".format(id)
             companyData.firstOrNull { r ->
                 val (rid, rdata) = r.pattern.lowercase().split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                 rid == idHex && data.lowercase().startsWith(rdata)
-            }?.let { take(it, "Advertisement data: ${it.model}") }
-            companyRules[idHex]?.let { take(it, "Company rule: ${it.model}") }
+            }?.let { take(it, "Advertisement data ${it.pattern} matched: ${it.model}") }
+            companyRules[idHex]?.let { take(it, "Company id $idHex matched: ${it.model}") }
         }
         for (uuid in ad.serviceUuids) {
             val key = uuid.lowercase()
             services[key]?.let { clues += "Service: $it" }
-            serviceRules[key]?.let { take(it, "Service rule: ${it.model}") }
+            serviceRules[key]?.let { take(it, "Service $key matched: ${it.model}") }
         }
         val lowerName = ad.name?.lowercase()
         if (lowerName != null) {
-            nameRules.firstOrNull { lowerName.contains(it.pattern) }?.let { take(it, "Name matches ${it.model}") }
+            nameRules.firstOrNull { lowerName.contains(it.pattern) }?.let { take(it, "Name contains '${it.pattern}': ${it.model}") }
         }
         val vendorText = listOfNotNull(vendor, *companyNames.toTypedArray()).joinToString(" | ").lowercase()
         if (vendorText.isNotEmpty()) {
-            vendorRules.firstOrNull { vendorText.contains(it.pattern) }?.let { take(it, "Vendor suggests ${it.type.lowercase()}") }
+            vendorRules.firstOrNull { vendorText.contains(it.pattern) }?.let { take(it, "Vendor contains '${it.pattern}': ${it.type.lowercase()}") }
         }
         return DeviceIdentity(vendor, type, model, confidence, kind, clues)
     }

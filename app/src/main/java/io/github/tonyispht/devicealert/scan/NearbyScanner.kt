@@ -26,6 +26,12 @@ data class NearbyDevice(
     val manufacturerHex: Map<Int, String> = emptyMap(),
     /** Advertised service UUIDs: 4 hex digits for 16-bit ones, the full UUID otherwise. */
     val serviceUuids: List<String> = emptyList(),
+    /** Service data by short UUID, as hex, for decoding weather sensors and beacons. */
+    val serviceDataHex: Map<String, String> = emptyMap(),
+    val txPower: Int? = null,
+    val flags: Int? = null,
+    /** The whole advertisement as hex (up to 62 bytes), for the Raw data view. */
+    val rawHex: String? = null,
 )
 
 enum class NearbyStatus { IDLE, SCANNING, PERMISSION_MISSING, BLUETOOTH_OFF, LOCATION_OFF, RATE_LIMITED, FAILED }
@@ -81,12 +87,14 @@ class NearbyScanner(
                 val mfg = HashMap<Int, String>(previous?.manufacturerHex.orEmpty())
                 record?.manufacturerSpecificData?.let { sparse ->
                     for (i in 0 until sparse.size()) {
-                        mfg[sparse.keyAt(i)] = sparse.valueAt(i).take(24).joinToString("") { "%02x".format(it) }
+                        mfg[sparse.keyAt(i)] = sparse.valueAt(i).take(40).joinToString("") { "%02x".format(it) }
                     }
                 }
                 val uuids = LinkedHashSet<String>(previous?.serviceUuids.orEmpty())
                 record?.serviceUuids?.forEach { uuids += shortUuid(it.uuid.toString()) }
                 record?.serviceData?.keys?.forEach { uuids += shortUuid(it.uuid.toString()) }
+                val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
+                record?.serviceData?.forEach { (k, v) -> svcData[shortUuid(k.uuid.toString())] = v.joinToString("") { "%02x".format(it) } }
                 found[address] = NearbyDevice(
                     address = address,
                     name = obs.scanRecordName ?: obs.cachedName,
@@ -95,6 +103,10 @@ class NearbyScanner(
                     firstSeenMillis = previous?.firstSeenMillis ?: clock.nowMillis(),
                     manufacturerHex = mfg,
                     serviceUuids = uuids.toList(),
+                    serviceDataHex = svcData,
+                    txPower = record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE } ?: previous?.txPower,
+                    flags = record?.advertiseFlags?.takeIf { it >= 0 } ?: previous?.flags,
+                    rawHex = record?.bytes?.joinToString("") { "%02x".format(it) } ?: previous?.rawHex,
                 )
                 publish()
             }

@@ -158,6 +158,16 @@
     <string name="nearby_rule_category">Any in category: %1$s</string>
     <string name="nearby_all_types">All types</string>
     <string name="summary_screen_on_only">screen on only</string>
+    <string name="data_readings">Readings</string>
+    <string name="data_readings_note">Values this device broadcasts openly (weather sensors, beacons, AirPods battery). Decoded from published or reverse-engineered formats, so treat them as a best guess and compare with the device\'s own display. Some devices encrypt their data, and then nothing shows here.</string>
+    <string name="data_raw_show">Raw data</string>
+    <string name="data_raw_hide">Hide raw data</string>
+    <string name="data_raw_copy">Copy</string>
+    <string name="data_gatt_read">Read details</string>
+    <string name="data_gatt_reading">Connecting…</string>
+    <string name="data_gatt_title">Read from device</string>
+    <string name="data_gatt_services">Services: %1$s</string>
+    <string name="data_gatt_note">Connects to the device and reads its name, model, firmware, battery and sensor values, if it allows that. It uses more battery, can fail if the device is paired to another phone, and some values need pairing. The device may notice the connection. It only runs when you tap it.</string>
     <string name="summary_rule_vendor">Any device from: %1$s</string>
     <string name="settings_tracker_switch">Unknown tracker alert</string>
     <string name="settings_tracker_text">Alert when a tracker-type signal (Find My, Tile, SmartTag and similar) stays strongly near you for about 10 minutes. Scans broadly while the screen is on, which uses more battery; it does nothing with the screen off. It is a guess: a phone next to you can look the same, and a tracker whose address changes often can be missed.</string>

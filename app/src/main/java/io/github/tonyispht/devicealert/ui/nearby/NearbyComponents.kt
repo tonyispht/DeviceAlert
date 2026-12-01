@@ -2,6 +2,12 @@ package io.github.tonyispht.devicealert.ui.nearby
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalContext
+import io.github.tonyispht.devicealert.core.devicedb.AdvDecoder
+import io.github.tonyispht.devicealert.core.devicedb.RawAdv
+import io.github.tonyispht.devicealert.scan.GattReader
+import io.github.tonyispht.devicealert.scan.GattResult
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -182,6 +188,8 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                     if (linkedCount > 0) Text(stringResource(R.string.nearby_linked_badge, linkedCount), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
+                val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
+                if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(device.address, device.name?.takeIf { customName != null && it != title }, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
@@ -357,6 +365,8 @@ private fun DeviceSheet(
             }
         }
 
+        DeviceDataPanels(device)
+
         NeonPanel(Modifier.fillMaxWidth(), accent = heat) {
             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -515,4 +525,86 @@ internal fun statusText(status: NearbyStatus): Int = when (status) {
     NearbyStatus.LOCATION_OFF -> R.string.nearby_status_location
     NearbyStatus.RATE_LIMITED -> R.string.nearby_status_rate
     NearbyStatus.FAILED -> R.string.nearby_status_failed
+}
+
+/** Decoded readings, the raw advertisement, and the optional "connect and read" for one device. */
+@Composable
+private fun DeviceDataPanels(device: NearbyDevice) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val readings = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex) }
+    var showRaw by rememberSaveable(device.address) { mutableStateOf(false) }
+    var gatt by remember(device.address) { mutableStateOf<GattResult?>(null) }
+    var reading by remember(device.address) { mutableStateOf(false) }
+
+    if (readings.isNotEmpty()) {
+        NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Green) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.data_readings).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.Green, modifier = Modifier.weight(1f))
+                    InfoTip(stringResource(R.string.data_readings_note), title = stringResource(R.string.data_readings))
+                }
+                readings.forEach { r ->
+                    Row {
+                        Text(r.label, style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, modifier = Modifier.weight(0.45f))
+                        Text(r.value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.55f))
+                    }
+                }
+            }
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { showRaw = !showRaw }, modifier = Modifier.weight(1f)) {
+            Text(stringResource(if (showRaw) R.string.data_raw_hide else R.string.data_raw_show))
+        }
+        OutlinedButton(
+            enabled = !reading,
+            onClick = {
+                reading = true
+                gatt = null
+                scope.launch {
+                    gatt = GattReader(context.applicationContext).read(device.address)
+                    reading = false
+                }
+            },
+            modifier = Modifier.weight(1f),
+        ) { Text(stringResource(if (reading) R.string.data_gatt_reading else R.string.data_gatt_read)) }
+        InfoTip(stringResource(R.string.data_gatt_note), title = stringResource(R.string.data_gatt_read))
+    }
+
+    AnimatedVisibility(visible = showRaw) {
+        val text = remember(device.rawHex, device.manufacturerHex, device.serviceDataHex, device.serviceUuids, device.name) {
+            RawAdv.text(device.name, device.manufacturerHex, device.serviceUuids, device.serviceDataHex, device.txPower, device.flags, device.rawHex)
+        }
+        NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Line) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(text, style = MaterialTheme.typography.labelSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = Neon.Text)
+                TextButton(onClick = {
+                    val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("advert", device.address + "\n" + text))
+                }) { Text(stringResource(R.string.data_raw_copy)) }
+            }
+        }
+    }
+
+    gatt?.let { result ->
+        NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Cyan) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                when (result) {
+                    is GattResult.Failure -> Text(result.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    is GattResult.Success -> {
+                        Text(stringResource(R.string.data_gatt_title).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
+                        result.items.forEach { i ->
+                            Row {
+                                Text(i.label ?: ("${i.service}/${i.characteristic}"), style = MaterialTheme.typography.labelMedium, color = Neon.TextDim, modifier = Modifier.weight(0.45f))
+                                Text(i.value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.55f))
+                            }
+                        }
+                        Text(stringResource(R.string.data_gatt_services, result.services.joinToString(", ")), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+                    }
+                }
+            }
+        }
+    }
 }

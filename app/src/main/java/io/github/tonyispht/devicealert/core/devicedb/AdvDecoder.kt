@@ -1,0 +1,190 @@
+package io.github.tonyispht.devicealert.core.devicedb
+
+/** One decoded value from an advertisement, for example "Temperature" / "21.4 °C". */
+data class Reading(val label: String, val value: String)
+
+/**
+ * Reads the values some devices broadcast openly in their advertisements: weather sensors, beacons and AirPods
+ * battery. Pure functions on hex strings (manufacturer data is the part after the company id; service data is the part
+ * after the UUID). These layouts come from public documentation and community reverse engineering, so a decoded value is
+ * a best guess until checked against the device's own display.
+ */
+object AdvDecoder {
+    private const val APPLE = 0x004C
+    private const val GOVEE = 0xEC88
+    private const val RUUVI = 0x0499
+
+    fun decode(manufacturerHex: Map<Int, String>, serviceDataHex: Map<String, String>): List<Reading> {
+        val out = ArrayList<Reading>()
+        manufacturerHex[GOVEE]?.let { out += govee(bytes(it)) }
+        manufacturerHex[RUUVI]?.let { out += ruuvi(bytes(it)) }
+        manufacturerHex[APPLE]?.let { out += apple(bytes(it)) }
+        for ((uuid, hex) in serviceDataHex) {
+            val b = bytes(hex)
+            when (uuid.lowercase()) {
+                "fd3d", "0d00" -> out += switchBot(b)
+                "181a" -> out += atc(b)
+                "feaa" -> out += eddystone(b)
+            }
+        }
+        return out
+    }
+
+    /** A short line for list rows: temperature, humidity, pressure and battery first. */
+    fun summary(readings: List<Reading>): String? {
+        val order = listOf("Temperature", "Humidity", "Pressure", "Battery", "Pod A", "Pod B", "Case")
+        val parts = order.mapNotNull { label -> readings.firstOrNull { it.label == label }?.let { r ->
+            if (label == "Battery") "🔋${r.value}" else if (label.startsWith("Pod") || label == "Case") "$label ${r.value}" else r.value
+        } }
+        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
+    fun bytes(hex: String): ByteArray {
+        val h = hex.filter { it.isLetterOrDigit() }
+        return ByteArray(h.length / 2) { h.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    }
+
+    private fun u8(b: ByteArray, i: Int) = b[i].toInt() and 0xFF
+    private fun s8(b: ByteArray, i: Int) = b[i].toInt()
+    private fun u16be(b: ByteArray, i: Int) = (u8(b, i) shl 8) or u8(b, i + 1)
+    private fun s16be(b: ByteArray, i: Int) = u16be(b, i).toShort().toInt()
+    private fun u16le(b: ByteArray, i: Int) = (u8(b, i + 1) shl 8) or u8(b, i)
+    private fun s16le(b: ByteArray, i: Int) = u16le(b, i).toShort().toInt()
+    private fun u32be(b: ByteArray, i: Int) = (u16be(b, i).toLong() shl 16) or u16be(b, i + 2).toLong()
+    private fun f1(v: Double) = "%.1f".format(v)
+    private fun f2(v: Double) = "%.2f".format(v)
+
+    private fun climate(tempC: Double, humidity: Double?, source: String): List<Reading> {
+        if (tempC < -50 || tempC > 100) return emptyList()
+        val r = arrayListOf(Reading("Temperature", f1(tempC) + " °C (" + f1(tempC * 9 / 5 + 32) + " °F)"))
+        if (humidity != null && humidity in 0.0..100.0) r += Reading("Humidity", f1(humidity) + " %")
+        r += Reading("Decoded as", source)
+        return r
+    }
+
+    // Govee H5074 / H5075 style thermometers.
+    private fun govee(b: ByteArray): List<Reading> {
+        val out = ArrayList<Reading>()
+        if (b.size >= 6 && u8(b, 0) == 0) {
+            out += climate(s16le(b, 1) / 100.0, u16le(b, 3) / 100.0, "Govee H5074 style")
+            if (out.isNotEmpty()) out.add(out.size - 1, Reading("Battery", u8(b, 5).coerceAtMost(100).toString() + " %"))
+        } else if (b.size == 5 && u8(b, 0) == 0) {
+            var v = (u8(b, 1) shl 16) or (u8(b, 2) shl 8) or u8(b, 3)
+            val negative = v and 0x800000 != 0
+            v = v and 0x7FFFFF
+            val t = (v / 1000) / 10.0
+            val c = climate(if (negative) -t else t, (v % 1000) / 10.0, "Govee H5075 style")
+            if (c.isNotEmpty()) out += c.dropLast(1) + Reading("Battery", (u8(b, 4) and 0x7F).toString() + " %") + c.last()
+        }
+        return out
+    }
+
+    // RuuviTag data format 5 (and the older format 3).
+    private fun ruuvi(b: ByteArray): List<Reading> {
+        if (b.isEmpty()) return emptyList()
+        val out = ArrayList<Reading>()
+        if (u8(b, 0) == 5 && b.size >= 18) {
+            val rawT = s16be(b, 1)
+            val rawH = u16be(b, 3)
+            val rawP = u16be(b, 5)
+            if (rawT != -32768) out += Reading("Temperature", f1(rawT * 0.005 * 1.0) .let { "$it °C (" + f1(rawT * 0.005 * 9 / 5 + 32) + " °F)" })
+            if (rawH != 0xFFFF) out += Reading("Humidity", f1(rawH * 0.0025) + " %")
+            if (rawP != 0xFFFF) out += Reading("Pressure", f1((rawP + 50000) / 100.0) + " hPa")
+            val power = u16be(b, 13)
+            if (power ushr 5 != 0x7FF) out += Reading("Battery voltage", ((power ushr 5) + 1600).toString() + " mV")
+            out += Reading("Acceleration", "x ${s16be(b, 7)} y ${s16be(b, 9)} z ${s16be(b, 11)} mg")
+            out += Reading("Movement count", u8(b, 15).toString())
+            out += Reading("Decoded as", "RuuviTag format 5")
+        } else if (u8(b, 0) == 3 && b.size >= 14) {
+            val sign = if (u8(b, 2) and 0x80 != 0) -1 else 1
+            val t = sign * ((u8(b, 2) and 0x7F) + u8(b, 3) / 100.0)
+            out += Reading("Temperature", f1(t) + " °C (" + f1(t * 9 / 5 + 32) + " °F)")
+            out += Reading("Humidity", f1(u8(b, 1) * 0.5) + " %")
+            out += Reading("Pressure", f1((u16be(b, 4) + 50000) / 100.0) + " hPa")
+            out += Reading("Battery voltage", u16be(b, 12).toString() + " mV")
+            out += Reading("Decoded as", "RuuviTag format 3")
+        }
+        return out
+    }
+
+    // Apple: iBeacon and AirPods / Beats battery.
+    private fun apple(b: ByteArray): List<Reading> {
+        if (b.size >= 23 && u8(b, 0) == 0x02 && u8(b, 1) == 0x15) {
+            val uuid = (2 until 18).joinToString("") { "%02x".format(u8(b, it)) }
+                .let { "${it.substring(0, 8)}-${it.substring(8, 12)}-${it.substring(12, 16)}-${it.substring(16, 20)}-${it.substring(20)}" }
+            return listOf(
+                Reading("iBeacon UUID", uuid),
+                Reading("Major / minor", "${u16be(b, 18)} / ${u16be(b, 20)}"),
+                Reading("Calibrated power", "${s8(b, 22)} dBm at 1 m"),
+            )
+        }
+        if (b.size >= 8 && u8(b, 0) == 0x07 && u8(b, 2) == 0x01) {
+            fun pct(n: Int) = if (n in 0..10) (n * 10).toString() + " %" else null
+            val out = ArrayList<Reading>()
+            pct(u8(b, 6) ushr 4)?.let { out += Reading("Pod A", it) }
+            pct(u8(b, 6) and 0x0F)?.let { out += Reading("Pod B", it) }
+            pct(u8(b, 7) and 0x0F)?.let { out += Reading("Case", it) }
+            val flags = u8(b, 7) ushr 4
+            if (out.isNotEmpty()) {
+                if (flags and 0x7 != 0) out += Reading("Charging", listOfNotNull("pod".takeIf { flags and 0x3 != 0 }, "case".takeIf { flags and 0x4 != 0 }).joinToString(" + "))
+                out += Reading("Decoded as", "Apple proximity pairing (which pod is left/right is not known)")
+            }
+            return out
+        }
+        return emptyList()
+    }
+
+    // SwitchBot Meter (service data 0xFD3D, older firmware 0x0D00).
+    private fun switchBot(b: ByteArray): List<Reading> {
+        if (b.size < 6 || (u8(b, 0) and 0x7F) != 0x54) return emptyList()
+        val t = (u8(b, 4) and 0x7F) + (u8(b, 3) and 0x0F) / 10.0
+        val temp = if (u8(b, 4) and 0x80 != 0) t else -t
+        val c = climate(temp, (u8(b, 5) and 0x7F).toDouble(), "SwitchBot Meter")
+        return if (c.isEmpty()) c else c.dropLast(1) + Reading("Battery", (u8(b, 2) and 0x7F).toString() + " %") + c.last()
+    }
+
+    // Xiaomi thermometers running ATC (13 bytes) or pvvx (15 bytes) custom firmware, service 0x181A.
+    private fun atc(b: ByteArray): List<Reading> {
+        val out = ArrayList<Reading>()
+        if (b.size == 13) {
+            val c = climate(s16be(b, 6) / 10.0, u8(b, 8).toDouble(), "ATC custom firmware")
+            if (c.isNotEmpty()) out += c.dropLast(1) + Reading("Battery", u8(b, 9).toString() + " %") + Reading("Battery voltage", u16be(b, 10).toString() + " mV") + c.last()
+        } else if (b.size >= 15) {
+            val c = climate(s16le(b, 6) / 100.0, u16le(b, 8) / 100.0, "pvvx custom firmware")
+            if (c.isNotEmpty()) out += c.dropLast(1) + Reading("Battery", u8(b, 12).toString() + " %") + Reading("Battery voltage", u16le(b, 10).toString() + " mV") + c.last()
+        }
+        return out
+    }
+
+    private val urlExpansions = listOf(".com/", ".org/", ".edu/", ".net/", ".info/", ".biz/", ".gov/", ".com", ".org", ".edu", ".net", ".info", ".biz", ".gov")
+
+    // Eddystone UID, URL and TLM frames (service data 0xFEAA).
+    private fun eddystone(b: ByteArray): List<Reading> {
+        if (b.isEmpty()) return emptyList()
+        return when (u8(b, 0)) {
+            0x00 -> if (b.size >= 18) listOf(
+                Reading("Eddystone UID", (2 until 12).joinToString("") { "%02x".format(u8(b, it)) } + " / " + (12 until 18).joinToString("") { "%02x".format(u8(b, it)) }),
+                Reading("Calibrated power", "${s8(b, 1)} dBm at 0 m"),
+            ) else emptyList()
+            0x10 -> if (b.size >= 4) {
+                val scheme = listOf("http://www.", "https://www.", "http://", "https://").getOrNull(u8(b, 2)) ?: ""
+                val body = (3 until b.size).joinToString("") { i ->
+                    val v = u8(b, i)
+                    urlExpansions.getOrNull(v) ?: if (v in 32..126) v.toChar().toString() else ""
+                }
+                listOf(Reading("Eddystone URL", scheme + body))
+            } else emptyList()
+            0x20 -> if (b.size >= 14) {
+                val out = arrayListOf<Reading>()
+                val mv = u16be(b, 2)
+                if (mv != 0) out += Reading("Battery voltage", "$mv mV")
+                val rawT = s16be(b, 4)
+                if (rawT != -32768) out += Reading("Temperature", f1(rawT / 256.0) + " °C (" + f1(rawT / 256.0 * 9 / 5 + 32) + " °F)")
+                out += Reading("Adverts sent", u32be(b, 6).toString())
+                out += Reading("Uptime", f1(u32be(b, 10) / 10.0 / 3600.0) + " h")
+                out
+            } else emptyList()
+            else -> emptyList()
+        }
+    }
+}

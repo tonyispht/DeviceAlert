@@ -491,3 +491,59 @@ class LocateToolsTest {
         assertEquals(11, h.sector(-5f))
     }
 }
+
+class AdvDecoderTest {
+    private fun dec(m: Map<Int, String> = emptyMap(), s: Map<String, String> = emptyMap()) =
+        io.github.tonyispht.devicealert.core.devicedb.AdvDecoder.decode(m, s)
+    private fun value(r: List<io.github.tonyispht.devicealert.core.devicedb.Reading>, l: String) = r.firstOrNull { it.label == l }?.value
+
+    @Test fun ruuviFormat5() {
+        // Example from the Ruuvi format 5 documentation: 24.3 C, 53.49 %, 1000.44 hPa, 2.977 V.
+        val r = dec(m = mapOf(0x0499 to "0512FC5394C37C0004FFFC040CAC364200CDCBB8334C884F"))
+        assertEquals("24.3 °C (75.7 °F)", value(r, "Temperature"))
+        assertEquals("53.5 %", value(r, "Humidity"))
+        assertEquals("1000.4 hPa", value(r, "Pressure"))
+        assertEquals("2977 mV", value(r, "Battery voltage"))
+    }
+
+    @Test fun goveeH5075AndH5074() {
+        val a = dec(m = mapOf(0xEC88 to "000312B364")) // 0x0312B3 = 201395 -> 20.1 C, 39.5 %, battery 100
+        assertEquals("20.1 °C (68.2 °F)", value(a, "Temperature"))
+        assertEquals("39.5 %", value(a, "Humidity"))
+        assertEquals("100 %", value(a, "Battery"))
+        val b = dec(m = mapOf(0xEC88 to "00D2086C1A5501")) // 0x08D2 = 2258 -> 22.58 C, 0x1A6C = 6764 -> 67.64 %
+        assertEquals("22.6 °C (72.6 °F)", value(b, "Temperature"))
+        assertEquals("67.6 %", value(b, "Humidity"))
+    }
+
+    @Test fun switchBotAtcAndEddystone() {
+        val sb = dec(s = mapOf("fd3d" to "54005F009C3D")) // temp 0x9C&0x7f = 28 + 0.0 ... 
+        assertTrue(value(sb, "Temperature")!!.startsWith("28.0"))
+        assertEquals("95 %", value(sb, "Battery"))
+        assertEquals("61.0 %", value(sb, "Humidity"))
+        val atc = dec(s = mapOf("181a" to "A4C138010203" + "00F5" + "32" + "5A" + "0B54" + "07"))
+        assertEquals("24.5 °C (76.1 °F)", value(atc, "Temperature"))
+        assertEquals("90 %", value(atc, "Battery"))
+        val url = dec(s = mapOf("feaa" to "1000036578616d706c6507")) // https://example.com
+        assertEquals("https://example.com", value(url, "Eddystone URL"))
+    }
+
+    @Test fun iBeaconAndAirPodsBattery() {
+        val ib = dec(m = mapOf(0x004C to "0215" + "00112233445566778899aabbccddeeff" + "0001" + "0002" + "c5"))
+        assertEquals("1 / 2", value(ib, "Major / minor"))
+        assertEquals("-59 dBm at 1 m", value(ib, "Calibrated power"))
+        val pods = dec(m = mapOf(0x004C to "071901" + "0220" + "75" + "9a" + "09" + "0000"))
+        assertEquals("90 %", value(pods, "Pod A"))
+        assertEquals("100 %", value(pods, "Pod B"))
+        assertEquals("90 %", value(pods, "Case"))
+    }
+
+    @Test fun summaryAndGattValues() {
+        val r = dec(m = mapOf(0xEC88 to "000312B364"))
+        assertEquals("20.1 °C (68.2 °F) · 39.5 % · 🔋100 %", io.github.tonyispht.devicealert.core.devicedb.AdvDecoder.summary(r))
+        val g = io.github.tonyispht.devicealert.core.devicedb.GattValues
+        assertEquals("87 %", g.describe("2a19", byteArrayOf(87)))
+        assertEquals("21.50 °C", g.describe("2a6e", byteArrayOf(0x66, 0x08)))
+        assertEquals("Acme", g.describe("2a29", "Acme".toByteArray()))
+    }
+}

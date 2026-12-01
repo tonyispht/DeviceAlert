@@ -213,6 +213,11 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P20-6 | Keep screen on | Locate with Keep screen on off, wait for the screen timeout. | Screen sleeps when off, stays awake when on. | Not tested |
 | P20-7 | Follow after address change | Locate an AirPods case or iPhone with a random address; wait for the address to rotate (up to ~15 minutes) or turn its Bluetooth off/on. | After signal loss the screen switches to the new address and shows the "now following" note. Wrong follows should be rare; report any. | Not tested |
 | P20-8 | Security category | Nearby > Filters > Security and tactical near a security camera, body camera, Flipper or tactical gear (if available). | Matching devices are listed under that chip; adding the category rule alerts for them. | Not tested |
+| P21-1 | Weather sensor readings | Scan near a Govee, SwitchBot meter, RuuviTag, Xiaomi thermometer with custom firmware, or an Eddystone beacon. | The Nearby row shows e.g. "21.4 °C · 48 % · 🔋87 %" and the details sheet has a Readings panel. Compare with the device's own display and note which models are right or wrong. | Not tested |
+| P21-2 | iBeacon / AirPods battery | Open the sheet for an iBeacon and for AirPods with the case open. | iBeacon shows UUID, major/minor; AirPods show pod and case battery percentages (pod A/B order is not known). | Not tested |
+| P21-3 | Raw data | Open any device sheet > Raw data, then Copy and paste somewhere. | Name, flags, TX power, services, manufacturer and service data in hex, and the full advert bytes; Copy puts it on the clipboard. | Not tested |
+| P21-4 | Read details (GATT) | On a device that allows connections (a fitness band, thermometer, speaker) tap Read details. | After a few seconds a list of device name, model, firmware, battery or sensor values and services appears; on devices that refuse, a clear message appears. Note failures and battery use. | Not tested |
+| P21-5 | Identification evidence | Open the "?" next to Identified. | The clues list the exact manufacturer data bytes and the matching rule (pattern or id). | Not tested |
 
 ## Log template
 
