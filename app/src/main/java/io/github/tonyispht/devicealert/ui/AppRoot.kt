@@ -3,6 +3,7 @@ package io.github.tonyispht.devicealert.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -103,6 +104,16 @@ fun AppRoot() {
             )
         }
     })
+
+    // Short sound for each new device found, when switched on in Settings.
+    LaunchedEffect(nearbyVm) {
+        nearbyVm.newDeviceEvents.collect {
+            val st = container.settingsRepository.settings.first()
+            if (st.newDeviceSound && st.soundEnabled) {
+                io.github.tonyispht.devicealert.alert.NewDeviceSound.get(appContext).play(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse(st.newDeviceSoundKind))
+            }
+        }
+    }
     val live by container.monitoringState.snapshot.collectAsState()
     androidx.compose.runtime.CompositionLocalProvider(LocalMonitoringActive provides live.serviceRunning) {
     NeonBackdrop {

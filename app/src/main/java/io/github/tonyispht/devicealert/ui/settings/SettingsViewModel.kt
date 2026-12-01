@@ -100,6 +100,14 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setCategoryWatched(name, watched) }
     }
 
+    fun setNewDeviceSound(value: Boolean) {
+        viewModelScope.launch { repository.setNewDeviceSound(value) }
+    }
+
+    fun setNewDeviceSoundKind(name: String) {
+        viewModelScope.launch { repository.setNewDeviceSoundKind(name) }
+    }
+
     fun setSoundEnabled(value: Boolean) {
         viewModelScope.launch { repository.setSoundEnabled(value) }
     }

@@ -25,6 +25,10 @@ data class AppSettings(
     val alertSeconds: Int = DEFAULT_ALERT_SECONDS,
     /** Master switch for alert sounds. Off keeps vibration, flash and notifications. */
     val soundEnabled: Boolean = true,
+    /** Play a short sound each time a new device is found (off by default). */
+    val newDeviceSound: Boolean = false,
+    /** Name of the chosen [NewDeviceSoundKind]; the whoosh by default. */
+    val newDeviceSoundKind: String = NewDeviceSoundKind.DEFAULT.name,
     val vibrate: Boolean = true,
     val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
     /** Optional Classic Bluetooth discovery, off by default. */

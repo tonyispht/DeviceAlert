@@ -121,11 +121,19 @@ class NearbyViewModel(
         }
     }
 
+    private val knownAddresses = HashSet<String>()
+    private val _newDeviceEvents = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 8)
+
+    /** Emits the number of devices that appeared for the first time since the last refresh (a new scan starts fresh). */
+    val newDeviceEvents: kotlinx.coroutines.flow.SharedFlow<Int> = _newDeviceEvents
+
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
         val all = scanner.devices.value
         trackNearby(all)
+        val fresh = all.count { knownAddresses.add(it.address) }
+        if (fresh > 0) _newDeviceEvents.tryEmit(fresh)
         var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         _categoryCounts.value = visible.mapNotNull { DeviceCategory.of(identify(it).type) }.groupingBy { it }.eachCount()
         _category.value?.let { wanted -> visible = visible.filter { DeviceCategory.of(identify(it).type) == wanted } }
@@ -230,6 +238,7 @@ class NearbyViewModel(
     fun stop() = scanner.stop()
 
     fun rescan() {
+        knownAddresses.clear()
         scanner.stop()
         scanner.clear()
         _devices.value = emptyList()

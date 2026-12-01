@@ -156,6 +156,27 @@ fun SettingsScreen(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.newDeviceSound, role = Role.Switch, onValueChange = viewModel::setNewDeviceSound),
+            ) {
+                Text(stringResource(R.string.settings_new_device_sound), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.newDeviceSound, onCheckedChange = null)
+            }
+            if (settings.newDeviceSound) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    io.github.tonyispht.devicealert.core.NewDeviceSoundKind.entries.forEach { k ->
+                        androidx.compose.material3.FilterChip(
+                            selected = settings.newDeviceSoundKind == k.name,
+                            onClick = {
+                                viewModel.setNewDeviceSoundKind(k.name)
+                                io.github.tonyispht.devicealert.alert.NewDeviceSound.get(context).play(k, force = true)
+                            },
+                            label = { Text(k.label) },
+                        )
+                    }
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.vibrate, role = Role.Switch, onValueChange = viewModel::setVibrate),
             ) {
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

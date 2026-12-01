@@ -561,3 +561,17 @@ class CategoryWatchTest {
         assertTrue(io.github.tonyispht.devicealert.core.CategoryWatch.entries(emptySet()).isEmpty())
     }
 }
+
+class ToneWavTest {
+    @Test fun everyGeneratedSoundIsAValidShortWav() {
+        for (k in io.github.tonyispht.devicealert.core.NewDeviceSoundKind.entries) {
+            if (k == io.github.tonyispht.devicealert.core.NewDeviceSoundKind.WHOOSH) continue
+            val b = io.github.tonyispht.devicealert.core.ToneWav.bytes(k)
+            assertEquals("RIFF", String(b, 0, 4))
+            assertEquals("WAVE", String(b, 8, 4))
+            assertTrue("${k.name} length", b.size in 3_000..40_000)
+            assertTrue(b.drop(44).any { it.toInt() != 0 })
+        }
+        assertEquals(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.WHOOSH, io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse("nonsense"))
+    }
+}

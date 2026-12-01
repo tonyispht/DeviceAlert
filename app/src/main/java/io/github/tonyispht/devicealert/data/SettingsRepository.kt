@@ -38,6 +38,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             soundUri = p[Keys.SOUND_URI],
             alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
             soundEnabled = p[Keys.SOUND_ENABLED] ?: defaults.soundEnabled,
+            newDeviceSound = p[Keys.NEW_DEVICE_SOUND] ?: defaults.newDeviceSound,
+            newDeviceSoundKind = p[Keys.NEW_DEVICE_SOUND_KIND] ?: defaults.newDeviceSoundKind,
             vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
             classicDiscovery = p[Keys.CLASSIC] ?: defaults.classicDiscovery,
             screenFlash = p[Keys.SCREEN_FLASH] ?: defaults.screenFlash,
@@ -70,6 +72,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setAlertSeconds(seconds: Int) {
         store.edit { it[Keys.ALERT_SECONDS] = seconds.coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS) }
+    }
+
+    suspend fun setNewDeviceSound(value: Boolean) {
+        store.edit { it[Keys.NEW_DEVICE_SOUND] = value }
+    }
+
+    suspend fun setNewDeviceSoundKind(name: String) {
+        store.edit { it[Keys.NEW_DEVICE_SOUND_KIND] = name }
     }
 
     suspend fun setSoundEnabled(value: Boolean) {
@@ -132,6 +142,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val ALERT_SECONDS = intPreferencesKey("alert_seconds")
         val VIBRATE = booleanPreferencesKey("vibrate")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val NEW_DEVICE_SOUND = booleanPreferencesKey("new_device_sound")
+        val NEW_DEVICE_SOUND_KIND = stringPreferencesKey("new_device_sound_kind")
         val SNOOZE_MINUTES = intPreferencesKey("snooze_minutes")
     }
 }
