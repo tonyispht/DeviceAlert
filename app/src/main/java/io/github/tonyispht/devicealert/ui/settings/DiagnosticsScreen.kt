@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
 package io.github.tonyispht.devicealert.ui.settings
 
 import android.Manifest
@@ -7,6 +9,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -131,7 +135,7 @@ fun DiagnosticsScreen(
                 events.takeLast(60).reversed().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             Text(stringResource(R.string.diag_export_note), style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val text = LogRedactor.redact(summary, names)
                     val send = Intent(Intent.ACTION_SEND)
