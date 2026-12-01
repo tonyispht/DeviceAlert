@@ -168,7 +168,7 @@ fun SettingsScreen(
                             selected = settings.newDeviceSoundKind == k.name,
                             onClick = {
                                 viewModel.setNewDeviceSoundKind(k.name)
-                                io.github.tonyispht.devicealert.alert.NewDeviceSound.get(context).play(k, force = true)
+                                io.github.tonyispht.devicealert.alert.NewDeviceSound.get(context).play(k)
                             },
                             label = { Text(k.label) },
                         )

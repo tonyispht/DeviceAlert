@@ -110,7 +110,17 @@ class NearbyViewModel(
     val names: StateFlow<DeviceNames> =
         deviceNames.names.stateIn(viewModelScope, SharingStarted.Eagerly, DeviceNames())
 
+    private val knownAddresses = HashSet<String>()
+    private val _newDeviceEvents = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+
+    /** Emits once for every device the moment it appears for the first time since the scan started (a rescan starts fresh). */
+    val newDeviceEvents: kotlinx.coroutines.flow.SharedFlow<Int> = _newDeviceEvents
+
     init {
+        // Watch every scanner update, not the slower list refresh, so a new device is announced immediately.
+        viewModelScope.launch {
+            scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address)) _newDeviceEvents.tryEmit(1) } }
+        }
         viewModelScope.launch { establishedHistory = runCatching { seenDevices.count() >= ESTABLISHED_ROWS }.getOrDefault(false) }
         viewModelScope.launch {
             while (true) {
@@ -121,19 +131,11 @@ class NearbyViewModel(
         }
     }
 
-    private val knownAddresses = HashSet<String>()
-    private val _newDeviceEvents = kotlinx.coroutines.flow.MutableSharedFlow<Int>(extraBufferCapacity = 8)
-
-    /** Emits the number of devices that appeared for the first time since the last refresh (a new scan starts fresh). */
-    val newDeviceEvents: kotlinx.coroutines.flow.SharedFlow<Int> = _newDeviceEvents
-
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
         val all = scanner.devices.value
         trackNearby(all)
-        val fresh = all.count { knownAddresses.add(it.address) }
-        if (fresh > 0) _newDeviceEvents.tryEmit(fresh)
         var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         _categoryCounts.value = visible.mapNotNull { DeviceCategory.of(identify(it).type) }.groupingBy { it }.eachCount()
         _category.value?.let { wanted -> visible = visible.filter { DeviceCategory.of(identify(it).type) == wanted } }

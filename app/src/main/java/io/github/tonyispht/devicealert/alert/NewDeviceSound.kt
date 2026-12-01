@@ -21,7 +21,7 @@ class NewDeviceSound private constructor(context: Context) {
         .build()
     private val ids = HashMap<NewDeviceSoundKind, Int>()
     private val loaded = HashSet<Int>()
-    private var lastPlayMillis = 0L
+    private var currentStream = 0
 
     init {
         pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) synchronized(loaded) { loaded += id } }
@@ -36,13 +36,12 @@ class NewDeviceSound private constructor(context: Context) {
         }
     }
 
-    /** Plays [kind]. At most one sound every 400 ms so a burst of new devices is one sound, not a rattle. */
-    fun play(kind: NewDeviceSoundKind, now: Long = android.os.SystemClock.elapsedRealtime(), force: Boolean = false) {
-        if (!force && now - lastPlayMillis < 400) return
+    /** Plays [kind] right away. A sound that is still playing is cut off, so each new device gets its own sound immediately. */
+    fun play(kind: NewDeviceSoundKind) {
         val id = ids[kind] ?: return
         if (synchronized(loaded) { id !in loaded }) return
-        lastPlayMillis = now
-        pool.play(id, 0.9f, 0.9f, 1, 0, 1f)
+        if (currentStream != 0) pool.stop(currentStream)
+        currentStream = pool.play(id, 1f, 1f, 1, 0, 1f)
     }
 
     companion object {
