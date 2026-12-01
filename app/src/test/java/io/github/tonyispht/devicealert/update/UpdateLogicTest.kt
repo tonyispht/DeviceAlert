@@ -192,3 +192,35 @@ class DeviceDatabaseTest {
         assertTrue(rules.all { it.type.isNotBlank() && it.pattern.isNotBlank() })
     }
 }
+
+class DeviceNamesTest {
+    private val names = io.github.tonyispht.devicealert.core.DeviceNames()
+    private val dn = io.github.tonyispht.devicealert.core.DeviceNames
+
+    @Test fun addressNameWinsOverAdvertisedName() {
+        val n = names.with(false, "A10 Pro", "Headphones").with(true, "4e-76-5d-d1-e9-8b", "Tony's A10")
+        assertEquals("Tony's A10", n.find("4E:76:5D:D1:E9:8B", "A10 Pro")?.name)
+        assertEquals("Headphones", n.find("11:22:33:44:55:66", "a10 pro")?.name) // case-insensitive, other address
+        assertNull(n.find("11:22:33:44:55:66", "Other"))
+        assertNull(n.find("11:22:33:44:55:66", null))
+    }
+
+    @Test fun replaceClearAndSanitize() {
+        var n = names.with(true, "AA:BB:CC:DD:EE:FF", "First").with(true, "aabbccddeeff", "Second")
+        assertEquals(1, n.entries.size)
+        assertEquals("Second", n.entries[0].name)
+        n = n.with(true, "AA:BB:CC:DD:EE:FF", "   ")
+        assertEquals(0, n.entries.size)
+        assertEquals("a b", dn.clean(" a\tb\n"))
+        assertEquals(40, dn.clean("x".repeat(100)).length)
+        assertEquals(0, names.with(true, "not a mac", "x").entries.size)
+    }
+
+    @Test fun serializeRoundTrip() {
+        val n = names.with(true, "AA:BB:CC:DD:EE:FF", "Car keys").with(false, "R33-5056", "Radar tag")
+        val back = dn.parse(n.serialize())
+        assertEquals(n.entries, back.entries)
+        assertEquals(0, dn.parse(null).entries.size)
+        assertEquals(0, dn.parse("garbage\nA\tbad\tx\nZ\tk\tv").entries.size)
+    }
+}

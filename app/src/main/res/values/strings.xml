@@ -140,6 +140,12 @@
     <string name="nearby_title">Scan nearby</string>
     <string name="nearby_intro">Tap a device to add it to the watch list. Scanning stops when you leave this screen.</string>
     <string name="nearby_empty">No devices seen yet.</string>
+    <string name="nearby_filters">Filters</string>
+    <string name="nearby_name_label">Your name for this device</string>
+    <string name="nearby_name_save_address">Save for this address</string>
+    <string name="nearby_name_save_name">Save for this name</string>
+    <string name="nearby_name_clear">Clear name</string>
+    <string name="nearby_name_note">A name for an address applies only to this device. A name for the advertised name applies to every device that advertises it. An address name wins. Names stay on this phone.</string>
     <string name="nearby_rescan">Scan again</string>
     <string name="nearby_status_idle">Not scanning.</string>
     <string name="nearby_status_scanning">Scanning…</string>

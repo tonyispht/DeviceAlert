@@ -97,6 +97,7 @@ fun AppRoot() {
                 ),
                 container.watchListRepository,
                 container.deviceIdentifier,
+                container.deviceNameRepository,
             )
         }
     })

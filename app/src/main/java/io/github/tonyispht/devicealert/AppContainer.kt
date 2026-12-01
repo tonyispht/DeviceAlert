@@ -16,6 +16,7 @@ import io.github.tonyispht.devicealert.service.MonitoringState
 import io.github.tonyispht.devicealert.update.UpdateInfo
 import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier
 import io.github.tonyispht.devicealert.data.DeviceDbLoader
+import io.github.tonyispht.devicealert.data.DeviceNameRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ class AppContainer(context: Context) {
     val watchListRepository: WatchListRepository = WatchListRepository(database.watchEntryDao())
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
+    val deviceNameRepository: DeviceNameRepository = DeviceNameRepository(context)
     val monitoringState: MonitoringState = MonitoringState()
 
     /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */
