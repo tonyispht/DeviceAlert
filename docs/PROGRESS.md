@@ -119,3 +119,11 @@ Phase 6: accessibility and dark theme review, final docs and known limits, relea
 ## Export
 
 Export list button on the watch list sends the list as plain text through the share sheet, in the same one-device-per-line format Import reads. Only devices and labels are exported (not options, cooldowns, sounds or the enabled switch). Tests P8-1 and P8-2 Not tested.
+
+## Hardware results so far (owner, 0.2.0 release build)
+
+- Auto start after reboot: worked.
+- Alerts and sounds: worked.
+- Headphones: sound plays only through the headphones: worked.
+- Scan mode appeared reset after reboot; the owner then realised the app had been reinstalled just before, which wipes settings. Not a bug. A unit test now checks that settings survive a new process, Diagnostics shows the stored scan mode, and the event log records the settings the service starts with.
+- Not yet reported: screen-off scanning, Classic discovery, prefix matching, overnight run, Android 17 hardening tests.

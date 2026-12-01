@@ -156,6 +156,7 @@ class MonitoringService : Service() {
             return
         }
         notifications.clearProblem()
+        container.eventLog.add("settings in use: scan mode ${settings.scanMode}, classic ${settings.classicDiscovery}, gone ${settings.goneSeconds}s")
         tracker.goneMillis = settings.goneSeconds * 1000L
         screenOn.value = getSystemService(PowerManager::class.java).isInteractive
         registerReceivers()

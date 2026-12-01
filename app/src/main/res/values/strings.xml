@@ -281,4 +281,5 @@
     <string name="settings_classic_text">Off by default. Runs a short Bluetooth inquiry about once a minute (every 3 minutes with the screen off) to find devices that do not advertise over Bluetooth LE, such as some older headsets and speakers. It uses more battery, devices must be discoverable, and it may not work with the screen off. Matching uses the same watch list.</string>
     <string name="export_button">Export list</string>
     <string name="export_subject">DeviceAlert device list</string>
+    <string name="diag_scan_mode">Scan mode setting: %1$s</string>
 </resources>
