@@ -1,6 +1,6 @@
 # Releasing DeviceAlert
 
-Status: v0.1.0 was published as a pre-release with the owner's approval. It was signed locally, not in GitHub Actions: the session that built it could not create GitHub Actions secrets (the API was blocked), so the proposal below is still unimplemented. The release key was generated in that session, stored outside the repository, and handed to the owner to keep. Release builds read the signing values from the environment variables RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD (see app/build.gradle.kts); without them the build is unsigned. Code shrinking (R8) is off for 0.1.0 because it has not been tested on a device.
+Status: v0.1.0 was built and signed locally with the owner's approval, but NOT published to GitHub: the build session was not allowed to create releases or Actions secrets, so the owner publishes the signed APK by hand (Releases > Draft a new release, tag v0.1.0, mark as pre-release). The proposal below for signing in GitHub Actions is still unimplemented. The release key was generated in that session, stored outside the repository, and handed to the owner to keep. Release builds read the signing values from the environment variables RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD (see app/build.gradle.kts); without them the build is unsigned. Code shrinking (R8) is off for 0.1.0 because it has not been tested on a device.
 
 ## Why signing matters
 
