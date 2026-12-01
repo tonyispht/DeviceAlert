@@ -547,3 +547,17 @@ class AdvDecoderTest {
         assertEquals("Acme", g.describe("2a29", "Acme".toByteArray()))
     }
 }
+
+class CategoryWatchTest {
+    @Test fun chosenCategoriesBecomeRulesThatMatchOnlyThoseTypes() {
+        val entries = io.github.tonyispht.devicealert.core.CategoryWatch.entries(setOf("SECURITY", "WEARABLES", "BOGUS"))
+        assertEquals(2, entries.size)
+        assertTrue(entries.all { it.id <= io.github.tonyispht.devicealert.core.CategoryWatch.FIRST_ID })
+        val obs = io.github.tonyispht.devicealert.core.Observation("AA:BB:CC:DD:EE:FF", null, null, -60, identityType = "Security camera")
+        val hit = io.github.tonyispht.devicealert.core.DeviceMatcher.matchingEntries(entries, obs)
+        assertEquals(1, hit.size)
+        assertEquals("Any security and tactical", hit[0].label)
+        assertEquals(0, io.github.tonyispht.devicealert.core.DeviceMatcher.matchingEntries(entries, obs.copy(identityType = "Phone")).size)
+        assertTrue(io.github.tonyispht.devicealert.core.CategoryWatch.entries(emptySet()).isEmpty())
+    }
+}

@@ -96,6 +96,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setScreenFlash(value) }
     }
 
+    fun setCategoryWatched(name: String, watched: Boolean) {
+        viewModelScope.launch { repository.setCategoryWatched(name, watched) }
+    }
+
     fun setSoundEnabled(value: Boolean) {
         viewModelScope.launch { repository.setSoundEnabled(value) }
     }

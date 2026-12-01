@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tonyispht.devicealert.core.AppSettings
 import io.github.tonyispht.devicealert.core.MAX_ALERT_SECONDS
@@ -42,6 +43,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             screenFlash = p[Keys.SCREEN_FLASH] ?: defaults.screenFlash,
             trackerAlerts = p[Keys.TRACKER] ?: defaults.trackerAlerts,
             trackerScreenOff = p[Keys.TRACKER_OFF] ?: defaults.trackerScreenOff,
+            watchedCategories = p[Keys.WATCHED_CATEGORIES] ?: defaults.watchedCategories,
             autoUpdateCheck = p[Keys.AUTO_UPDATE] ?: defaults.autoUpdateCheck,
             updatePrereleases = p[Keys.UPDATE_PRE] ?: defaults.updatePrereleases,
             lastUpdateCheckMillis = p[Keys.LAST_UPDATE_CHECK] ?: defaults.lastUpdateCheckMillis,
@@ -102,6 +104,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.TRACKER_OFF] = value }
     }
 
+    suspend fun setCategoryWatched(name: String, watched: Boolean) {
+        store.edit { it[Keys.WATCHED_CATEGORIES] = (it[Keys.WATCHED_CATEGORIES] ?: emptySet()).let { s -> if (watched) s + name else s - name } }
+    }
+
     suspend fun setTrackerAlerts(value: Boolean) {
         store.edit { it[Keys.TRACKER] = value }
     }
@@ -113,6 +119,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private object Keys {
         val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")
         val TRACKER = booleanPreferencesKey("tracker_alerts")
+        val WATCHED_CATEGORIES = stringSetPreferencesKey("watched_categories")
         val SCREEN_FLASH = booleanPreferencesKey("screen_flash")
         val CLASSIC = booleanPreferencesKey("classic_discovery")
         val AUTO_UPDATE = booleanPreferencesKey("auto_update_check")

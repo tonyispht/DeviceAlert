@@ -40,4 +40,6 @@ data class AppSettings(
     val trackerAlerts: Boolean = false,
     /** Also watch for trackers with the screen off, through hardware filters for Apple and Samsung. Uses more battery. */
     val trackerScreenOff: Boolean = false,
+    /** Names of [DeviceCategory] values to watch in whole, in addition to the watch list. */
+    val watchedCategories: Set<String> = emptySet(),
 )

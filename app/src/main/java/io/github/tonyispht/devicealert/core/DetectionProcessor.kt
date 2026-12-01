@@ -47,7 +47,11 @@ class DetectionProcessor(
         val entry = DeviceMatcher.primaryMatch(entries, observation) ?: return null
         val address = MacAddress.normalize(observation.address) ?: observation.address.uppercase()
         // A device rule alerts once per cooldown for the rule, not per address: random addresses keep changing.
-        val key = if (entry.matchType == MatchType.DEVICE_RULE) "RULE:${entry.id}" else address
+        val key = when {
+            CategoryWatch.isCategoryEntry(entry) -> "CAT:${entry.id}:$address" // every device in the category alerts on its own
+            entry.matchType == MatchType.DEVICE_RULE -> "RULE:${entry.id}"
+            else -> address
+        }
         val now = clock.nowMillis()
         val previous = seen[key]
         if (previous == null) seen[key] = Seen(observation, entry, now, address)

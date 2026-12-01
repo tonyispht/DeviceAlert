@@ -83,6 +83,18 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
+            TitleWithTip(stringResource(R.string.settings_categories_title), stringResource(R.string.settings_categories_note))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                io.github.tonyispht.devicealert.core.DeviceCategory.entries.forEach { c ->
+                    val on = c.name in settings.watchedCategories
+                    androidx.compose.material3.FilterChip(
+                        selected = on,
+                        onClick = { viewModel.setCategoryWatched(c.name, !on) },
+                        label = { Text(c.label) },
+                    )
+                }
+            }
+
             Text(stringResource(R.string.settings_scan_mode_title), style = MaterialTheme.typography.titleMedium)
             Column(Modifier.selectableGroup()) {
                 ScanModeOption(ScanModeSetting.LOW_LATENCY, R.string.settings_scan_mode_low_latency, settings.scanMode, viewModel::setScanMode)

@@ -187,7 +187,8 @@ class MonitoringService : Service() {
         }
     }
 
-    private fun applyConfiguration(entries: List<WatchEntry>, newSettings: AppSettings, screen: Boolean) {
+    private fun applyConfiguration(storedEntries: List<WatchEntry>, newSettings: AppSettings, screen: Boolean) {
+        val entries = storedEntries + io.github.tonyispht.devicealert.core.CategoryWatch.entries(newSettings.watchedCategories)
         settings = newSettings
         tracker.goneMillis = newSettings.goneSeconds * 1000L
         processor.setEntries(entries)

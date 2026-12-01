@@ -168,6 +168,8 @@
     <string name="data_gatt_title">Read from device</string>
     <string name="data_gatt_services">Services: %1$s</string>
     <string name="data_gatt_note">Connects to the device and reads its name, model, firmware, battery and sensor values, if it allows that. It uses more battery, can fail if the device is paired to another phone, and some values need pairing. The device may notice the connection. It only runs when you tap it.</string>
+    <string name="settings_categories_title">Watch whole categories</string>
+    <string name="settings_categories_note">Alert for every device in the chosen categories (for example all security gear, all wearables), in addition to the devices on your watch list. Uses the device database, so it is a best guess and works with the screen on. Each device alerts on its own and again after it leaves and comes back. Random-address devices can alert again when their address changes.</string>
     <string name="summary_rule_vendor">Any device from: %1$s</string>
     <string name="settings_tracker_switch">Unknown tracker alert</string>
     <string name="settings_tracker_text">Alert when a tracker-type signal (Find My, Tile, SmartTag and similar) stays strongly near you for about 10 minutes. Scans broadly while the screen is on, which uses more battery; it does nothing with the screen off. It is a guess: a phone next to you can look the same, and a tracker whose address changes often can be missed.</string>

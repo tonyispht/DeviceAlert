@@ -49,7 +49,7 @@ class HomeViewModel(
         HomeUiState(
             snapshot = snapshot,
             settings = settings,
-            readiness = checker.check(entries.count { it.enabled }),
+            readiness = checker.check(entries.count { it.enabled } + settings.watchedCategories.size),
             hardwareFilterCount = ScanPlanner.hardwareFilterCount(entries),
             startFailed = failed,
         )
