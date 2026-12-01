@@ -24,6 +24,8 @@ enum class ValidationError {
     NAME_DUPLICATE,
     COOLDOWN_INVALID,
     RSSI_INVALID,
+    RULE_INVALID,
+    RULE_DUPLICATE,
 }
 
 /** [entry] is non-null exactly when [errors] is empty. */
@@ -66,6 +68,17 @@ object WatchEntryValidator {
                     } -> errors += ValidationError.PREFIX_DUPLICATE
                 }
                 value = normalized ?: draft.matchValue
+            }
+            MatchType.DEVICE_RULE -> {
+                val rule = DeviceRule.parse(draft.matchValue)
+                when {
+                    draft.matchValue.isBlank() -> errors += ValidationError.VALUE_EMPTY
+                    rule == null -> errors += ValidationError.RULE_INVALID
+                    others.any {
+                        it.matchType == MatchType.DEVICE_RULE && DeviceRule.parse(it.matchValue) == rule
+                    } -> errors += ValidationError.RULE_DUPLICATE
+                }
+                value = rule?.encode() ?: draft.matchValue
             }
             MatchType.NAME -> {
                 contains = draft.nameContains

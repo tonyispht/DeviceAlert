@@ -186,6 +186,13 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P15-5 | Smaller Home layout | Look at Home. | The radar section and the Watch list, History and Settings buttons are visibly smaller, with nothing clipped. | Not tested |
 | P16-1 | Group Apple rows | Stand near your iPhone with Filters open. Leave Group Apple on. | The Nearby Info and Find My rows from your phone merge into one row with a "+1 linked" badge. Tapping it lists the linked row. Turning Group Apple off splits them again. | Not tested |
 | P16-2 | Grouping mistakes | Look at the weak Apple rows and rows from other people's phones. | Weak rows (below -85 dBm) are never merged. Note any wrongly merged rows with their signal values. | Not tested |
+| P17-1 | Rule by type | Open a Tile, SmartTag or Find My row's details and tap Any: <type>. Save with a Minimum signal such as -60. Keep the screen on with monitoring started. | The entry is on the Watch list as a rule. Bringing any matching device close alerts once, even after its address changes. | Not tested |
+| P17-2 | Rule needs screen on | Turn the screen off with only a rule entry. | No alert (rules need the screen on); the Watch list entry says so. | Not tested |
+| P17-3 | Unknown tracker alert | Turn on Settings > Unknown tracker alert, start monitoring, keep the screen on with a Tile, SmartTag or AirTag-type tag near you for about 10 minutes. | An alert named Possible tracker nearby fires once. Note battery use and any false alerts from phones next to you. | Not tested |
+| P17-4 | Tracking badge | Leave Home open next to a tracker-type signal for 10 minutes. | The row shows TRACKING? and its details sheet explains it. | Not tested |
+| P17-5 | Steadier Apple grouping | Watch your iPhone's Nearby Info and Find My rows for a few minutes. | The merged row stays merged and does not flicker as the signal moves a few dB. | Not tested |
+| P17-6 | Seen devices | History > Seen devices after a few minutes of scanning; restart the app. | Named and fixed-address devices are listed with first and last seen, visits and signal range, and are still there after the restart. A NEW badge appears on a new fixed-address device only after the history has about 20 devices. | Not tested |
+| P17-7 | Back up and restore | Watch list > Back up, send the file to yourself. Delete an entry and a device name, then Import and load the file. | Entries return with all their options (cooldown, signal, enabled); names return; duplicates are skipped; custom sounds are not restored. | Not tested |
 
 ## Log template
 

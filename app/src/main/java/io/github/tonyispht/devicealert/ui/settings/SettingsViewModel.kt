@@ -72,6 +72,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setClassicDiscovery(value) }
     }
 
+    fun setTrackerAlerts(value: Boolean) {
+        viewModelScope.launch { repository.setTrackerAlerts(value) }
+    }
+
     fun setScreenFlash(value: Boolean) {
         viewModelScope.launch { repository.setScreenFlash(value) }
     }

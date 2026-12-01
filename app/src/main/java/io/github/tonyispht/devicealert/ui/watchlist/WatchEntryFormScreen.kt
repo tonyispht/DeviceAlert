@@ -84,8 +84,21 @@ fun WatchEntryFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Text(stringResource(R.string.form_match_type), style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val isRule = form.matchType == MatchType.DEVICE_RULE
+            if (isRule) {
+                val rule = io.github.tonyispht.devicealert.core.DeviceRule.parse(form.matchValue)
+                Text(stringResource(R.string.form_rule_title), style = MaterialTheme.typography.labelLarge)
+                Text(rule?.value ?: form.matchValue, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.form_rule_text), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.warning_screen_on_only),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                Text(stringResource(R.string.form_match_type), style = MaterialTheme.typography.labelLarge)
+            }
+            if (!isRule) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = form.matchType == MatchType.MAC,
                     onClick = { viewModel.update { it.copy(matchType = MatchType.MAC) } },
@@ -106,7 +119,7 @@ fun WatchEntryFormScreen(
             val isMac = form.matchType == MatchType.MAC
             val isPrefix = form.matchType == MatchType.MAC_PREFIX
             val isAddress = isMac || isPrefix
-            OutlinedTextField(
+            if (!isRule) OutlinedTextField(
                 value = form.matchValue,
                 onValueChange = { v -> viewModel.update { it.copy(matchValue = v) } },
                 label = {
@@ -143,7 +156,7 @@ fun WatchEntryFormScreen(
                 )
             } else if (isMac) {
                 Text(stringResource(R.string.form_mac_rotation_note), style = MaterialTheme.typography.bodySmall)
-            } else {
+            } else if (!isRule) {
                 Text(stringResource(R.string.form_name_exact_note), style = MaterialTheme.typography.bodySmall)
                 CheckRow(
                     checked = form.nameContains,

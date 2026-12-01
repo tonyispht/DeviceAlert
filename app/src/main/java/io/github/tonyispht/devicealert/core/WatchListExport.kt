@@ -21,6 +21,7 @@ object WatchListExport {
                 MatchType.NAME -> entry.matchValue
                 MatchType.MAC -> withLabel(entry, defaultLabel = entry.matchValue)
                 MatchType.MAC_PREFIX -> withLabel(entry, defaultLabel = entry.matchValue + ":*")
+                MatchType.DEVICE_RULE -> "rule | ${entry.label.replace('|', ' ').trim()} | ${entry.matchValue}"
             }
             appendLine(line.replace('\n', ' '))
         }

@@ -27,6 +27,19 @@ object WatchListImport {
             val line = raw.trim().trimStart(BYTE_ORDER_MARK)
             if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
 
+            if (line.startsWith("rule |", ignoreCase = true)) {
+                val parts = line.split("|").map { it.trim() }
+                val value = parts.getOrNull(2).orEmpty()
+                val draft = WatchEntryDraft(label = parts.getOrNull(1).orEmpty().ifEmpty { value }, matchType = MatchType.DEVICE_RULE, matchValue = value)
+                val pending = accepted.mapIndexed { i, e -> e.copy(id = -(i + 1).toLong()) }
+                val result = WatchEntryValidator.validate(draft, existing + pending)
+                when {
+                    result.entry != null -> accepted += result.entry
+                    ValidationError.RULE_DUPLICATE in result.errors -> duplicates++
+                    else -> invalid += (index + 1) to result.errors.first()
+                }
+                return@forEachIndexed
+            }
             val (label, value) = split(line)
             val type = when {
                 MacAddress.isValid(value) -> MatchType.MAC
@@ -37,7 +50,7 @@ object WatchListImport {
                 label = label ?: when (type) {
                     MatchType.MAC -> MacAddress.normalize(value)!!
                     MatchType.MAC_PREFIX -> MacAddress.normalizePrefix(value)!! + ":*"
-                    MatchType.NAME -> value
+                    MatchType.NAME, MatchType.DEVICE_RULE -> value
                 },
                 matchType = type,
                 matchValue = value,

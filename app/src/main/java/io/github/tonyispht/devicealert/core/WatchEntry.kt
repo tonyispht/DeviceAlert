@@ -1,7 +1,12 @@
 package io.github.tonyispht.devicealert.core
 
 /** MAC_PREFIX matches the first 2 to 5 bytes of the address, for example the manufacturer part CC:61:E5. */
-enum class MatchType { MAC, NAME, MAC_PREFIX }
+enum class MatchType {
+    MAC, NAME, MAC_PREFIX,
+
+    /** Any device the database identifies as a type or vendor. [WatchEntry.matchValue] is `TYPE:<title>` or `VENDOR:<vendor>`. */
+    DEVICE_RULE,
+}
 
 const val DEFAULT_COOLDOWN_SECONDS = 300
 const val MAX_COOLDOWN_SECONDS = 86_400
@@ -32,7 +37,7 @@ data class WatchEntry(
      * broader scan, which only works reliably with the screen on.
      */
     val needsSoftwareMatching: Boolean
-        get() = matchType == MatchType.MAC_PREFIX || (matchType == MatchType.NAME && (nameContains || nameIgnoreCase))
+        get() = matchType == MatchType.MAC_PREFIX || matchType == MatchType.DEVICE_RULE || (matchType == MatchType.NAME && (nameContains || nameIgnoreCase))
 }
 
 /** What the scanner saw in one advertisement. Addresses are expected in any MAC form. */
@@ -41,4 +46,10 @@ data class Observation(
     val scanRecordName: String?,
     val cachedName: String?,
     val rssi: Int,
+    /** Manufacturer data (hex by company id) and service UUIDs, for identifying the device type. */
+    val manufacturerHex: Map<Int, String> = emptyMap(),
+    val serviceUuids: List<String> = emptyList(),
+    /** Filled in from the device database when a rule entry needs it. */
+    val identityTitle: String? = null,
+    val identityVendor: String? = null,
 )

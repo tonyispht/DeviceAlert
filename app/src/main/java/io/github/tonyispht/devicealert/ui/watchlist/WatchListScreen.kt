@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import io.github.tonyispht.devicealert.ui.common.NeonTopBar
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,9 @@ fun WatchListScreen(
     val exportSubject = stringResource(R.string.export_subject)
     val exportChooser = stringResource(R.string.export_button)
     val summary = viewModel.importSummary
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val backupSubject = stringResource(R.string.backup_subject)
+    val backupChooser = stringResource(R.string.backup_button)
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -90,6 +94,19 @@ fun WatchListScreen(
             OutlinedButton(onClick = { showImport = true }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.import_button), style = MaterialTheme.typography.labelMedium)
             }
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        val backup = viewModel.backupText()
+                        val send = Intent(Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, backupSubject)
+                            .putExtra(Intent.EXTRA_TEXT, backup)
+                        context.startActivity(Intent.createChooser(send, backupChooser))
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text(stringResource(R.string.backup_button), style = MaterialTheme.typography.labelMedium) }
         }
         when {
             list == null -> Unit
@@ -130,6 +147,7 @@ fun WatchListScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.import_result, summary.entries.size, summary.duplicates, summary.invalid.size))
+                    if (viewModel.restoredNames > 0) Text(stringResource(R.string.restore_names, viewModel.restoredNames))
                     if (summary.invalid.isNotEmpty()) {
                         Text(stringResource(R.string.import_invalid_lines, summary.invalid.joinToString { it.first.toString() }))
                     }
@@ -200,6 +218,11 @@ private fun EntryCard(
 private fun matchSummary(entry: WatchEntry): String = when (entry.matchType) {
     MatchType.MAC -> stringResource(R.string.summary_mac, entry.matchValue)
     MatchType.MAC_PREFIX -> stringResource(R.string.summary_prefix, entry.matchValue)
+    MatchType.DEVICE_RULE -> {
+        val rule = io.github.tonyispht.devicealert.core.DeviceRule.parse(entry.matchValue)
+        if (rule == null) entry.matchValue
+        else stringResource(if (rule.byVendor) R.string.summary_rule_vendor else R.string.summary_rule_type, rule.value)
+    }
     MatchType.NAME -> {
         val mode = when {
             entry.nameContains && entry.nameIgnoreCase -> R.string.mode_contains_ignore_case

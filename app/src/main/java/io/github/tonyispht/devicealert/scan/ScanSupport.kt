@@ -65,11 +65,23 @@ object ScanSupport {
         } catch (e: SecurityException) {
             null
         }
+        val record = result.scanRecord
+        val mfg = HashMap<Int, String>()
+        record?.manufacturerSpecificData?.let { sparse ->
+            for (i in 0 until sparse.size()) {
+                mfg[sparse.keyAt(i)] = sparse.valueAt(i).take(24).joinToString("") { "%02x".format(it) }
+            }
+        }
+        val uuids = LinkedHashSet<String>()
+        record?.serviceUuids?.forEach { uuids += NearbyScanner.shortUuid(it.uuid.toString()) }
+        record?.serviceData?.keys?.forEach { uuids += NearbyScanner.shortUuid(it.uuid.toString()) }
         return Observation(
             address = device.address,
-            scanRecordName = result.scanRecord?.deviceName,
+            scanRecordName = record?.deviceName,
             cachedName = cached,
             rssi = result.rssi,
+            manufacturerHex = mfg,
+            serviceUuids = uuids.toList(),
         )
     }
 

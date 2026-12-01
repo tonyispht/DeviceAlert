@@ -25,6 +25,14 @@ class DeviceNameRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** Adds names from a backup. A name in the backup replaces one for the same address or advertised name. */
+    suspend fun merge(incoming: DeviceNames) {
+        store.edit { prefs ->
+            val merged = incoming.entries.fold(DeviceNames.parse(prefs[KEY])) { acc, e -> acc.with(e.byAddress, e.key, e.name) }
+            prefs[KEY] = merged.serialize()
+        }
+    }
+
     private companion object {
         val KEY = stringPreferencesKey("names")
     }
