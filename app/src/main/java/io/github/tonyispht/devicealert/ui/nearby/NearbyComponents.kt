@@ -497,17 +497,17 @@ private fun NameEditor(device: NearbyDevice, custom: DeviceName?, onSave: (Boole
                 enabled = text.isNotBlank(),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.nearby_name_save_address), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+            ) { Text(stringResource(R.string.nearby_name_save_address), style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center) }
             OutlinedButton(
                 onClick = { onSave(false, text) },
                 enabled = text.isNotBlank() && !device.name.isNullOrBlank(),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.nearby_name_save_name), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-            if (custom != null) {
-                TextButton(onClick = { onClear(custom); text = "" }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(stringResource(R.string.nearby_name_clear), style = MaterialTheme.typography.labelMedium)
-                }
+            ) { Text(stringResource(R.string.nearby_name_save_name), style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center) }
+        }
+        if (custom != null) {
+            TextButton(onClick = { onClear(custom); text = "" }, modifier = Modifier.align(Alignment.End), contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text(stringResource(R.string.nearby_name_clear), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

@@ -236,6 +236,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P26-11 | Walk map, GPS off | Turn Location off, tap Walk map. | A clear message says GPS is off; nothing crashes. | Not tested |
 | P26-12 | Make it ring | Locate a keyfob or other Find-Me device, tap Ring. | The device beeps; Stop ring silences it and disconnects. | Not tested |
 | P26-13 | Ring unsupported | Tap Ring on an AirTag/Tile/phone. | A clear message says the device has no Immediate Alert service (or could not connect). | Not tested |
+| P26-14 | Name editor layout | Save a name for a device, reopen its sheet and Rename. | Both save buttons show their full text; Clear name is on its own line. | Not tested |
 
 ## Log template
 
