@@ -9,6 +9,7 @@ import io.github.tonyispht.devicealert.core.Backup
 import io.github.tonyispht.devicealert.core.ImportResult
 import io.github.tonyispht.devicealert.core.ValidationError
 import io.github.tonyispht.devicealert.data.DeviceNameRepository
+import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.core.WatchListImport
 import io.github.tonyispht.devicealert.data.WatchListRepository
@@ -21,11 +22,12 @@ import kotlinx.coroutines.launch
 class WatchListViewModel(
     private val repository: WatchListRepository,
     private val deviceNames: DeviceNameRepository,
+    private val ignoredDevices: IgnoredDeviceRepository,
 ) : ViewModel() {
 
     /** Backup text for the share sheet: watch list and device names together. */
     suspend fun backupText(): String =
-        Backup.format(repository.entries.first(), deviceNames.names.first())
+        Backup.format(repository.entries.first(), deviceNames.names.first(), ignoredDevices.ignored.first())
 
     /** Names restored by the last import, shown with its summary. */
     var restoredNames by mutableStateOf(0)
@@ -56,6 +58,7 @@ class WatchListViewModel(
                     val plan = Backup.plan(data, repository.entries.first())
                     plan.entries.forEach { repository.save(it) }
                     deviceNames.merge(plan.names)
+                    ignoredDevices.merge(plan.ignored)
                     restoredNames = plan.names.entries.size
                     importSummary = ImportResult(plan.entries, plan.duplicates, List(plan.invalid) { (it + 1) to ValidationError.VALUE_EMPTY })
                     return@launch

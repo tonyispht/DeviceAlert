@@ -154,6 +154,9 @@
     <string name="form_rule_title">Device rule</string>
     <string name="form_rule_text">Alerts for any device the database identifies as the above, whatever its address. It alerts once per cooldown for the rule, however many matching devices there are. Use Minimum signal to alert only when one is close.</string>
     <string name="summary_rule_type">Any device identified as: %1$s</string>
+    <string name="summary_rule_category">Any device in category: %1$s</string>
+    <string name="nearby_rule_category">Any in category: %1$s</string>
+    <string name="nearby_all_types">All types</string>
     <string name="summary_rule_vendor">Any device from: %1$s</string>
     <string name="settings_tracker_switch">Unknown tracker alert</string>
     <string name="settings_tracker_text">Alert when a tracker-type signal (Find My, Tile, SmartTag and similar) stays strongly near you for about 10 minutes. Scans broadly while the screen is on, which uses more battery; it does nothing with the screen off. It is a guess: a phone next to you can look the same, and a tracker whose address changes often can be missed.</string>
@@ -172,6 +175,18 @@
     <string name="nearby_tracker_short">Tracker-type signal near you for a while</string>
     <string name="tip_nearby_list">Every Bluetooth device in range, strongest first. Tap one for details, naming, Locate and watch-list options. Rows stay still for 1.5 seconds so you can tap them. Use Filters to change the sort or hide unnamed devices.</string>
     <string name="tip_home_status">Monitoring scans in the background for the devices on your watch list and alerts when one appears. The list below is a separate live view of every nearby device while this screen is open.</string>
+    <string name="nearby_mine">This is mine (ignore for tracker alerts)</string>
+    <string name="nearby_mine_undo">Stop ignoring this device</string>
+    <string name="nearby_mine_note">Marks this address as yours so it never raises the tracker alert or the TRACKING? badge. It works for devices with a fixed address (Tile, SmartTag and many others). Find My devices, including AirTags, change address regularly, so this only covers the current address; Apple\'s own alerts cover your own AirTags.</string>
+    <string name="settings_tracker_off_switch">Watch for trackers with the screen off</string>
+    <string name="settings_tracker_off_text">Uses hardware filters for Apple and Samsung devices so the tracker alert keeps working with the screen off. The app is woken for every Apple or Samsung device in range, so it uses noticeably more battery. Needs the unknown tracker alert on. Not every phone handles it well.</string>
+    <string name="settings_ignored_title">Ignored devices (%1$d)</string>
+    <string name="settings_ignored_text">Devices you marked "this is mine". They never raise the tracker alert. Remove one to watch it again.</string>
+    <string name="settings_ignored_remove">Remove</string>
+    <string name="form_rule_screen_off">Also works with the screen off, through a hardware filter for this device\'s company. That wakes the app for every device from that company, which uses more battery.</string>
+    <string name="tile_label">DeviceAlert</string>
+    <string name="tile_on">Monitoring</string>
+    <string name="tile_off">Stopped</string>
     <string name="nearby_filters">Filters</string>
     <string name="nearby_name_label">Your name for this device</string>
     <string name="nearby_name_save_address">Save for this address</string>
@@ -256,6 +271,7 @@
     <string name="settings_test_failed">No sound could be played.</string>
     <string name="settings_duration_title">Longest alert (seconds). The sound plays once; this only cuts off a longer sound.</string>
     <string name="settings_duration_error">Enter a whole number from 1 to 120.</string>
+    <string name="settings_sound_enabled">Alert sounds (off keeps vibration, flash and notification)</string>
     <string name="settings_vibrate">Vibrate on alert</string>
     <string name="settings_snooze_title">Snooze time (minutes)</string>
     <string name="settings_snooze_error">Enter a whole number from 1 to 1440.</string>

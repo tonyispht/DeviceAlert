@@ -1,6 +1,6 @@
 package io.github.tonyispht.devicealert.core
 
-data class BackupData(val entries: List<WatchEntry>, val names: DeviceNames)
+data class BackupData(val entries: List<WatchEntry>, val names: DeviceNames, val ignored: IgnoredDevices = IgnoredDevices())
 
 /** What a restore would do. Nothing is stored until the caller applies it. */
 data class RestorePlan(
@@ -8,6 +8,7 @@ data class RestorePlan(
     val duplicates: Int,
     val invalid: Int,
     val names: DeviceNames,
+    val ignored: IgnoredDevices = IgnoredDevices(),
 )
 
 /**
@@ -19,7 +20,7 @@ object Backup {
 
     fun isBackup(text: String): Boolean = text.trimStart(Char(0xFEFF), ' ', '\n', '\r').startsWith(HEADER)
 
-    fun format(entries: List<WatchEntry>, names: DeviceNames): String = buildString {
+    fun format(entries: List<WatchEntry>, names: DeviceNames, ignored: IgnoredDevices = IgnoredDevices()): String = buildString {
         appendLine(HEADER)
         for (e in entries) {
             appendLine(
@@ -32,12 +33,15 @@ object Backup {
         }
         val n = names.serialize()
         if (n.isNotEmpty()) appendLine(n)
+        val i = ignored.serialize()
+        if (i.isNotEmpty()) appendLine(i)
     }
 
     fun parse(text: String): BackupData? {
         if (!isBackup(text)) return null
         val entries = mutableListOf<WatchEntry>()
         val nameLines = StringBuilder()
+        val ignoredLines = StringBuilder()
         text.lineSequence().drop(1).forEach { line ->
             val p = line.split("\t")
             when (p.firstOrNull()) {
@@ -51,9 +55,10 @@ object Backup {
                     )
                 }
                 "A", "N" -> nameLines.appendLine(line)
+                "I" -> ignoredLines.appendLine(line)
             }
         }
-        return BackupData(entries, DeviceNames.parse(nameLines.toString()))
+        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()))
     }
 
     /** Checks each entry like a hand-made one and drops duplicates of what is already on the list. */
@@ -76,6 +81,6 @@ object Backup {
                 else -> invalid++
             }
         }
-        return RestorePlan(accepted, duplicates, invalid, data.names)
+        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored)
     }
 }

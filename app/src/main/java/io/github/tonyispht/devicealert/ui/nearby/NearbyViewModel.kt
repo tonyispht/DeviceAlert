@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tonyispht.devicealert.core.AppleGrouping
 import io.github.tonyispht.devicealert.core.NearbyOrder
+import io.github.tonyispht.devicealert.core.DeviceCategory
 import io.github.tonyispht.devicealert.core.NearbySortMode
 import io.github.tonyispht.devicealert.core.WatchEntry
 import io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo
@@ -12,6 +13,8 @@ import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity
 import io.github.tonyispht.devicealert.core.DeviceName
 import io.github.tonyispht.devicealert.core.DeviceNames
 import io.github.tonyispht.devicealert.data.DeviceNameRepository
+import io.github.tonyispht.devicealert.core.IgnoredDevices
+import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.data.SeenDeviceRepository
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.core.MonotonicClock
@@ -34,7 +37,21 @@ class NearbyViewModel(
     private val identifier: DeviceIdentifier,
     private val deviceNames: DeviceNameRepository,
     private val seenDevices: SeenDeviceRepository,
+    private val ignoredDevices: IgnoredDeviceRepository,
 ) : ViewModel() {
+
+    /** Devices marked "this is mine". */
+    val ignored: StateFlow<IgnoredDevices> =
+        ignoredDevices.ignored.stateIn(viewModelScope, SharingStarted.Eagerly, IgnoredDevices())
+
+    fun markMine(address: String, label: String) {
+        viewModelScope.launch { ignoredDevices.add(address, label) }
+    }
+
+    fun unmarkMine(address: String) {
+        viewModelScope.launch { ignoredDevices.remove(address) }
+    }
+
     private val _devices = MutableStateFlow<List<NearbyDevice>>(emptyList())
 
     /** The list the screen shows: refreshed at most every 1.5 s, so rows hold still long enough to tap. */
@@ -43,6 +60,18 @@ class NearbyViewModel(
 
     private val _sortMode = MutableStateFlow(NearbySortMode.SIGNAL)
     val sortMode: StateFlow<NearbySortMode> = _sortMode
+
+    private val _category = MutableStateFlow<DeviceCategory?>(null)
+    val category: StateFlow<DeviceCategory?> = _category
+
+    /** Categories of the devices in range right now, with how many of each, for the filter chips. */
+    private val _categoryCounts = MutableStateFlow<Map<DeviceCategory, Int>>(emptyMap())
+    val categoryCounts: StateFlow<Map<DeviceCategory, Int>> = _categoryCounts
+
+    fun setCategory(value: DeviceCategory?) {
+        _category.value = value
+        refresh()
+    }
 
     private val _hideUnnamed = MutableStateFlow(false)
     val hideUnnamed: StateFlow<Boolean> = _hideUnnamed
@@ -97,6 +126,8 @@ class NearbyViewModel(
         val all = scanner.devices.value
         trackNearby(all)
         var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
+        _categoryCounts.value = visible.mapNotNull { DeviceCategory.of(identify(it).type) }.groupingBy { it }.eachCount()
+        _category.value?.let { wanted -> visible = visible.filter { DeviceCategory.of(identify(it).type) == wanted } }
         if (_groupApple.value) {
             val groups = AppleGrouping.group(visible, { identify(it).title }, lastGroups)
             lastGroups = groups.mapValues { (_, v) -> v.map { it.address } }
@@ -119,7 +150,7 @@ class NearbyViewModel(
             if (d.manufacturerHex.isEmpty() && d.serviceUuids.isEmpty()) continue
             if (TrackerWatch.isTracker(identify(d))) trackerWatch.onSighting(d.address, d.rssi, d.lastSeenMillis)
         }
-        _trackers.value = all.filter { trackerWatch.isFlagged(it.address, now) }.mapTo(HashSet()) { it.address }
+        _trackers.value = all.filter { trackerWatch.isFlagged(it.address, now) && !ignored.value.contains(it.address) }.mapTo(HashSet()) { it.address }
         if (now - lastRecordMillis >= RECORD_EVERY_MILLIS && all.isNotEmpty()) {
             lastRecordMillis = now
             val sightings = all.map { SeenDeviceRepository.Sighting(it.address, it.name, identify(it).title, it.rssi) }

@@ -48,7 +48,7 @@ class AlertCoordinator(
             }
 
             val uri = (detection.entry.soundUri ?: s.soundUri)?.let { runCatching { Uri.parse(it) }.getOrNull() }
-            player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate)) { result ->
+            player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate, s.soundEnabled)) { result ->
                 if (result != PlayResult.PLAYED) {
                     // With headphones connected the notification sound would come out of the speaker, so skip it.
                     val headphones = SoundSupport.headphoneOutput(context.getSystemService(AudioManager::class.java)) != null
@@ -91,7 +91,7 @@ class AlertCoordinator(
         scope.launch {
             val s = settings.settings.first()
             val uri = (soundUri ?: s.soundUri)?.let { runCatching { Uri.parse(it) }.getOrNull() }
-            player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate), onResult)
+            player.submit(SoundRequest(uri, s.alertSeconds * 1000L, s.vibrate, s.soundEnabled), onResult)
         }
     }
 }

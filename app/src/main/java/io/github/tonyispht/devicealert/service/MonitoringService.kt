@@ -53,6 +53,7 @@ class MonitoringService : Service() {
     private lateinit var processor: DetectionProcessor
     private lateinit var classic: ClassicDiscovery
     private val trackerWatch = io.github.tonyispht.devicealert.core.TrackerWatch()
+    private var ignored = io.github.tonyispht.devicealert.core.IgnoredDevices()
 
     private val screenOn = MutableStateFlow(true)
     private var settings = AppSettings()
@@ -166,6 +167,7 @@ class MonitoringService : Service() {
         screenOn.value = getSystemService(PowerManager::class.java).isInteractive
         registerReceivers()
         controller.start()
+        scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it } }
 
         // Debounce so rapid watch list edits do not cause a burst of scan restarts.
         scope.launch {
@@ -190,7 +192,7 @@ class MonitoringService : Service() {
         tracker.goneMillis = newSettings.goneSeconds * 1000L
         processor.setEntries(entries)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
-        controller.setPlan(ScanPlanner.plan(entries, screen, newSettings.trackerAlerts), newSettings.scanMode, screen)
+        controller.setPlan(ScanPlanner.plan(entries, screen, newSettings.trackerAlerts, newSettings.trackerScreenOff), newSettings.scanMode, screen)
         classic.update(
             shouldRun = ClassicDiscoveryPlan.shouldRun(newSettings.classicDiscovery, entries.count { it.enabled }),
             isScreenOn = screen,
@@ -207,6 +209,7 @@ class MonitoringService : Service() {
     /** Unknown-tracker alert: a tracker-type signal that stays near for a long time. */
     private fun checkTracker(o: io.github.tonyispht.devicealert.core.Observation) {
         if (o.manufacturerHex.isEmpty() && o.serviceUuids.isEmpty()) return
+        if (ignored.contains(o.address)) return
         val identity = container.deviceIdentifier.identify(
             io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
         )

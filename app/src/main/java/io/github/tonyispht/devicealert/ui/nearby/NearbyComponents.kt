@@ -59,7 +59,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
 import io.github.tonyispht.devicealert.core.DeviceMatcher
+import io.github.tonyispht.devicealert.core.AppleGrouping
+import io.github.tonyispht.devicealert.core.DeviceCategory
 import io.github.tonyispht.devicealert.core.DeviceRule
+import io.github.tonyispht.devicealert.core.TrackerWatch
 import io.github.tonyispht.devicealert.core.GeigerModel
 import io.github.tonyispht.devicealert.core.MatchType
 import io.github.tonyispht.devicealert.core.MonotonicClock
@@ -92,6 +95,8 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val hideUnnamed by viewModel.hideUnnamed.collectAsStateWithLifecycle()
+    val category by viewModel.category.collectAsStateWithLifecycle()
+    val categoryCounts by viewModel.categoryCounts.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val groupApple by viewModel.groupApple.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -123,6 +128,14 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
                 FilterChip(selected = sortMode == NearbySortMode.NAME, onClick = { viewModel.setSortMode(NearbySortMode.NAME) }, label = { Text(stringResource(R.string.nearby_sort_name), style = chipText) })
                 FilterChip(selected = hideUnnamed, onClick = { viewModel.setHideUnnamed(!hideUnnamed) }, label = { Text(stringResource(R.string.nearby_hide_unnamed), style = chipText) })
                 FilterChip(selected = groupApple, onClick = { viewModel.setGroupApple(!groupApple) }, label = { Text(stringResource(R.string.nearby_group_apple), style = chipText) })
+                FilterChip(selected = category == null, onClick = { viewModel.setCategory(null) }, label = { Text(stringResource(R.string.nearby_all_types), style = chipText) })
+                DeviceCategory.entries.filter { categoryCounts.containsKey(it) || it == category }.forEach { c ->
+                    FilterChip(
+                        selected = category == c,
+                        onClick = { viewModel.setCategory(if (category == c) null else c) },
+                        label = { Text("${c.label} ${categoryCounts[c] ?: 0}", style = chipText) },
+                    )
+                }
                 OutlinedButton(onClick = viewModel::rescan, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
                     Text(stringResource(R.string.nearby_rescan), style = chipText)
                 }
@@ -205,6 +218,8 @@ fun NearbyDialogs(
         val linkedMap by viewModel.linked.collectAsStateWithLifecycle()
         val linkedRows = linkedMap[device.address].orEmpty().map { it to viewModel.identify(it) }
         val flaggedTrackers by viewModel.trackers.collectAsStateWithLifecycle()
+        val ignoredSet by viewModel.ignored.collectAsStateWithLifecycle()
+        val mine = ignoredSet.contains(device.address)
         ModalBottomSheet(
             onDismissRequest = { ui.picked = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -222,6 +237,11 @@ fun NearbyDialogs(
                 inRange = live != null,
                 matches = matchesFor(device, entries, identity),
                 tracker = device.address in flaggedTrackers,
+                mine = mine,
+                onToggleMine = {
+                    if (mine) viewModel.unmarkMine(device.address)
+                    else viewModel.markMine(device.address, custom?.name ?: device.name ?: identity.title ?: "")
+                },
                 onAddRule = { rule -> ui.picked = null; onPick(MatchType.DEVICE_RULE, rule.encode(), custom?.name ?: rule.value) },
                 now = now,
                 onLocate = { ui.picked = null; ui.locating = device },
@@ -249,7 +269,7 @@ internal fun matchesFor(device: NearbyDevice, entries: List<WatchEntry>, identit
         entries,
         Observation(
             address = device.address, scanRecordName = device.name, cachedName = null, rssi = device.rssi,
-            identityTitle = identity?.title, identityVendor = identity?.vendor,
+            identityTitle = identity?.title, identityVendor = identity?.vendor, identityType = identity?.type,
         ),
     )
 
@@ -273,6 +293,8 @@ private fun DeviceSheet(
     inRange: Boolean,
     matches: List<WatchEntry>,
     tracker: Boolean,
+    mine: Boolean,
+    onToggleMine: () -> Unit,
     onAddRule: (DeviceRule) -> Unit,
     now: Long,
     onLocate: () -> Unit,
@@ -362,6 +384,14 @@ private fun DeviceSheet(
                 InfoTip(stringResource(R.string.nearby_tracker_note))
             }
         }
+        if (tracker || mine || TrackerWatch.isTracker(identity)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onToggleMine, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(if (mine) R.string.nearby_mine_undo else R.string.nearby_mine))
+                }
+                InfoTip(stringResource(R.string.nearby_mine_note), title = stringResource(R.string.nearby_mine))
+            }
+        }
         if (linkedRows.isNotEmpty()) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -387,18 +417,24 @@ private fun DeviceSheet(
             }
             val ruleTitle = identity.title
             val ruleVendor = identity.vendor
+            val ruleCategory = DeviceCategory.of(identity.type)
             if (ruleTitle != null || ruleVendor != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nearby_rule_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     InfoTip(stringResource(R.string.nearby_rule_note), title = stringResource(R.string.nearby_rule_title))
                 }
                 if (ruleTitle != null) {
-                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, ruleTitle)) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, ruleTitle, companyOf(device))) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.nearby_rule_type, ruleTitle), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                if (ruleCategory != null) {
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, ruleCategory.name, companyOf(device), byCategory = true)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.nearby_rule_category, ruleCategory.label), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 if (ruleVendor != null && ruleVendor != ruleTitle) {
-                    OutlinedButton(onClick = { onAddRule(DeviceRule(true, ruleVendor)) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(true, ruleVendor, companyOf(device))) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.nearby_rule_vendor, ruleVendor), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -414,6 +450,10 @@ private fun DeviceSheet(
         }
     }
 }
+
+/** The company id a rule can use as a hardware filter: Apple if present, else the first one advertised. */
+private fun companyOf(device: NearbyDevice): Int? =
+    device.manufacturerHex.keys.let { if (AppleGrouping.APPLE_COMPANY_ID in it) AppleGrouping.APPLE_COMPANY_ID else it.minOrNull() }
 
 /** An outlined action with its warning behind a "?". */
 @Composable

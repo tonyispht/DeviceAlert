@@ -41,6 +41,8 @@ object ScanSupport {
         ScanFilter.Builder().apply {
             spec.name?.let { setDeviceName(it) }
             spec.address?.let { setDeviceAddress(it) }
+            // Any data from this company: a one-byte pattern with an all-zero mask matches everything.
+            spec.manufacturerId?.let { setManufacturerData(it, byteArrayOf(0), byteArrayOf(0)) }
         }.build()
     }
 

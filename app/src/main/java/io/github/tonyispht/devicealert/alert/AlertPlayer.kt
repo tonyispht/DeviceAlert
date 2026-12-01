@@ -22,7 +22,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /** What to play for one alert. A null [uri] means the default alarm sound. */
-data class SoundRequest(val uri: Uri?, val durationMillis: Long, val vibrate: Boolean)
+data class SoundRequest(val uri: Uri?, val durationMillis: Long, val vibrate: Boolean, val sound: Boolean = true)
 
 enum class PlayResult {
     /** The sound played (and vibration, if requested). */
@@ -87,6 +87,17 @@ class AlertPlayer(private val context: Context, private val scope: CoroutineScop
     }
 
     private suspend fun playOne(request: SoundRequest): PlayResult {
+        if (!request.sound) {
+            // Sounds are switched off: no audio and no audio focus, only the vibration if it is on.
+            if (!request.vibrate) return PlayResult.PLAYED
+            try {
+                startVibration()
+                kotlinx.coroutines.delay(request.durationMillis)
+            } finally {
+                stopVibration()
+            }
+            return PlayResult.PLAYED
+        }
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(alarmAttributes)
             .build()

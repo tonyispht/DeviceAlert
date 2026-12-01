@@ -1,7 +1,7 @@
 package io.github.tonyispht.devicealert.core
 
 /** One hardware scan filter: a device name or a device address (never both, never empty). */
-data class FilterSpec(val name: String? = null, val address: String? = null)
+data class FilterSpec(val name: String? = null, val address: String? = null, val manufacturerId: Int? = null)
 
 enum class NoScanReason { NO_ENTRIES, WAITING_FOR_SCREEN_ON }
 
@@ -30,15 +30,16 @@ sealed interface ScanPlan {
 object ScanPlanner {
 
     /** [trackerWatch]: the opt-in unknown-tracker alert wants a broad scan while the screen is on, even with no entries. */
-    fun plan(entries: List<WatchEntry>, screenOn: Boolean, trackerWatch: Boolean = false): ScanPlan {
+    fun plan(entries: List<WatchEntry>, screenOn: Boolean, trackerWatch: Boolean = false, trackerScreenOff: Boolean = false): ScanPlan {
         val enabled = entries.filter { it.enabled }
         if (trackerWatch && screenOn) return ScanPlan.Broad
-        if (enabled.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
+        val trackerFilters = if (trackerWatch && trackerScreenOff) TRACKER_FILTERS else emptyList()
+        if (enabled.isEmpty() && trackerFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
 
         if (screenOn && enabled.any { it.matchType == MatchType.MAC || it.needsSoftwareMatching }) {
             return ScanPlan.Broad
         }
-        val filters = filterSpecs(enabled)
+        val filters = (filterSpecs(enabled) + trackerFilters).distinct().sortedWith(FILTER_ORDER)
         return if (filters.isEmpty()) ScanPlan.None(NoScanReason.WAITING_FOR_SCREEN_ON) else ScanPlan.Filtered(filters)
     }
 
@@ -50,18 +51,24 @@ object ScanPlanner {
                 when (entry.matchType) {
                     MatchType.MAC -> MacAddress.normalize(entry.matchValue)?.let { FilterSpec(address = it) }
                     MatchType.MAC_PREFIX -> null // the scan filter API cannot match part of an address
-                    MatchType.DEVICE_RULE -> null // needs the device database, so it is matched in code
+                    // Matched in code with the device database; a company hint also gives a hardware filter for the screen-off scan.
+                    MatchType.DEVICE_RULE -> DeviceRule.parse(entry.matchValue)?.companyId?.let { FilterSpec(manufacturerId = it) }
                     MatchType.NAME ->
                         if (entry.needsSoftwareMatching || entry.matchValue.isEmpty()) null
                         else FilterSpec(name = entry.matchValue)
                 }
             }
             .distinct()
-            .sortedWith(compareBy({ it.address ?: "" }, { it.name ?: "" }))
+            .sortedWith(FILTER_ORDER)
             .toList()
 
     /** Number of hardware filters a screen-off scan needs. Many phones support only a few. */
     fun hardwareFilterCount(entries: List<WatchEntry>): Int = filterSpecs(entries).size
+
+    private val FILTER_ORDER = compareBy<FilterSpec>({ it.address ?: "" }, { it.name ?: "" }, { it.manufacturerId ?: -1 })
+
+    /** Companies whose trackers the unknown-tracker alert watches for with the screen off: Apple (Find My) and Samsung (SmartTag). */
+    val TRACKER_FILTERS = listOf(FilterSpec(manufacturerId = 0x004C), FilterSpec(manufacturerId = 0x0075))
 
     const val FILTER_WARNING_THRESHOLD = 8
 }

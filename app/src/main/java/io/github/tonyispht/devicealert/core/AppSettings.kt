@@ -23,6 +23,8 @@ data class AppSettings(
     /** Content or system sound URI as text; null means the default alarm sound. */
     val soundUri: String? = null,
     val alertSeconds: Int = DEFAULT_ALERT_SECONDS,
+    /** Master switch for alert sounds. Off keeps vibration, flash and notifications. */
+    val soundEnabled: Boolean = true,
     val vibrate: Boolean = true,
     val snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES,
     /** Optional Classic Bluetooth discovery, off by default. */
@@ -36,4 +38,6 @@ data class AppSettings(
     val lastUpdateCheckMillis: Long = 0L,
     /** Alert when a tracker-type signal stays near for a long time. Off by default; scans broadly while the screen is on. */
     val trackerAlerts: Boolean = false,
+    /** Also watch for trackers with the screen off, through hardware filters for Apple and Samsung. Uses more battery. */
+    val trackerScreenOff: Boolean = false,
 )

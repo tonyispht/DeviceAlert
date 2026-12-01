@@ -178,9 +178,9 @@ class DeviceDatabaseTest {
     }
 
     @Test fun advertisementDataBeatsAddress() {
-        val findMy = identifier.identify(ad("5A:11:22:33:44:55", mfg = mapOf(0x004c to "1219000102030405")))
+        val findMy = identifier.identify(ad("5A:11:22:33:44:55", mfg = mapOf(0x004c to "1219040102030405")))
         assertEquals("Tracker tag", findMy.type)
-        assertEquals(io.github.tonyispht.devicealert.core.devicedb.Confidence.KNOWN, findMy.confidence)
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.Confidence.LIKELY, findMy.confidence)
         assertTrue(findMy.vendor!!.contains("Apple"))
         val tile = identifier.identify(ad("5A:11:22:33:44:56", uuids = listOf("feed")))
         assertEquals("Tile tracker", tile.model)
@@ -367,5 +367,91 @@ class RulesTrackerBackupTest {
         assertTrue(h.worthKeeping("78:00:00:00:00:01", null))   // public address
         assertFalse(h.worthKeeping("7A:00:00:00:00:01", null))  // random and unnamed
         assertTrue(h.worthKeeping("7A:00:00:00:00:01", "Name"))
+    }
+}
+
+class FindMyIgnoreFilterTest {
+    private val hex = { status: String -> mapOf(0x004C to "1219${status}0102") }
+
+    @Test fun findMyStatusBitsGiveTheKind() {
+        val f = io.github.tonyispht.devicealert.core.devicedb.FindMy
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.FindMyKind.AIRTAG, f.classify(hex("04")))
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.FindMyKind.CERTIFIED_ACCESSORY, f.classify(hex("08")))
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.FindMyKind.HEADPHONES, f.classify(hex("0c")))
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.FindMyKind.OTHER_APPLE, f.classify(hex("00")))
+        assertEquals(io.github.tonyispht.devicealert.core.devicedb.FindMyKind.AIRTAG, f.classify(hex("44"))) // battery bits do not matter
+        assertNull(f.classify(mapOf(0x004C to "1019040102")))   // Nearby Info, not Find My
+        assertNull(f.classify(mapOf(0x0075 to "1219040102")))   // not Apple
+    }
+
+    @Test fun onlyAirTagLikeFindMyCountsAsTracker() {
+        val id = io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity(null, null, null, null, io.github.tonyispht.devicealert.core.devicedb.AddressKind.RANDOM, emptyList())
+        val f = io.github.tonyispht.devicealert.core.devicedb.FindMy
+        assertTrue(io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(f.refine(id, hex("04"))))
+        assertTrue(io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(f.refine(id, hex("08"))))
+        assertFalse(io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(f.refine(id, hex("00"))))
+        assertFalse(io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(f.refine(id, hex("0c"))))
+    }
+
+    @Test fun ignoredDevicesPersistAndBackUp() {
+        val ig = io.github.tonyispht.devicealert.core.IgnoredDevices().with("aa-bb-cc-dd-ee-ff", "My Tile").with("11:22:33:44:55:66", "")
+        assertTrue(ig.contains("AA:BB:CC:DD:EE:FF"))
+        assertFalse(ig.contains("AA:BB:CC:DD:EE:00"))
+        assertEquals(ig.entries, io.github.tonyispht.devicealert.core.IgnoredDevices.parse(ig.serialize()).entries)
+        assertFalse(ig.without("AA:BB:CC:DD:EE:FF").contains("AA:BB:CC:DD:EE:FF"))
+        val text = io.github.tonyispht.devicealert.core.Backup.format(emptyList(), io.github.tonyispht.devicealert.core.DeviceNames(), ig)
+        assertEquals(ig.entries, io.github.tonyispht.devicealert.core.Backup.parse(text)!!.ignored.entries)
+        assertEquals(0, io.github.tonyispht.devicealert.core.IgnoredDevices.parse("junk\nI\tbad\tx").entries.size)
+    }
+
+    @Test fun ruleCompanyHintGivesScreenOffHardwareFilter() {
+        val rule = io.github.tonyispht.devicealert.core.DeviceRule(false, "Tile tracker", 0x004C)
+        assertEquals("TYPE:Tile tracker #co=004c", rule.encode())
+        assertEquals(rule, io.github.tonyispht.devicealert.core.DeviceRule.parse(rule.encode()))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceRule(true, "Apple, Inc."), io.github.tonyispht.devicealert.core.DeviceRule.parse("VENDOR:Apple, Inc."))
+        val entry = io.github.tonyispht.devicealert.core.WatchEntry(label = "x", matchType = io.github.tonyispht.devicealert.core.MatchType.DEVICE_RULE, matchValue = rule.encode())
+        assertTrue(io.github.tonyispht.devicealert.core.DeviceMatcher.matches(entry, io.github.tonyispht.devicealert.core.Observation("AA:BB:CC:DD:EE:01", null, null, -50, identityTitle = "Tile tracker")))
+        val off = io.github.tonyispht.devicealert.core.ScanPlanner.plan(listOf(entry), screenOn = false)
+        assertEquals(listOf(io.github.tonyispht.devicealert.core.FilterSpec(manufacturerId = 0x004C)), (off as io.github.tonyispht.devicealert.core.ScanPlan.Filtered).filters)
+        assertTrue(io.github.tonyispht.devicealert.core.ScanPlanner.plan(listOf(entry), screenOn = true) is io.github.tonyispht.devicealert.core.ScanPlan.Broad)
+    }
+
+    @Test fun trackerScreenOffPlansHardwareFilters() {
+        assertTrue(io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = false, trackerWatch = true) is io.github.tonyispht.devicealert.core.ScanPlan.None)
+        val p = io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = false, trackerWatch = true, trackerScreenOff = true)
+        assertEquals(io.github.tonyispht.devicealert.core.ScanPlanner.TRACKER_FILTERS, (p as io.github.tonyispht.devicealert.core.ScanPlan.Filtered).filters)
+        assertTrue(io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = true, trackerWatch = true, trackerScreenOff = true) is io.github.tonyispht.devicealert.core.ScanPlan.Broad)
+    }
+
+    @Test fun batteryPercent() {
+        val b = io.github.tonyispht.devicealert.core.BatteryInfo
+        assertEquals(75, b.percent(75, 100))
+        assertEquals(50, b.percent(127, 254))
+        assertNull(b.percent(-1, 100))
+        assertNull(b.percent(10, 0))
+    }
+}
+
+class DeviceCategoryTest {
+    @Test fun typesGroupIntoCategories() {
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.TRACKERS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Tracker tag"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.AUDIO, io.github.tonyispht.devicealert.core.DeviceCategory.of("Headphones / earbuds"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.WEARABLES, io.github.tonyispht.devicealert.core.DeviceCategory.of("Fitness tracker / watch"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.CAMERAS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Doorbell / camera"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.PUBLIC_SAFETY, io.github.tonyispht.devicealert.core.DeviceCategory.of("Body camera / TASER"))
+        assertEquals(io.github.tonyispht.devicealert.core.DeviceCategory.PHONES_COMPUTERS, io.github.tonyispht.devicealert.core.DeviceCategory.of("Phone"))
+        assertNull(io.github.tonyispht.devicealert.core.DeviceCategory.of(null))
+    }
+
+    @Test fun categoryRuleRoundTripsAndMatches() {
+        val rule = io.github.tonyispht.devicealert.core.DeviceRule.parse("CAT:trackers")!!
+        assertTrue(rule.byCategory)
+        assertEquals("CAT:TRACKERS", rule.encode())
+        val entry = io.github.tonyispht.devicealert.core.WatchEntry(
+            id = 1, label = "x", matchType = io.github.tonyispht.devicealert.core.MatchType.DEVICE_RULE, matchValue = rule.encode(),
+        )
+        val obs = io.github.tonyispht.devicealert.core.Observation("AA:BB:CC:DD:EE:FF", null, null, -50, identityType = "Tracker tag")
+        assertTrue(io.github.tonyispht.devicealert.core.DeviceMatcher.matches(entry, obs))
+        assertTrue(!io.github.tonyispht.devicealert.core.DeviceMatcher.matches(entry, obs.copy(identityType = "Phone")))
     }
 }

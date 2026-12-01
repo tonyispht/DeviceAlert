@@ -17,6 +17,7 @@ import io.github.tonyispht.devicealert.update.UpdateInfo
 import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier
 import io.github.tonyispht.devicealert.data.DeviceDbLoader
 import io.github.tonyispht.devicealert.data.DeviceNameRepository
+import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.data.SeenDeviceRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,7 @@ class AppContainer(context: Context) {
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val deviceNameRepository: DeviceNameRepository = DeviceNameRepository(context)
+    val ignoredDeviceRepository: IgnoredDeviceRepository = IgnoredDeviceRepository(context)
     val seenDeviceRepository: SeenDeviceRepository = SeenDeviceRepository(database.seenDeviceDao())
     val monitoringState: MonitoringState = MonitoringState()
 

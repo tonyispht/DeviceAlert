@@ -99,6 +99,7 @@ fun AppRoot() {
                 container.deviceIdentifier,
                 container.deviceNameRepository,
                 container.seenDeviceRepository,
+                container.ignoredDeviceRepository,
             )
         }
     })
@@ -129,7 +130,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository) }
             })
             WatchListScreen(
                 viewModel = vm,
@@ -159,7 +160,7 @@ fun AppRoot() {
         }
         Route.SETTINGS -> {
             val vm = viewModel<SettingsViewModel>(factory = viewModelFactory {
-                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator) }
+                initializer { SettingsViewModel(container.settingsRepository, container.alertCoordinator, container.ignoredDeviceRepository) }
             })
             SettingsScreen(
                 viewModel = vm,

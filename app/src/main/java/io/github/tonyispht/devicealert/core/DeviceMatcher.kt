@@ -23,6 +23,7 @@ object DeviceMatcher {
             }
             MatchType.DEVICE_RULE -> {
                 val rule = DeviceRule.parse(entry.matchValue) ?: return false
+                if (rule.byCategory) return DeviceCategory.of(observation.identityType)?.name == rule.value
                 val actual = if (rule.byVendor) observation.identityVendor else observation.identityTitle
                 actual != null && actual.equals(rule.value, ignoreCase = true)
             }

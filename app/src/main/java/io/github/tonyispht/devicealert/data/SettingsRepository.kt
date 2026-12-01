@@ -36,10 +36,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             goneSeconds = (p[Keys.GONE_SECONDS] ?: defaults.goneSeconds).coerceIn(MIN_GONE_SECONDS, MAX_GONE_SECONDS),
             soundUri = p[Keys.SOUND_URI],
             alertSeconds = (p[Keys.ALERT_SECONDS] ?: defaults.alertSeconds).coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS),
+            soundEnabled = p[Keys.SOUND_ENABLED] ?: defaults.soundEnabled,
             vibrate = p[Keys.VIBRATE] ?: defaults.vibrate,
             classicDiscovery = p[Keys.CLASSIC] ?: defaults.classicDiscovery,
             screenFlash = p[Keys.SCREEN_FLASH] ?: defaults.screenFlash,
             trackerAlerts = p[Keys.TRACKER] ?: defaults.trackerAlerts,
+            trackerScreenOff = p[Keys.TRACKER_OFF] ?: defaults.trackerScreenOff,
             autoUpdateCheck = p[Keys.AUTO_UPDATE] ?: defaults.autoUpdateCheck,
             updatePrereleases = p[Keys.UPDATE_PRE] ?: defaults.updatePrereleases,
             lastUpdateCheckMillis = p[Keys.LAST_UPDATE_CHECK] ?: defaults.lastUpdateCheckMillis,
@@ -68,6 +70,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.ALERT_SECONDS] = seconds.coerceIn(MIN_ALERT_SECONDS, MAX_ALERT_SECONDS) }
     }
 
+    suspend fun setSoundEnabled(value: Boolean) {
+        store.edit { it[Keys.SOUND_ENABLED] = value }
+    }
+
     suspend fun setVibrate(value: Boolean) {
         store.edit { it[Keys.VIBRATE] = value }
     }
@@ -92,6 +98,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.CLASSIC] = value }
     }
 
+    suspend fun setTrackerScreenOff(value: Boolean) {
+        store.edit { it[Keys.TRACKER_OFF] = value }
+    }
+
     suspend fun setTrackerAlerts(value: Boolean) {
         store.edit { it[Keys.TRACKER] = value }
     }
@@ -101,6 +111,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private object Keys {
+        val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")
         val TRACKER = booleanPreferencesKey("tracker_alerts")
         val SCREEN_FLASH = booleanPreferencesKey("screen_flash")
         val CLASSIC = booleanPreferencesKey("classic_discovery")
@@ -113,6 +124,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val SOUND_URI = stringPreferencesKey("sound_uri")
         val ALERT_SECONDS = intPreferencesKey("alert_seconds")
         val VIBRATE = booleanPreferencesKey("vibrate")
+        val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val SNOOZE_MINUTES = intPreferencesKey("snooze_minutes")
     }
 }

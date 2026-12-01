@@ -52,4 +52,5 @@ data class Observation(
     /** Filled in from the device database when a rule entry needs it. */
     val identityTitle: String? = null,
     val identityVendor: String? = null,
+    val identityType: String? = null,
 )

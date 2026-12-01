@@ -70,7 +70,7 @@ class DetectionProcessor(
         val id = identify ?: return o
         if (entries.none { it.enabled && it.matchType == MatchType.DEVICE_RULE }) return o
         val identity = id(o)
-        return o.copy(identityTitle = identity.title, identityVendor = identity.vendor)
+        return o.copy(identityTitle = identity.title, identityVendor = identity.vendor, identityType = identity.type)
     }
 
     /** Matched devices seen within the gone period, strongest signal first. */

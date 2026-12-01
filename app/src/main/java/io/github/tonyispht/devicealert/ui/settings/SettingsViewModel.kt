@@ -15,6 +15,8 @@ import io.github.tonyispht.devicealert.core.MIN_ALERT_SECONDS
 import io.github.tonyispht.devicealert.core.MIN_GONE_SECONDS
 import io.github.tonyispht.devicealert.core.MIN_SNOOZE_MINUTES
 import io.github.tonyispht.devicealert.core.ScanModeSetting
+import io.github.tonyispht.devicealert.core.IgnoredDevices
+import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.data.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,7 +49,21 @@ class NumberField(private val range: IntRange, private val save: suspend (Int) -
 class SettingsViewModel(
     private val repository: SettingsRepository,
     private val coordinator: AlertCoordinator,
+    private val ignoredDevices: IgnoredDeviceRepository,
 ) : ViewModel() {
+
+    /** Devices marked "this is mine". */
+    val ignored: StateFlow<IgnoredDevices> =
+        ignoredDevices.ignored.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IgnoredDevices())
+
+    fun unignore(address: String) {
+        viewModelScope.launch { ignoredDevices.remove(address) }
+    }
+
+    fun setTrackerScreenOff(value: Boolean) {
+        viewModelScope.launch { repository.setTrackerScreenOff(value) }
+    }
+
 
     val settings: StateFlow<AppSettings> =
         repository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
@@ -78,6 +94,10 @@ class SettingsViewModel(
 
     fun setScreenFlash(value: Boolean) {
         viewModelScope.launch { repository.setScreenFlash(value) }
+    }
+
+    fun setSoundEnabled(value: Boolean) {
+        viewModelScope.launch { repository.setSoundEnabled(value) }
     }
 
     fun setVibrate(value: Boolean) {

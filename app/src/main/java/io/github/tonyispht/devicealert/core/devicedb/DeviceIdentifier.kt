@@ -49,7 +49,7 @@ class DeviceIdentifier(
     }
 
     @Synchronized
-    fun identify(ad: AdvertisementInfo): DeviceIdentity = cache.getOrPut(ad) { compute(ad) }
+    fun identify(ad: AdvertisementInfo): DeviceIdentity = cache.getOrPut(ad) { FindMy.refine(compute(ad), ad.manufacturerHex) }
 
     fun serviceName(uuid: String): String? = services[uuid.lowercase()]
 

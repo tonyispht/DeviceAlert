@@ -88,13 +88,17 @@ fun WatchEntryFormScreen(
             if (isRule) {
                 val rule = io.github.tonyispht.devicealert.core.DeviceRule.parse(form.matchValue)
                 Text(stringResource(R.string.form_rule_title), style = MaterialTheme.typography.labelLarge)
-                Text(rule?.value ?: form.matchValue, style = MaterialTheme.typography.titleMedium)
+                Text(if (rule?.byCategory == true) (io.github.tonyispht.devicealert.core.DeviceCategory.parse(rule.value)?.label ?: rule.value) else (rule?.value ?: form.matchValue), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.form_rule_text), style = MaterialTheme.typography.bodySmall)
-                Text(
-                    stringResource(R.string.warning_screen_on_only),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
+                if (rule?.companyId != null) {
+                    Text(stringResource(R.string.form_rule_screen_off), style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Text(
+                        stringResource(R.string.warning_screen_on_only),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             } else {
                 Text(stringResource(R.string.form_match_type), style = MaterialTheme.typography.labelLarge)
             }

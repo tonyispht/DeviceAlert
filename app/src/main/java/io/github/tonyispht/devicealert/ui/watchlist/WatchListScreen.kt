@@ -221,6 +221,7 @@ private fun matchSummary(entry: WatchEntry): String = when (entry.matchType) {
     MatchType.DEVICE_RULE -> {
         val rule = io.github.tonyispht.devicealert.core.DeviceRule.parse(entry.matchValue)
         if (rule == null) entry.matchValue
+        else if (rule.byCategory) stringResource(R.string.summary_rule_category, io.github.tonyispht.devicealert.core.DeviceCategory.parse(rule.value)?.label ?: rule.value)
         else stringResource(if (rule.byVendor) R.string.summary_rule_vendor else R.string.summary_rule_type, rule.value)
     }
     MatchType.NAME -> {

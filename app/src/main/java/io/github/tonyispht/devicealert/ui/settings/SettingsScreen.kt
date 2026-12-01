@@ -136,6 +136,13 @@ fun SettingsScreen(
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.soundEnabled, role = Role.Switch, onValueChange = viewModel::setSoundEnabled),
+            ) {
+                Text(stringResource(R.string.settings_sound_enabled), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.soundEnabled, onCheckedChange = null)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.vibrate, role = Role.Switch, onValueChange = viewModel::setVibrate),
             ) {
                 Text(stringResource(R.string.settings_vibrate), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -148,6 +155,32 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_tracker_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 InfoTip(stringResource(R.string.settings_tracker_text), title = stringResource(R.string.settings_tracker_switch))
                 Switch(checked = settings.trackerAlerts, onCheckedChange = null)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(
+                    value = settings.trackerScreenOff, enabled = settings.trackerAlerts, role = Role.Switch,
+                    onValueChange = viewModel::setTrackerScreenOff,
+                ),
+            ) {
+                Text(stringResource(R.string.settings_tracker_off_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                InfoTip(stringResource(R.string.settings_tracker_off_text), title = stringResource(R.string.settings_tracker_off_switch))
+                Switch(checked = settings.trackerScreenOff, onCheckedChange = null, enabled = settings.trackerAlerts)
+            }
+            val ignored by viewModel.ignored.collectAsStateWithLifecycle()
+            if (ignored.entries.isNotEmpty()) {
+                TitleWithTip(stringResource(R.string.settings_ignored_title, ignored.entries.size), stringResource(R.string.settings_ignored_text))
+                ignored.entries.forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            listOf(d.label, d.address).filter { it.isNotEmpty() }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                        )
+                        TextButton(onClick = { viewModel.unignore(d.address) }) { Text(stringResource(R.string.settings_ignored_remove)) }
+                    }
+                }
             }
             val flashContext = androidx.compose.ui.platform.LocalContext.current
             Row(

@@ -196,6 +196,15 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P18-1 | Details sheet fits | Open details for a named, an unnamed and a watched device on a small and a normal screen. | Everything is reachable: the sheet scrolls to the last button, nothing is cut off. | Not tested |
 | P18-2 | Question-mark tips | Tap the ? next to Identified, signal, Add by address, Add by name and in Settings. | Each opens a short explanation dialog that closes with OK. | Not tested |
 | P18-3 | Rename | Tap Rename in the sheet header. | The name editor opens and closes; saving still works as in P15-1. | Not tested |
+| P19-1 | Screen-off rule | Add a rule from a device's sheet (needs the "co" company hint, so the rule note says it works with the screen off). Lock the phone, bring a matching device near. | Alert fires with the screen off. | Not tested |
+| P19-2 | Screen-off tracker alert | Settings > turn on tracker alerts and "also with the screen off". Lock the phone, carry a tracker tag with you for 10+ minutes. | A tracker alert appears with the screen off. Note the battery cost. | Not tested |
+| P19-3 | This is mine | Open a flagged tracker's sheet, tap "This is mine". | It no longer triggers tracker alerts or the badge; it is listed in Settings > Ignored devices and Remove brings it back. Survives an app restart and a backup/restore. | Not tested |
+| P19-4 | AirTag away from owner | Scan near an AirTag that is away from its owner, and one near its owner. | Away one is labelled "AirTag (away from its owner)"; the label is a best guess. Ordinary iPhones/AirPods are not labelled as trackers. | Not tested |
+| P19-5 | Quick Settings tile | Add the DeviceAlert tile to Quick Settings. Tap it with monitoring off, then on. | Monitoring starts and stops; the tile shows On/Off; if Android blocks the start from the background, the app opens instead. | Not tested |
+| P19-6 | Battery and clock | Open Home. Plug and unplug the charger. | Time and battery % show beside the Live badge, update, and show a bolt while charging. | Not tested |
+| P19-7 | Sounds off | Settings > turn off "Alert sounds", press Test and trigger a real alert. | No sound; vibration, flash and notification still work; turning it back on restores sound. | Not tested |
+| P19-8 | Category filter | Nearby > Filters: tap a category chip such as Trackers or Audio. | Only that category is listed; counts on the chips match; "All types" restores the list. | Not tested |
+| P19-9 | Category rule | Open a device's sheet, tap "Any in category: ...". Bring a different device of the same category near. | The watch list shows "Any device in category"; the other device alerts (screen on, or off if the rule has a company hint). | Not tested |
 
 ## Log template
 

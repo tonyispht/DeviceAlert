@@ -19,6 +19,8 @@ import io.github.tonyispht.devicealert.ui.nearby.CompactDeviceRow
 import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.core.MatchType
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
@@ -173,6 +175,7 @@ fun HomeScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                         )
+                        ClockAndBattery()
                         LiveBadge()
                     }
                 }
@@ -236,6 +239,52 @@ fun HomeScreen(
         }
     }
     NearbyDialogs(nearby, ui, entries, now, onPickDevice)
+}
+
+/** The phone's time and battery level, kept current without polling the battery. */
+@Composable
+private fun ClockAndBattery() {
+    val context = LocalContext.current
+    fun timeText() = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+    val time by produceState(timeText()) {
+        while (true) {
+            value = timeText()
+            delay(10_000)
+        }
+    }
+    fun read(i: Intent?): Pair<Int?, Boolean> {
+        val pct = i?.let { io.github.tonyispht.devicealert.core.BatteryInfo.percent(it.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), it.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)) }
+        val status = i?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+        return pct to (status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL)
+    }
+    var battery by remember { mutableStateOf(read(context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)))) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, intent: Intent) {
+                battery = read(intent)
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    val (pct, charging) = battery
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 10.dp)) {
+        Text(time, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
+        if (pct != null) {
+            Text(
+                (if (charging) "⚡" else "") + "$pct%",
+                style = MaterialTheme.typography.labelMedium,
+                color = when {
+                    charging -> Neon.Green
+                    pct <= 15 -> Neon.Red
+                    pct <= 30 -> Color(0xFFFFE600)
+                    else -> Neon.Green
+                },
+            )
+        }
+    }
 }
 
 @Composable
