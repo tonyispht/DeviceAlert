@@ -2,6 +2,11 @@ package io.github.tonyispht.devicealert.ui.nearby
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import io.github.tonyispht.devicealert.ui.common.PulseDot
+import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity
+import io.github.tonyispht.devicealert.core.devicedb.Confidence
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,158 +66,154 @@ import io.github.tonyispht.devicealert.ui.common.heatColor
 import io.github.tonyispht.devicealert.ui.theme.Neon
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** Selection state shared by the list and its sheets. */
+class NearbyUiState {
+    var picked by mutableStateOf<NearbyDevice?>(null)
+    var locating by mutableStateOf<NearbyDevice?>(null)
+    var removing by mutableStateOf<WatchEntry?>(null)
+}
+
 @Composable
-fun NearbyScreen(
-    viewModel: NearbyViewModel,
-    onBack: () -> Unit,
-    onPick: (MatchType, String, String) -> Unit,
-) {
-    val devices by viewModel.devices.collectAsStateWithLifecycle()
+fun rememberNearbyUiState(): NearbyUiState = remember { NearbyUiState() }
+
+/** Status line plus sort / filter / pause chips. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val sortMode by viewModel.sortMode.collectAsStateWithLifecycle()
     val hideUnnamed by viewModel.hideUnnamed.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
-    var picked by remember { mutableStateOf<NearbyDevice?>(null) }
-    var locating by remember { mutableStateOf<NearbyDevice?>(null) }
-    var removing by remember { mutableStateOf<WatchEntry?>(null) }
-    val now by produceState(MonotonicClock.nowMillis()) {
-        while (true) {
-            delay(1_000)
-            value = MonotonicClock.nowMillis()
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!paused && status == NearbyStatus.SCANNING) PulseDot(Neon.Green, 7.dp)
+            Text(
+                (if (paused) "  " + stringResource(R.string.nearby_paused) else "  " + stringResource(statusText(status))),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (paused) Color(0xFFFFE600) else Neon.TextDim,
+                modifier = Modifier.weight(1f),
+            )
+            Text(stringResource(R.string.nearby_found, count), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
         }
-    }
-
-    // Scan only while this screen is visible. Locate mode uses the same scan.
-    LifecycleResumeEffect(Unit) {
-        viewModel.start()
-        onPauseOrDispose { viewModel.stop() }
-    }
-
-    val target = locating
-    if (target != null) {
-        BackHandler { locating = null }
-        LocateScreen(viewModel = viewModel, target = target, onClose = { locating = null })
-    } else {
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = {
-                NeonTopBar(
-                    title = { Text(stringResource(R.string.nearby_title)) },
-                    navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
-                )
-            },
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(10.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(statusText(status)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Neon.TextDim,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                stringResource(R.string.nearby_found, devices.size),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Neon.Cyan,
-                            )
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(
-                                selected = sortMode == NearbySortMode.SIGNAL,
-                                onClick = { viewModel.setSortMode(NearbySortMode.SIGNAL) },
-                                label = { Text(stringResource(R.string.nearby_sort_signal)) },
-                            )
-                            FilterChip(
-                                selected = sortMode == NearbySortMode.NEWEST,
-                                onClick = { viewModel.setSortMode(NearbySortMode.NEWEST) },
-                                label = { Text(stringResource(R.string.nearby_sort_newest)) },
-                            )
-                            FilterChip(
-                                selected = sortMode == NearbySortMode.NAME,
-                                onClick = { viewModel.setSortMode(NearbySortMode.NAME) },
-                                label = { Text(stringResource(R.string.nearby_sort_name)) },
-                            )
-                            FilterChip(
-                                selected = hideUnnamed,
-                                onClick = { viewModel.setHideUnnamed(!hideUnnamed) },
-                                label = { Text(stringResource(R.string.nearby_hide_unnamed)) },
-                            )
-                            FilterChip(
-                                selected = paused,
-                                onClick = { viewModel.setPaused(!paused) },
-                                label = { Text(stringResource(R.string.nearby_pause)) },
-                            )
-                            OutlinedButton(
-                                onClick = viewModel::rescan,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(32.dp),
-                            ) { Text(stringResource(R.string.nearby_rescan), style = MaterialTheme.typography.labelMedium) }
-                        }
-                    }
-                }
-                if (devices.isEmpty()) {
-                    item { Text(stringResource(R.string.nearby_empty), style = MaterialTheme.typography.bodySmall) }
-                }
-                items(devices, key = { it.address }) { device ->
-                    val watched = matchesFor(device, entries).isNotEmpty()
-                    DeviceRow(device, watched, now) { picked = device }
-                }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val chipText = MaterialTheme.typography.labelMedium
+            FilterChip(selected = sortMode == NearbySortMode.SIGNAL, onClick = { viewModel.setSortMode(NearbySortMode.SIGNAL) }, label = { Text(stringResource(R.string.nearby_sort_signal), style = chipText) })
+            FilterChip(selected = sortMode == NearbySortMode.NEWEST, onClick = { viewModel.setSortMode(NearbySortMode.NEWEST) }, label = { Text(stringResource(R.string.nearby_sort_newest), style = chipText) })
+            FilterChip(selected = sortMode == NearbySortMode.NAME, onClick = { viewModel.setSortMode(NearbySortMode.NAME) }, label = { Text(stringResource(R.string.nearby_sort_name), style = chipText) })
+            FilterChip(selected = hideUnnamed, onClick = { viewModel.setHideUnnamed(!hideUnnamed) }, label = { Text(stringResource(R.string.nearby_hide_unnamed), style = chipText) })
+            FilterChip(selected = paused, onClick = { viewModel.setPaused(!paused) }, label = { Text(stringResource(if (paused) R.string.nearby_resume else R.string.nearby_pause), style = chipText) })
+            OutlinedButton(onClick = viewModel::rescan, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp), modifier = Modifier.height(32.dp)) {
+                Text(stringResource(R.string.nearby_rescan), style = chipText)
             }
         }
     }
+}
 
-    picked?.let { start ->
+/** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
+@Composable
+fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, watched: Boolean, now: Long, onClick: () -> Unit) {
+    val strength = GeigerModel.strength(device.rssi.toDouble())
+    val heat = heatColor(strength)
+    val inferred = device.name.isNullOrBlank()
+    val title = device.name ?: identity.title ?: stringResource(R.string.nearby_device_unnamed)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Neon.Panel.copy(alpha = 0.75f))
+            .clickable(onClick = onClick),
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawRect(if (watched) Neon.Magenta else heat, size = Size(2.dp.toPx(), size.height))
+        }
+        Row(
+            Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SignalBars(device.rssi)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (inferred && identity.title != null) Neon.Cyan else Neon.Text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
+                }
+                Text(
+                    listOfNotNull(device.address, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Neon.TextDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text("${device.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
+        }
+        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
+            drawRect(Neon.Line.copy(alpha = 0.3f))
+            drawRect(heat, size = Size(size.width * strength, size.height))
+        }
+    }
+}
+
+/** The details sheet, remove confirmation and locate hook for the selected device. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NearbyDialogs(
+    viewModel: NearbyViewModel,
+    ui: NearbyUiState,
+    entries: List<WatchEntry>,
+    now: Long,
+    onPick: (MatchType, String, String) -> Unit,
+) {
+    ui.picked?.let { start ->
         val live by remember(start.address) { viewModel.live(start.address) }.collectAsStateWithLifecycle(initialValue = start)
         val device = live ?: start
+        val identity = remember(device) { viewModel.identify(device) }
         ModalBottomSheet(
-            onDismissRequest = { picked = null },
+            onDismissRequest = { ui.picked = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = Neon.Panel,
             contentColor = Neon.Text,
         ) {
             DeviceSheet(
                 device = device,
+                identity = identity,
                 inRange = live != null,
                 matches = matchesFor(device, entries),
                 now = now,
-                onLocate = { picked = null; locating = device },
-                onAddAddress = { picked = null; onPick(MatchType.MAC, device.address, device.name ?: "") },
-                onAddName = { name -> picked = null; onPick(MatchType.NAME, name, name) },
-                onRemove = { removing = it },
+                onLocate = { ui.picked = null; ui.locating = device },
+                onAddAddress = { ui.picked = null; onPick(MatchType.MAC, device.address, device.name ?: identity.title ?: "") },
+                onAddName = { name -> ui.picked = null; onPick(MatchType.NAME, name, name) },
+                onRemove = { ui.removing = it },
             )
         }
     }
-
-    removing?.let { entry ->
+    ui.removing?.let { entry ->
         AlertDialog(
-            onDismissRequest = { removing = null },
+            onDismissRequest = { ui.removing = null },
             title = { Text(stringResource(R.string.nearby_remove_title, entry.label)) },
             text = { Text(stringResource(R.string.nearby_remove_text), style = MaterialTheme.typography.bodySmall) },
             confirmButton = {
-                TextButton(onClick = { viewModel.removeEntry(entry.id); removing = null }) {
-                    Text(stringResource(R.string.action_delete))
-                }
+                TextButton(onClick = { viewModel.removeEntry(entry.id); ui.removing = null }) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = { ui.removing = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
-private fun matchesFor(device: NearbyDevice, entries: List<WatchEntry>): List<WatchEntry> =
+internal fun matchesFor(device: NearbyDevice, entries: List<WatchEntry>): List<WatchEntry> =
     DeviceMatcher.matchingEntries(
         entries,
         Observation(address = device.address, scanRecordName = device.name, cachedName = null, rssi = device.rssi),
     )
 
-private fun ago(now: Long, then: Long): String {
+internal fun ago(now: Long, then: Long): String {
     val s = ((now - then) / 1000).coerceAtLeast(0)
     return when {
         s < 2 -> "now"
@@ -222,55 +223,9 @@ private fun ago(now: Long, then: Long): String {
 }
 
 @Composable
-private fun DeviceRow(device: NearbyDevice, watched: Boolean, now: Long, onClick: () -> Unit) {
-    val strength = GeigerModel.strength(device.rssi.toDouble())
-    val heat = heatColor(strength)
-    NeonPanel(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        accent = if (watched) Neon.Magenta else Neon.Cyan,
-    ) {
-        Row(
-            Modifier.padding(start = 10.dp, end = 10.dp, top = 7.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SignalBars(device.rssi)
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        device.name ?: stringResource(R.string.nearby_device_unnamed),
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (watched) {
-                        Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
-                    }
-                }
-                Text(
-                    device.address + " · " + ago(now, device.lastSeenMillis),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Neon.TextDim,
-                    maxLines = 1,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${device.rssi}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = heat)
-                Text("dBm", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
-            }
-        }
-        // Strength meter along the bottom of the row.
-        Canvas(Modifier.fillMaxWidth().height(3.dp)) {
-            drawRect(Neon.Line.copy(alpha = 0.35f))
-            drawRect(heat, size = Size(size.width * strength, size.height), topLeft = Offset.Zero)
-        }
-    }
-}
-
-@Composable
 private fun DeviceSheet(
     device: NearbyDevice,
+    identity: DeviceIdentity,
     inRange: Boolean,
     matches: List<WatchEntry>,
     now: Long,
@@ -291,6 +246,23 @@ private fun DeviceSheet(
             fontWeight = FontWeight.Bold,
         )
         Text(device.address, style = MaterialTheme.typography.bodyMedium)
+        // What the bundled database makes of it. A best guess, not proof.
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.nearby_sheet_identity), style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
+            val title = identity.title
+            if (title == null) {
+                Text(stringResource(R.string.nearby_sheet_identity_none), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+            } else {
+                Text(
+                    title + identity.confidence?.let { " (" + stringResource(if (it == Confidence.KNOWN) R.string.nearby_conf_known else R.string.nearby_conf_likely) + ")" }.orEmpty(),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (identity.type != null && identity.type != title) Text(identity.type, style = MaterialTheme.typography.bodySmall)
+                if (identity.vendor != null && identity.vendor != title) Text(identity.vendor, style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+            }
+            identity.clues.forEach { Text("• $it", style = MaterialTheme.typography.labelSmall, color = Neon.TextDim) }
+            Text(stringResource(R.string.nearby_sheet_identity_note), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim)
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SignalBars(device.rssi)
             Text("${device.rssi} dBm", style = MaterialTheme.typography.titleMedium, color = heatColor(strength))
@@ -348,7 +320,7 @@ internal fun heatLabel(heat: Int): Int = when (heat) {
     else -> R.string.locate_heat_0
 }
 
-private fun statusText(status: NearbyStatus): Int = when (status) {
+internal fun statusText(status: NearbyStatus): Int = when (status) {
     NearbyStatus.IDLE -> R.string.nearby_status_idle
     NearbyStatus.SCANNING -> R.string.nearby_status_scanning
     NearbyStatus.PERMISSION_MISSING -> R.string.nearby_status_permission

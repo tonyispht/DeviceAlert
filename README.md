@@ -32,6 +32,10 @@ Each is requested step by step from the Home checklist, with an explanation.
 | `REQUEST_INSTALL_PACKAGES` | Lets the app hand a downloaded update to Android's installer. Android still asks you to confirm, and only accepts an APK signed with the same key. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Lets the app show the system prompt for a battery exemption. Optional; you can decline. |
 
+## Device database
+
+The app ships an offline database (IEEE vendor ranges, Bluetooth company and service names, hand-written rules) that guesses the vendor and type of devices that do not broadcast a name. See `docs/DEVICE_DATABASE.md` and `THIRD_PARTY_NOTICES.md`. Guesses are not proof of identity.
+
 ## In-app updates
 
 Settings > App updates checks `github.com/tonyispht/DeviceAlert` releases. The download is limited to that repository's release assets, verified against GitHub's SHA-256 digest when provided, and installed through Android's package installer after you confirm. Optional automatic check: at most once a day when the app opens. The first build with this feature must be installed manually.

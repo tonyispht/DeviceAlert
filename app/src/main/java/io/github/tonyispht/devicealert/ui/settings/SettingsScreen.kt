@@ -53,6 +53,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenUpdates: () -> Unit,
+    databaseInfo: Map<String, String> = emptyMap(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -177,6 +178,14 @@ fun SettingsScreen(
 
             Text(stringResource(R.string.settings_limits_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.settings_limits_text), style = MaterialTheme.typography.bodySmall)
+            if (databaseInfo.isNotEmpty()) {
+                val vendors = listOf("oui_ma_l", "oui_ma_m", "oui_ma_s").sumOf { databaseInfo[it]?.toIntOrNull() ?: 0 }
+                Text(stringResource(R.string.settings_database_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.settings_database_text, "%,d".format(vendors), databaseInfo["companies"] ?: "?", databaseInfo["built"] ?: "?"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             TextButton(onClick = {
                 runCatching {
                     flashContext.startActivity(

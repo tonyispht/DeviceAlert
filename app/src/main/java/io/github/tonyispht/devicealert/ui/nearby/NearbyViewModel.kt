@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.tonyispht.devicealert.core.NearbyOrder
 import io.github.tonyispht.devicealert.core.NearbySortMode
 import io.github.tonyispht.devicealert.core.WatchEntry
+import io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo
+import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentifier
+import io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity
 import io.github.tonyispht.devicealert.data.WatchListRepository
 import io.github.tonyispht.devicealert.scan.NearbyDevice
 import io.github.tonyispht.devicealert.scan.NearbyScanner
@@ -21,6 +24,7 @@ import kotlinx.coroutines.launch
 class NearbyViewModel(
     private val scanner: NearbyScanner,
     private val watchList: WatchListRepository,
+    private val identifier: DeviceIdentifier,
 ) : ViewModel() {
     private val _devices = MutableStateFlow<List<NearbyDevice>>(emptyList())
 
@@ -67,10 +71,25 @@ class NearbyViewModel(
         if (!_paused.value) refresh()
     }
 
+    /** Pause stops the scan and freezes the list; resume scans again. Scanning is otherwise always on while the app is open. */
     fun setPaused(value: Boolean) {
         _paused.value = value
-        if (!value) refresh()
+        if (value) scanner.stop() else {
+            scanner.start()
+            refresh()
+        }
     }
+
+    /** Called whenever the screen becomes visible. */
+    fun onResume() {
+        if (!_paused.value) scanner.start()
+    }
+
+    /** Best guess for what the device is, from the bundled database. Cached; cheap to call per row. */
+    fun identify(device: NearbyDevice): DeviceIdentity =
+        identifier.identify(AdvertisementInfo(device.address, device.name, device.manufacturerHex, device.serviceUuids))
+
+    val databaseInfo: Map<String, String> get() = identifier.meta
 
     /** Every reading for one device, not throttled. Used by the locate screen. */
     fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address } }
@@ -87,7 +106,7 @@ class NearbyViewModel(
         scanner.stop()
         scanner.clear()
         _devices.value = emptyList()
-        scanner.start()
+        if (!_paused.value) scanner.start()
     }
 
     override fun onCleared() {

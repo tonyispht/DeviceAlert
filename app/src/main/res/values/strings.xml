@@ -346,4 +346,13 @@
     <string name="locate_unmute">Unmute</string>
     <string name="locate_done">Done</string>
     <string name="locate_tip">Walk slowly and turn around: your body blocks the signal. Clicks are faster and the needle higher when you are closer. The click volume follows your media volume.</string>
+    <string name="nearby_paused">Paused. The list is frozen and scanning is off.</string>
+    <string name="nearby_resume">Resume</string>
+    <string name="nearby_sheet_identity">Identified from the bundled database</string>
+    <string name="nearby_sheet_identity_none">No match in the bundled database.</string>
+    <string name="nearby_sheet_identity_note">A best guess from the address registry and advertisement data. It does not prove what or who a device is, and randomized addresses carry no vendor information.</string>
+    <string name="nearby_conf_known">known</string>
+    <string name="nearby_conf_likely">likely</string>
+    <string name="settings_database_title">Device database</string>
+    <string name="settings_database_text">Ships inside the app and works offline: %1$s vendor address ranges (IEEE registry), %2$s Bluetooth company names and hand-written device rules. Built %3$s.</string>
 </resources>
