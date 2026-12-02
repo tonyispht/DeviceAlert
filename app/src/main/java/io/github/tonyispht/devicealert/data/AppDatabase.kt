@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 5, exportSchema = true)
+@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, DeviceDayEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 6, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchEntryDao(): WatchEntryDao
     abstract fun detectionDao(): DetectionDao
@@ -74,9 +74,66 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Turns the seen-devices cache into the device collection: new columns on seen_devices and the device_days
+         * history table. Existing rows are kept; their days seen and sightings are filled in from what they stored.
+         */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `readName` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `model` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `vendor` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `type` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `category` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `addressKind` TEXT NOT NULL DEFAULT 'UNKNOWN'")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `daysSeen` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `sightings` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `peakAtOnce` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `clueMfr` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `clueServices` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `notes` TEXT")
+                db.execSQL("ALTER TABLE `seen_devices` ADD COLUMN `favorite` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `device_days` (`address` TEXT NOT NULL, `day` INTEGER NOT NULL, " +
+                        "`sightings` INTEGER NOT NULL, `maxRssi` INTEGER NOT NULL, PRIMARY KEY(`address`, `day`))",
+                )
+                backfill(db, java.util.TimeZone.getDefault())
+            }
+
+            /** Fills in what the old rows allow: the first and last day, visits as sightings, and address kind from the address. */
+            fun backfill(db: SupportSQLiteDatabase, zone: java.util.TimeZone) {
+                val rows = ArrayList<Array<Any>>()
+                db.query("SELECT `address`, `firstSeenMillis`, `lastSeenMillis`, `maxRssi`, `visits` FROM `seen_devices`").use { c ->
+                    while (c.moveToNext()) rows += arrayOf(c.getString(0), c.getLong(1), c.getLong(2), c.getInt(3), c.getInt(4))
+                }
+                for (r in rows) {
+                    val address = r[0] as String
+                    val first = r[1] as Long
+                    val last = r[2] as Long
+                    val rssi = r[3] as Int
+                    val visits = r[4] as Int
+                    val d1 = io.github.tonyispht.devicealert.core.CollectionMerge.dayNumber(first, zone.getOffset(first).toLong())
+                    val d2 = io.github.tonyispht.devicealert.core.CollectionMerge.dayNumber(last, zone.getOffset(last).toLong())
+                    val kind = if (io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(address)) "RANDOM" else "PUBLIC"
+                    db.execSQL(
+                        "UPDATE `seen_devices` SET `daysSeen` = ?, `sightings` = ?, `addressKind` = ? WHERE `address` = ?",
+                        arrayOf<Any>(if (d1 == d2) 1 else 2, visits, kind, address),
+                    )
+                    db.execSQL(
+                        "INSERT OR IGNORE INTO `device_days` (`address`, `day`, `sightings`, `maxRssi`) VALUES (?, ?, ?, ?)",
+                        arrayOf<Any>(address, d2, visits, rssi),
+                    )
+                    if (d1 != d2) db.execSQL(
+                        "INSERT OR IGNORE INTO `device_days` (`address`, `day`, `sightings`, `maxRssi`) VALUES (?, ?, ?, ?)",
+                        arrayOf<Any>(address, d1, 1, rssi),
+                    )
+                }
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "devicealert.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
     }
 }
