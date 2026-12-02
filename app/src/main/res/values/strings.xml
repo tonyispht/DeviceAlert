@@ -522,4 +522,9 @@
     <string name="collection_export_csv">Export CSV</string>
     <string name="collection_export_subject">DeviceAlert collection</string>
     <string name="collection_export_note">The CSV file includes device addresses and your notes. It is only shared with the app you choose.</string>
+    <string name="nav_tile_watch">Watch</string>
+    <string name="nav_tile_history">History</string>
+    <string name="nav_tile_sensors">Sensors</string>
+    <string name="nav_tile_collection">Collect</string>
+    <string name="nav_tile_settings">Settings</string>
 </resources>

@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -186,6 +188,15 @@ fun HomeScreen(
                         LiveBadge()
                     }
                 }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        NavTile(R.string.nav_tile_watch, onOpenWatchList, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_history, onOpenHistory, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_sensors, onOpenSensors, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_collection, onOpenCollection, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_settings, onOpenSettings, Modifier.weight(1f))
+                    }
+                }
                 item { StatusCard(state, onToggle = { if (state.snapshot.serviceRunning) viewModel.stop() else viewModel.start() }) }
                 if (!state.snapshot.serviceRunning) {
                     if (!state.canStart) item { Text(stringResource(R.string.home_start_blocked), style = MaterialTheme.typography.bodySmall) }
@@ -225,15 +236,6 @@ fun HomeScreen(
                     item { SectionLabel(stringResource(R.string.home_checklist_title), "${pending.size}") }
                     items(pending, key = { it.id }) { item ->
                         ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) }
-                    }
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        NavTile(R.string.home_open_watchlist, onOpenWatchList, Modifier.weight(1f))
-                        NavTile(R.string.home_open_history, onOpenHistory, Modifier.weight(1f))
-                        NavTile(R.string.home_open_sensors, onOpenSensors, Modifier.weight(1f))
-                        NavTile(R.string.home_open_collection, onOpenCollection, Modifier.weight(1f))
-                        NavTile(R.string.home_open_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }
                 item { NearbyControls(nearby, devices.size) }
@@ -299,9 +301,14 @@ private fun ClockAndBattery() {
 @Composable
 private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     NeonPanel(modifier = modifier.clickable(onClick = onClick), accent = Neon.Cyan) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("» ", color = Neon.Cyan, style = MaterialTheme.typography.labelSmall)
-            Text(stringResource(label).uppercase(), style = MaterialTheme.typography.labelSmall, color = Neon.Text, maxLines = 1)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(label).uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = Neon.Text,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
@@ -341,8 +348,7 @@ private fun StatusCard(state: HomeUiState, onToggle: () -> Unit) {
                         },
                     style = MaterialTheme.typography.labelSmall,
                     color = Neon.TextDim,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    maxLines = 3,
                 )
             }
             Button(

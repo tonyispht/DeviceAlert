@@ -264,6 +264,9 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P29-13 | Upgrade from 0.18.0 | Install over 0.18.0 with existing seen devices. | App starts, old devices appear in Collection with days and type filled in, nothing is lost. | Not tested |
 | P29-14 | Home layout | Open Home on the phone. | The five tiles (including Collection) fit and are readable at normal and large font sizes. | Not tested |
 | P29-15 | Forget names also clears reads | Settings, Forget saved names and models. | Read names/models vanish from Collection rows too; the devices stay. | Not tested |
+| P30-1 | Nav buttons at top | Open Home. | Watch, History, Sensors, Collect, Settings sit directly under the title, above the status card; every label fully readable, none clipped. | Not tested |
+| P30-2 | Long names wrap | Look at long-named rows (Nearby Info, Find My network, Motorola Mobility…). | Names and detail lines wrap onto extra lines instead of ending in "…". | Not tested |
+| P30-3 | Status card text | Start monitoring; read the status card. | Scanner and Last detection text wraps fully, no "…". | Not tested |
 
 ## Log template
 

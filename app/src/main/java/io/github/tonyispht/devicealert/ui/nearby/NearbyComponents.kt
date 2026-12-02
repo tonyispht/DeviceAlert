@@ -180,7 +180,7 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (customName != null) Neon.Green else if (inferred && identity.title != null) Neon.Cyan else Neon.Text,
-                        maxLines = 1,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -190,13 +190,13 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
                 }
                 val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
-                if (model != null) Text(io.github.tonyispht.devicealert.core.devicedb.ModelNames.lookup(model)?.first?.let { "$it · $model" } ?: model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (model != null) Text(io.github.tonyispht.devicealert.core.devicedb.ModelNames.lookup(model)?.first?.let { "$it · $model" } ?: model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(device.address, device.name?.takeIf { customName != null && it != title }, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = Neon.TextDim,
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
