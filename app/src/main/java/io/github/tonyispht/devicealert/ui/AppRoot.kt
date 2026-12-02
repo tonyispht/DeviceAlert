@@ -44,7 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL }
 
 private const val NEW_ENTRY = 0L
 
@@ -59,6 +59,7 @@ fun AppRoot() {
     var prefillValue by rememberSaveable { mutableStateOf("") }
     var prefillLabel by rememberSaveable { mutableStateOf("") }
     var detailsId by rememberSaveable { mutableLongStateOf(0L) }
+    var collectionAddress by rememberSaveable { mutableStateOf("") }
     // A new number for every time the form is opened. The form's ViewModel is kept per key; without this, reopening
     // Add (or editing the same entry again) reused the finished ViewModel, which was still marked "saved" and
     // closed the form again at once.
@@ -83,6 +84,7 @@ fun AppRoot() {
             Route.DIAGNOSTICS -> Route.SETTINGS
             Route.DETAILS -> Route.HISTORY
             Route.UPDATES -> Route.SETTINGS
+            Route.COLLECTION_DETAIL -> Route.COLLECTION
             else -> Route.HOME
         }
     }
@@ -148,7 +150,41 @@ fun AppRoot() {
                 onOpenSettings = { route = Route.SETTINGS },
                 onOpenUpdates = { route = Route.UPDATES },
                 onOpenSensors = { route = Route.SENSORS },
+                onOpenCollection = { route = Route.COLLECTION },
             )
+        }
+        Route.COLLECTION -> {
+            val vm = viewModel<io.github.tonyispht.devicealert.ui.collection.CollectionViewModel>(factory = viewModelFactory {
+                initializer {
+                    io.github.tonyispht.devicealert.ui.collection.CollectionViewModel(container.seenDeviceRepository, container.deviceNameRepository, container.deviceIdentifier)
+                }
+            })
+            io.github.tonyispht.devicealert.ui.collection.CollectionScreen(
+                viewModel = vm,
+                nearby = nearbyVm,
+                onBack = { route = Route.HOME },
+                onOpenDetail = { address -> collectionAddress = address; route = Route.COLLECTION_DETAIL },
+                onPickDevice = { type, value, label ->
+                    editId = NEW_ENTRY
+                    prefillType = type.name
+                    prefillValue = value
+                    prefillLabel = label
+                    formOpenCount++
+                    route = Route.FORM
+                },
+            )
+        }
+        Route.COLLECTION_DETAIL -> {
+            val address = collectionAddress
+            val vm = viewModel<io.github.tonyispht.devicealert.ui.collection.CollectionDetailViewModel>(
+                key = "collection-$address",
+                factory = viewModelFactory {
+                    initializer {
+                        io.github.tonyispht.devicealert.ui.collection.CollectionDetailViewModel(container.seenDeviceRepository, container.deviceNameRepository, address)
+                    }
+                },
+            )
+            io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
         }
         Route.SENSORS -> {
             val vm = viewModel<io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel>(factory = viewModelFactory {
@@ -200,7 +236,7 @@ fun AppRoot() {
         }
         Route.HISTORY -> {
             val vm = viewModel<HistoryViewModel>(factory = viewModelFactory {
-                initializer { HistoryViewModel(container.historyRepository, container.seenDeviceRepository, container.deviceNameRepository) }
+                initializer { HistoryViewModel(container.historyRepository) }
             })
             HistoryScreen(viewModel = vm, onBack = { route = Route.HOME }, onOpen = { id -> detailsId = id; route = Route.DETAILS })
         }

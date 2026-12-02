@@ -83,6 +83,7 @@ fun HomeScreen(
     onPickDevice: (MatchType, String, String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSensors: () -> Unit = {},
+    onOpenCollection: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
@@ -231,6 +232,7 @@ fun HomeScreen(
                         NavTile(R.string.home_open_watchlist, onOpenWatchList, Modifier.weight(1f))
                         NavTile(R.string.home_open_history, onOpenHistory, Modifier.weight(1f))
                         NavTile(R.string.home_open_sensors, onOpenSensors, Modifier.weight(1f))
+                        NavTile(R.string.home_open_collection, onOpenCollection, Modifier.weight(1f))
                         NavTile(R.string.home_open_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }

@@ -83,6 +83,9 @@ abstract class SeenDeviceDao {
     @Query("SELECT * FROM seen_devices WHERE address = :address")
     abstract suspend fun getOne(address: String): SeenDeviceEntity?
 
+    @Query("SELECT * FROM seen_devices WHERE address = :address")
+    abstract fun observeOne(address: String): Flow<SeenDeviceEntity?>
+
     @Query("SELECT COUNT(*) FROM seen_devices")
     abstract suspend fun count(): Int
 

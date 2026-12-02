@@ -75,6 +75,11 @@ class DeviceIdentifier(
         rebuild()
     }
 
+    /** Every device type the rules can give a device, sorted. The collection checklist compares against this. */
+    @Synchronized
+    fun knownTypes(): List<String> =
+        (userRules + baseRules).map { it.type.trim() }.filter { it.isNotEmpty() && it != "-" }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+
     val baseRuleCount: Int get() = baseRules.size
     val userRuleCount: Int get() = userRules.size
 

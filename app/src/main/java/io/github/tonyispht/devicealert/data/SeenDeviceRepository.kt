@@ -28,6 +28,9 @@ class SeenDeviceRepository(
     /** The whole collection, most recently seen first. */
     val collection: Flow<List<CollectionRecord>> = dao.observeAll().map { rows -> rows.map { it.toCollection() } }
 
+    /** One device of the collection, or null if it is not in it. */
+    fun observe(address: String): Flow<CollectionRecord?> = dao.observeOne(address).map { it?.toCollection() }
+
     fun days(address: String): Flow<List<DeviceDayEntity>> = dao.observeDays(address)
 
     /** Most devices kept. Favorites are never removed. */

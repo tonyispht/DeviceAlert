@@ -368,6 +368,9 @@ class NearbyViewModel(
         identify(device).let { it.title to (it.vendor?.contains("Apple", ignoreCase = true) == true) }
 
     /** Every reading for one device, not throttled. Used by the locate screen. */
+    /** The device if the scan sees it right now, else null. */
+    fun nearbyNow(address: String): NearbyDevice? = scanner.devices.value.firstOrNull { it.address == address }?.let { withResolved(it) }
+
     fun live(address: String): Flow<NearbyDevice?> = scanner.devices.map { list -> list.firstOrNull { it.address == address }?.let { withResolved(it) } }
 
     /** Saves [text] as the name for this device's address, or for its advertised name. Blank clears it. */
