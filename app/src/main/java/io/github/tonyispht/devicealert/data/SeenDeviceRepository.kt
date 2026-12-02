@@ -1,6 +1,8 @@
 package io.github.tonyispht.devicealert.data
 
 import io.github.tonyispht.devicealert.core.AppleGrouping
+import io.github.tonyispht.devicealert.core.CollectionBackup
+import io.github.tonyispht.devicealert.core.CollectionDay
 import io.github.tonyispht.devicealert.core.CollectionDelta
 import io.github.tonyispht.devicealert.core.CollectionGroups
 import io.github.tonyispht.devicealert.core.CollectionMerge
@@ -42,6 +44,9 @@ class SeenDeviceRepository(
     private var lastAgePruneMillis = 0L
 
     suspend fun count(): Int = dao.count()
+
+    /** The number of devices in the collection, kept up to date. */
+    val countFlow: Flow<Int> = dao.observeCount()
 
     /**
      * Writes a batch from the scanners. Returns the addresses of single devices that were not in the collection
@@ -116,8 +121,36 @@ class SeenDeviceRepository(
         dao.clearDays()
     }
 
-    /** For backup: every row, and every day row. */
+    /** For backup and export: every device. */
     suspend fun snapshot(): List<CollectionRecord> = dao.allRows().map { it.toCollection() }
+
+    /** For backup: every day of sightings. */
+    suspend fun daysSnapshot(): List<CollectionDay> = dao.allDays().map { CollectionDay(it.address, it.day, it.sightings, it.maxRssi) }
+
+    /** Forgets the names and model numbers read from devices, keeping everything else about them. */
+    suspend fun clearReadInfo() = dao.clearReadInfo()
+
+    /**
+     * Adds devices and days from a backup (see [CollectionBackup.merge]). Returns how many devices were not in the
+     * collection before. Counts are never added together, so restoring the same file twice changes nothing.
+     */
+    suspend fun restore(records: List<CollectionRecord>, days: List<CollectionDay>, nowMillis: Long): Int {
+        if (records.isEmpty() && days.isEmpty()) return 0
+        var added = 0
+        dao.restore(
+            records.map { it.address },
+            { old ->
+                records.map { r ->
+                    val before = old[r.address]
+                    if (before == null) added++
+                    CollectionBackup.merge(before?.toCollection(), r).toEntity()
+                }
+            },
+            days.map { DayBump(it.address, it.day, it.sightings, it.maxRssi) },
+        )
+        prune(nowMillis)
+        return added
+    }
 
     class Sighting(val address: String, val name: String?, val title: String?, val rssi: Int)
 

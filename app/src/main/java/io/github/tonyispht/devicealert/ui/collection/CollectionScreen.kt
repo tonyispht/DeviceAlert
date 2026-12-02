@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import kotlinx.coroutines.launch
 import io.github.tonyispht.devicealert.core.CollectionRecord
 import io.github.tonyispht.devicealert.core.CollectionSort
 import io.github.tonyispht.devicealert.core.DeviceCategory
@@ -128,6 +129,35 @@ fun CollectionScreen(
         ) {
             item {
                 Text(stringResource(R.string.collection_privacy), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+            }
+            item {
+                val ctx = LocalContext.current
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                var exporting by remember { mutableStateOf(false) }
+                val exportSubject = stringResource(R.string.collection_export_subject)
+                val exportTitle = stringResource(R.string.collection_export_csv)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextButton(
+                        enabled = !exporting && (list?.total ?: 0) > 0,
+                        onClick = {
+                            exporting = true
+                            scope.launch {
+                                try {
+                                    val text = viewModel.csv()
+                                    io.github.tonyispht.devicealert.ui.common.ShareFile.shareFile(
+                                        ctx, "devicealert-collection.csv", "text/csv", text,
+                                        exportSubject, exportTitle,
+                                    )
+                                } catch (e: Exception) {
+                                    if (e is kotlin.coroutines.cancellation.CancellationException) throw e
+                                } finally {
+                                    exporting = false
+                                }
+                            }
+                        },
+                    ) { Text(stringResource(R.string.collection_export_csv)) }
+                    Text(stringResource(R.string.collection_export_note), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim)
+                }
             }
             item {
                 NeonPanel(modifier = Modifier.fillMaxWidth().clickable { showStats = !showStats }, accent = Neon.Cyan) {

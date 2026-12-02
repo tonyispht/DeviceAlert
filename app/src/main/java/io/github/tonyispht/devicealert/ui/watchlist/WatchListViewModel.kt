@@ -25,14 +25,27 @@ class WatchListViewModel(
     private val ignoredDevices: IgnoredDeviceRepository,
     private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
+    private val seenDevices: io.github.tonyispht.devicealert.data.SeenDeviceRepository,
 ) : ViewModel() {
 
-    /** Backup text for the share sheet: watch list and device names together. */
-    suspend fun backupText(): String =
-        Backup.format(
-            repository.entries.first(), deviceNames.names.first(), ignoredDevices.ignored.first(),
-            resolvedNames.load(), resolvedNames.loadModels(), sensors.rules.first(),
-        )
+    /** Backup text for the share sheet: watch list, device names and the device collection together. */
+    suspend fun backupText(): String {
+        val entries = repository.entries.first()
+        val names = deviceNames.names.first()
+        val ignored = ignoredDevices.ignored.first()
+        val readNames = resolvedNames.load()
+        val readModels = resolvedNames.loadModels()
+        val rules = sensors.rules.first()
+        val collection = seenDevices.snapshot()
+        val days = seenDevices.daysSnapshot()
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            Backup.format(entries, names, ignored, readNames, readModels, rules, collection, days)
+        }
+    }
+
+    /** Devices added to the collection by the last restore. */
+    var restoredDevices by mutableStateOf(0)
+        private set
 
     /** Names restored by the last import, shown with its summary. */
     var restoredNames by mutableStateOf(0)
@@ -58,9 +71,10 @@ class WatchListViewModel(
     fun import(text: String) {
         viewModelScope.launch {
             if (Backup.isBackup(text)) {
-                val data = Backup.parse(text)
+                val data = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Backup.parse(text) }
                 if (data != null) {
                     val plan = Backup.plan(data, repository.entries.first())
+                    restoredDevices = runCatching { seenDevices.restore(plan.collection, plan.collectionDays, System.currentTimeMillis()) }.getOrDefault(0)
                     plan.entries.forEach { repository.save(it) }
                     deviceNames.merge(plan.names)
                     ignoredDevices.merge(plan.ignored)
@@ -74,6 +88,7 @@ class WatchListViewModel(
                 }
             }
             restoredNames = 0
+            restoredDevices = 0
             val result = WatchListImport.parse(text, repository.entries.first())
             result.entries.forEach { repository.save(it) }
             importSummary = result

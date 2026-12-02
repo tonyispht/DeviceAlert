@@ -89,6 +89,18 @@ abstract class SeenDeviceDao {
     @Query("SELECT COUNT(*) FROM seen_devices")
     abstract suspend fun count(): Int
 
+    @Query("SELECT COUNT(*) FROM seen_devices")
+    abstract fun observeCount(): Flow<Int>
+
+    @Query("UPDATE seen_devices SET readName = NULL, model = NULL")
+    abstract suspend fun clearReadInfo()
+
+    @Query(
+        "INSERT INTO device_days (address, day, sightings, maxRssi) VALUES (:address, :day, :sightings, :maxRssi) " +
+            "ON CONFLICT(address, day) DO UPDATE SET sightings = MAX(sightings, :sightings), maxRssi = MAX(maxRssi, :maxRssi)",
+    )
+    abstract suspend fun mergeDay(address: String, day: Long, sightings: Int, maxRssi: Int)
+
     @Query("SELECT * FROM seen_devices")
     abstract suspend fun allRows(): List<SeenDeviceEntity>
 
@@ -144,5 +156,17 @@ abstract class SeenDeviceDao {
         val (rows, days) = build(old)
         rows.chunked(400).forEach { upsert(it) }
         days.forEach { bumpDay(it.address, it.day, it.sightings, it.maxRssi) }
+    }
+
+    /** Adds devices and days from a backup in one transaction. [build] gets what is stored and returns the rows to write. */
+    @Transaction
+    open suspend fun restore(
+        addresses: List<String>,
+        build: (Map<String, SeenDeviceEntity>) -> List<SeenDeviceEntity>,
+        days: List<DayBump>,
+    ) {
+        val old = addresses.chunked(400).flatMap { get(it) }.associateBy { it.address }
+        build(old).chunked(400).forEach { upsert(it) }
+        days.forEach { mergeDay(it.address, it.day, it.sightings, it.maxRssi) }
     }
 }

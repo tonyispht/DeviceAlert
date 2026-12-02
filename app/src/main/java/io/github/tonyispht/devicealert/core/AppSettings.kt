@@ -48,4 +48,8 @@ data class AppSettings(
     val trackerScreenOff: Boolean = false,
     /** Names of [DeviceCategory] values to watch in whole, in addition to the watch list. */
     val watchedCategories: Set<String> = emptySet(),
+    /** Most devices kept in the collection. Favorites are never removed. */
+    val collectionCap: Int = CollectionRetention.DEFAULT_CAP,
+    /** Forget collected devices not seen for this many days (favorites excepted). 0 keeps them forever. */
+    val collectionMaxAgeDays: Int = 0,
 )

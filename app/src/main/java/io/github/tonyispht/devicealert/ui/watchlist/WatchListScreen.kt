@@ -102,11 +102,12 @@ fun WatchListScreen(
                 onClick = {
                     scope.launch {
                         val backup = viewModel.backupText()
-                        val send = Intent(Intent.ACTION_SEND)
-                            .setType("text/plain")
-                            .putExtra(Intent.EXTRA_SUBJECT, backupSubject)
-                            .putExtra(Intent.EXTRA_TEXT, backup)
-                        context.startActivity(Intent.createChooser(send, backupChooser))
+                        if (backup.length <= io.github.tonyispht.devicealert.ui.common.ShareFile.MAX_INLINE_CHARS) {
+                            io.github.tonyispht.devicealert.ui.common.ShareFile.shareText(context, backup, backupSubject, backupChooser)
+                        } else {
+                            // A big backup (a large collection) is too much for a share intent, so it goes as a file.
+                            io.github.tonyispht.devicealert.ui.common.ShareFile.shareFile(context, "devicealert-backup.txt", "text/plain", backup, backupSubject, backupChooser)
+                        }
                     }
                 },
                 modifier = Modifier.weight(1f).height(34.dp),
@@ -153,6 +154,7 @@ fun WatchListScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.import_result, summary.entries.size, summary.duplicates, summary.invalid.size))
                     if (viewModel.restoredNames > 0) Text(stringResource(R.string.restore_names, viewModel.restoredNames))
+                    if (viewModel.restoredDevices > 0) Text(stringResource(R.string.restore_collection, viewModel.restoredDevices))
                     if (summary.invalid.isNotEmpty()) {
                         Text(stringResource(R.string.import_invalid_lines, summary.invalid.joinToString { it.first.toString() }))
                     }
@@ -248,15 +250,23 @@ private fun detailSummary(entry: WatchEntry): String {
 private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
+    // A big file (a backup with a large collection) is kept out of the text box, which cannot hold it well.
+    var bigFile by remember { mutableStateOf<String?>(null) }
     var fileError by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val loaded = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(MAX_IMPORT_CHARS) }
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText().take(MAX_FILE_CHARS) }
             }.getOrNull()
             if (loaded == null) fileError = true else {
                 fileError = false
-                text = loaded
+                if (loaded.length > MAX_IMPORT_CHARS) {
+                    bigFile = loaded
+                    text = ""
+                } else {
+                    bigFile = null
+                    text = loaded
+                }
             }
         }
     }
@@ -267,8 +277,8 @@ private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
+                    value = bigFile?.let { stringResource(R.string.import_large_file, it.length / 1024) } ?: text,
+                    onValueChange = { if (bigFile != null) bigFile = null; text = it },
                     placeholder = { Text(stringResource(R.string.import_hint)) },
                     minLines = 5,
                     maxLines = 10,
@@ -279,10 +289,14 @@ private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { onImport(text) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.import_confirm)) }
+            TextButton(onClick = { onImport(bigFile ?: text) }, enabled = bigFile != null || text.isNotBlank()) { Text(stringResource(R.string.import_confirm)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
+/** Above this a loaded file is not shown in the text box. */
 private const val MAX_IMPORT_CHARS = 200_000
+
+/** Most characters read from a file: room for a backup with a very large collection. */
+private const val MAX_FILE_CHARS = 40_000_000

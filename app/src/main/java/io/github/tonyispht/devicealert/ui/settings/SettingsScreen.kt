@@ -175,6 +175,57 @@ fun SettingsScreen(
                     dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) } },
                 )
             }
+            // Device collection: how much is kept, and forgetting it.
+            val collectionCount by viewModel.collectionCount.collectAsStateWithLifecycle()
+            var confirmForgetCollection by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            Text(stringResource(R.string.settings_collection_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_collection_text, collectionCount), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.settings_collection_cap), style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                io.github.tonyispht.devicealert.core.CollectionRetention.CAPS.forEach { cap ->
+                    androidx.compose.material3.FilterChip(
+                        selected = settings.collectionCap == cap,
+                        onClick = { viewModel.setCollectionCap(cap) },
+                        label = { Text(java.text.NumberFormat.getIntegerInstance().format(cap)) },
+                    )
+                }
+            }
+            Text(stringResource(R.string.settings_collection_age), style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                io.github.tonyispht.devicealert.core.CollectionRetention.AGE_DAYS.forEach { days ->
+                    androidx.compose.material3.FilterChip(
+                        selected = settings.collectionMaxAgeDays == days,
+                        onClick = { viewModel.setCollectionMaxAgeDays(days) },
+                        label = {
+                            Text(
+                                when (days) {
+                                    0 -> stringResource(R.string.settings_collection_age_forever)
+                                    365 -> stringResource(R.string.settings_collection_age_year)
+                                    180 -> stringResource(R.string.settings_collection_age_6_months)
+                                    else -> stringResource(R.string.settings_collection_age_3_months)
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+            Text(stringResource(R.string.settings_collection_favorites_note), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { confirmForgetCollection = true }, enabled = collectionCount > 0, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.settings_forget_collection))
+            }
+            if (confirmForgetCollection) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmForgetCollection = false },
+                    title = { Text(stringResource(R.string.settings_forget_collection)) },
+                    text = { Text(stringResource(R.string.settings_forget_collection_text, collectionCount)) },
+                    confirmButton = {
+                        TextButton(onClick = { confirmForgetCollection = false; viewModel.forgetCollection() }) {
+                            Text(stringResource(R.string.settings_forget_collection_confirm))
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmForgetCollection = false }) { Text(stringResource(R.string.action_cancel)) } },
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.toggleable(value = settings.newDeviceSound, role = Role.Switch, onValueChange = viewModel::setNewDeviceSound),

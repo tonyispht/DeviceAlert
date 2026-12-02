@@ -53,7 +53,28 @@ class SettingsViewModel(
     private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
     private val userRules: io.github.tonyispht.devicealert.data.UserRuleRepository,
     private val rulesUpdater: io.github.tonyispht.devicealert.update.RulesUpdater,
+    private val seenDevices: io.github.tonyispht.devicealert.data.SeenDeviceRepository,
+    private val collector: io.github.tonyispht.devicealert.data.CollectionCollector,
 ) : ViewModel() {
+
+    /** Devices in the collection. */
+    val collectionCount: StateFlow<Int> =
+        seenDevices.countFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun setCollectionCap(value: Int) {
+        viewModelScope.launch { repository.setCollectionCap(value) }
+    }
+
+    fun setCollectionMaxAgeDays(days: Int) {
+        viewModelScope.launch { repository.setCollectionMaxAgeDays(days) }
+    }
+
+    /** Deletes the whole collection with its daily history, notes and favorites. Names you typed stay. */
+    fun forgetCollection() {
+        collector.forgetPending()
+        viewModelScope.launch { seenDevices.clear() }
+    }
+
 
     /** Rules taught to the app from a device's sheet. */
     val taught: StateFlow<List<io.github.tonyispht.devicealert.core.UserRule>> =
@@ -86,7 +107,10 @@ class SettingsViewModel(
 
     /** Forgets every name and model number the app read from devices. Names you typed yourself are kept. */
     fun forgetReadNames() {
-        viewModelScope.launch { resolvedNames.clear() }
+        viewModelScope.launch {
+            resolvedNames.clear()
+            seenDevices.clearReadInfo()
+        }
     }
 
 

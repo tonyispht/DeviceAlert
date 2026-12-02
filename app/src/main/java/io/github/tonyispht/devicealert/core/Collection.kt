@@ -139,6 +139,12 @@ class CollectionAggregator(
     private val confirmed = LinkedHashSet<String>()
     private var lastFlushMillis = Long.MIN_VALUE
 
+    /** Throws away everything collected but not yet written, for example after "Forget collection". */
+    @Synchronized
+    fun clear() {
+        dirty.clear(); groups.clear(); pending.clear(); confirmed.clear()
+    }
+
     /** How many sightings of random addresses were dropped or held back. For diagnostics and tests. */
     @get:Synchronized var held = 0L
         private set
@@ -301,6 +307,9 @@ object CollectionMerge {
 object CollectionRetention {
     const val DEFAULT_CAP = 20_000
     val CAPS = listOf(5_000, 20_000, 50_000)
+
+    /** Choices for "forget devices not seen for": 0 keeps them forever. */
+    val AGE_DAYS = listOf(0, 365, 180, 90)
 
     class Row(val address: String, val favorite: Boolean, val lastSeenMillis: Long)
 

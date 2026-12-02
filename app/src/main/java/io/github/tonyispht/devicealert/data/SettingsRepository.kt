@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tonyispht.devicealert.core.AppSettings
+import io.github.tonyispht.devicealert.core.CollectionRetention
 import io.github.tonyispht.devicealert.core.MAX_ALERT_SECONDS
 import io.github.tonyispht.devicealert.core.MAX_GONE_SECONDS
 import io.github.tonyispht.devicealert.core.MAX_SNOOZE_MINUTES
@@ -51,7 +52,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             updatePrereleases = p[Keys.UPDATE_PRE] ?: defaults.updatePrereleases,
             lastUpdateCheckMillis = p[Keys.LAST_UPDATE_CHECK] ?: defaults.lastUpdateCheckMillis,
             snoozeMinutes = (p[Keys.SNOOZE_MINUTES] ?: defaults.snoozeMinutes).coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES),
+            collectionCap = p[Keys.COLLECTION_CAP]?.takeIf { it in CollectionRetention.CAPS } ?: defaults.collectionCap,
+            collectionMaxAgeDays = p[Keys.COLLECTION_AGE]?.takeIf { it in CollectionRetention.AGE_DAYS } ?: defaults.collectionMaxAgeDays,
         )
+    }
+
+    suspend fun setCollectionCap(value: Int) {
+        if (value in CollectionRetention.CAPS) store.edit { it[Keys.COLLECTION_CAP] = value }
+    }
+
+    suspend fun setCollectionMaxAgeDays(days: Int) {
+        if (days in CollectionRetention.AGE_DAYS) store.edit { it[Keys.COLLECTION_AGE] = days }
     }
 
     suspend fun setMonitoringDesired(value: Boolean) {
@@ -132,6 +143,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private object Keys {
+        val COLLECTION_CAP = intPreferencesKey("collection_cap")
+        val COLLECTION_AGE = intPreferencesKey("collection_max_age_days")
         val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")
         val TRACKER = booleanPreferencesKey("tracker_alerts")
         val WATCHED_CATEGORIES = stringSetPreferencesKey("watched_categories")

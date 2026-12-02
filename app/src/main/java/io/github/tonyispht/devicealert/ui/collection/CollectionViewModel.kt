@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +48,15 @@ class CollectionViewModel(
 
     private val records: StateFlow<List<CollectionRecord>?> =
         repository.collection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The whole collection (not just the filtered list) as CSV text. Built off the main thread. */
+    suspend fun csv(): String {
+        val rs = repository.snapshot()
+        val nm = names.value
+        return withContext(Dispatchers.Default) {
+            io.github.tonyispht.devicealert.core.CollectionCsv.format(rs, { r -> nm.find(r.address, r.name)?.name }, java.time.ZoneId.systemDefault())
+        }
+    }
 
     private val _filter = MutableStateFlow(CollectionFilter())
     val filter: StateFlow<CollectionFilter> = _filter

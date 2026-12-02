@@ -21,6 +21,8 @@ import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.data.SeenDeviceRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +73,16 @@ class AppContainer(context: Context) {
             }
         }
         appScope.launch { resolvedNameRepository.cleared.collect { collectionCollector.clearReads() } }
+        // Retention: the limits from Settings apply to the collection, and a lower limit trims it at once.
+        appScope.launch {
+            settingsRepository.settings.map { it.collectionCap to it.collectionMaxAgeDays }.distinctUntilChanged().collect { (cap, days) ->
+                seenDeviceRepository.cap = cap
+                seenDeviceRepository.maxAgeMillis = if (days > 0) days * 86_400_000L else null
+                runCatching { seenDeviceRepository.prune(System.currentTimeMillis()) }
+            }
+        }
+        // Files left from sharing a backup or CSV are removed when the app starts.
+        appScope.launch(Dispatchers.IO) { runCatching { io.github.tonyispht.devicealert.ui.common.ShareFile.clean(context) } }
         appScope.launch { runCatching { deviceIdentifier } }
         // Rules the user taught the app feed the identifier, and every screen that shows a title refreshes.
         appScope.launch {

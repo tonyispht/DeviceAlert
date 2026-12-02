@@ -8,6 +8,9 @@ data class BackupData(
     val readNames: Map<String, String> = emptyMap(),
     val readModels: Map<String, String> = emptyMap(),
     val sensorRules: List<SensorRule> = emptyList(),
+    /** The device collection and its daily history. */
+    val collection: List<CollectionRecord> = emptyList(),
+    val collectionDays: List<CollectionDay> = emptyList(),
 )
 
 /** What a restore would do. Nothing is stored until the caller applies it. */
@@ -20,6 +23,8 @@ data class RestorePlan(
     val readNames: Map<String, String> = emptyMap(),
     val readModels: Map<String, String> = emptyMap(),
     val sensorRules: List<SensorRule> = emptyList(),
+    val collection: List<CollectionRecord> = emptyList(),
+    val collectionDays: List<CollectionDay> = emptyList(),
 )
 
 /**
@@ -40,6 +45,8 @@ object Backup {
         readNames: Map<String, String> = emptyMap(),
         readModels: Map<String, String> = emptyMap(),
         sensorRules: List<SensorRule> = emptyList(),
+        collection: List<CollectionRecord> = emptyList(),
+        collectionDays: List<CollectionDay> = emptyList(),
     ): String = buildString {
         appendLine(HEADER)
         for (e in entries) {
@@ -60,6 +67,8 @@ object Backup {
         for (r in sensorRules) {
             appendLine(listOf("S", r.address, tidy(r.deviceLabel), r.kind.name, r.op.name, r.threshold.toString(), if (r.enabled) "1" else "0").joinToString("\t"))
         }
+        collection.forEach { appendLine(CollectionBackup.formatDevice(it)) }
+        collectionDays.forEach { appendLine(CollectionBackup.formatDay(it)) }
     }
 
     fun parse(text: String): BackupData? {
@@ -70,6 +79,8 @@ object Backup {
         val readNames = LinkedHashMap<String, String>()
         val readModels = LinkedHashMap<String, String>()
         val rules = mutableListOf<SensorRule>()
+        val collection = mutableListOf<CollectionRecord>()
+        val collectionDays = mutableListOf<CollectionDay>()
         text.lineSequence().drop(1).forEach { line ->
             val p = line.split("\t")
             when (p.firstOrNull()) {
@@ -86,6 +97,8 @@ object Backup {
                 "I" -> ignoredLines.appendLine(line)
                 "R" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readNames[p[1]] = p[2]
                 "M" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readModels[p[1]] = p[2]
+                "C" -> if (collection.size < CollectionBackup.MAX_ROWS) CollectionBackup.parseDevice(p)?.let { collection += it }
+                "D" -> if (collectionDays.size < CollectionBackup.MAX_DAY_ROWS) CollectionBackup.parseDay(p)?.let { collectionDays += it }
                 "S" -> if (p.size >= 7) {
                     val kind = SensorKind.parse(p[3])
                     val op = SensorOp.entries.firstOrNull { it.name == p[4] }
@@ -96,7 +109,7 @@ object Backup {
                 }
             }
         }
-        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules)
+        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules, collection, collectionDays)
     }
 
     /** Checks each entry like a hand-made one and drops duplicates of what is already on the list. */
@@ -119,6 +132,6 @@ object Backup {
                 else -> invalid++
             }
         }
-        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules)
+        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules, data.collection, data.collectionDays)
     }
 }

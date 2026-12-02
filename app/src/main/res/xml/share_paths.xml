@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files shared from the app (backup, collection CSV) are written here, in the app's private cache, and removed on the next start. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>

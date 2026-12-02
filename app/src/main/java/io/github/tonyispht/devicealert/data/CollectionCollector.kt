@@ -52,6 +52,12 @@ class CollectionCollector(
         scope.launch { runCatching { repository.setReadInfo(address, name, model) } }
     }
 
+    /** Drops what was collected but not yet written, so "Forget collection" is not undone by the next flush. */
+    fun forgetPending() {
+        aggregator.clear()
+        lastSample.clear()
+    }
+
     /** Called after "forget saved names and models". */
     fun clearReads() {
         readModels = emptyMap()
