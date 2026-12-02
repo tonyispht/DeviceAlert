@@ -107,6 +107,7 @@ fun AppRoot() {
                 container.sensorRepository,
                 { detection -> container.alertCoordinator.onDetection(detection) },
                 container.userRuleRepository,
+                container.collectionCollector,
             )
         }
     })

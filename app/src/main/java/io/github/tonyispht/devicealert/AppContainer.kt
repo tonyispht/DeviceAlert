@@ -19,6 +19,9 @@ import io.github.tonyispht.devicealert.data.DeviceDbLoader
 import io.github.tonyispht.devicealert.data.DeviceNameRepository
 import io.github.tonyispht.devicealert.data.IgnoredDeviceRepository
 import io.github.tonyispht.devicealert.data.SeenDeviceRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +56,21 @@ class AppContainer(context: Context) {
         io.github.tonyispht.devicealert.update.RulesUpdater(context, deviceIdentifier)
     }
 
+    /** Feeds the device collection from the Home scan and the monitoring service. Batched, on the phone only. */
+    val collectionCollector = io.github.tonyispht.devicealert.data.CollectionCollector(seenDeviceRepository, { deviceIdentifier }, appScope)
+
     init {
+        appScope.launch { runCatching { collectionCollector.setReadModels(resolvedNameRepository.loadModels()) } }
+        // When the device rules change (taught or downloaded), work the type of collected devices out again.
+        appScope.launch {
+            runCatching {
+                deviceIdentifier.revision.drop(1).collectLatest {
+                    delay(3_000) // a new value cancels this wait, so a burst of rule changes works once
+                    runCatching { collectionCollector.reidentifyAll() }
+                }
+            }
+        }
+        appScope.launch { resolvedNameRepository.cleared.collect { collectionCollector.clearReads() } }
         appScope.launch { runCatching { deviceIdentifier } }
         // Rules the user taught the app feed the identifier, and every screen that shows a title refreshes.
         appScope.launch {

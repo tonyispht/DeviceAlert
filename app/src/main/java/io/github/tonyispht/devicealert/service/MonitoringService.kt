@@ -121,6 +121,7 @@ class MonitoringService : Service() {
 
     override fun onDestroy() {
         container.eventLog.add("service destroyed")
+        container.collectionCollector.flushSoon()
         unregisterReceivers()
         classic.shutdown()
         controller.shutdown()
@@ -202,6 +203,10 @@ class MonitoringService : Service() {
     }
 
     private fun onObservation(observation: io.github.tonyispht.devicealert.core.Observation) {
+        container.collectionCollector.onAdvert(
+            observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
+            observation.manufacturerHex, observation.serviceUuids,
+        )
         if (settings.trackerAlerts) checkTracker(observation)
         val detection = processor.process(observation) ?: return
         onDetection(detection)

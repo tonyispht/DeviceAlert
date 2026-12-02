@@ -45,6 +45,7 @@ class NearbyViewModel(
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
     private val onSensorAlert: (io.github.tonyispht.devicealert.core.Detection) -> Unit,
     private val userRules: io.github.tonyispht.devicealert.data.UserRuleRepository,
+    private val collector: io.github.tonyispht.devicealert.data.CollectionCollector,
 ) : ViewModel() {
 
     /** Changes whenever the rules change (taught or downloaded), so lists can look their titles up again. */
@@ -86,6 +87,7 @@ class NearbyViewModel(
                 _resolvedModels.value = _resolvedModels.value + (address to cleanModel)
                 runCatching { resolvedNameStore.saveModel(address, cleanModel, now) }
             }
+            if (cleanName != null || cleanModel != null) collector.noteRead(address, cleanName, cleanModel)
             if (!_paused.value) refresh()
         }
     }
@@ -144,7 +146,6 @@ class NearbyViewModel(
 
     private val trackerWatch = TrackerWatch()
     private var lastGroups: Map<String, List<String>> = emptyMap()
-    private var lastRecordMillis = 0L
     private var establishedHistory = false
 
     private val _trackers = MutableStateFlow<Set<String>>(emptySet())
@@ -248,6 +249,14 @@ class NearbyViewModel(
             scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address)) _newDeviceEvents.tryEmit(1) } }
         }
         viewModelScope.launch { establishedHistory = runCatching { seenDevices.count() >= ESTABLISHED_ROWS }.getOrDefault(false) }
+        // Devices the collection just gained are announced as new, once the collection is no longer nearly empty.
+        viewModelScope.launch {
+            collector.newDevices.collect { fresh ->
+                if (establishedHistory && fresh.isNotEmpty()) {
+                    _newDevices.value = _newDevices.value + fresh.filterTo(HashSet()) { !AppleGrouping.isRandomAddress(it) }
+                }
+            }
+        }
         viewModelScope.launch {
             while (true) {
                 if (!_paused.value) refresh()
@@ -299,7 +308,7 @@ class NearbyViewModel(
         )
     }
 
-    /** Feeds the tracker check and the seen-devices history from the unfiltered scan results. */
+    /** Feeds the tracker check and the device collection from the unfiltered scan results. */
     private fun trackNearby(all: List<NearbyDevice>) {
         val now = MonotonicClock.nowMillis()
         for (d in all) {
@@ -307,17 +316,8 @@ class NearbyViewModel(
             if (TrackerWatch.isTracker(identify(d))) trackerWatch.onSighting(d.address, d.rssi, d.lastSeenMillis)
         }
         _trackers.value = all.filter { trackerWatch.isFlagged(it.address, now) && !ignored.value.contains(it.address) }.mapTo(HashSet()) { it.address }
-        if (now - lastRecordMillis >= RECORD_EVERY_MILLIS && all.isNotEmpty()) {
-            lastRecordMillis = now
-            val sightings = all.map { SeenDeviceRepository.Sighting(it.address, it.name, identify(it).title, it.rssi) }
-            val wall = System.currentTimeMillis()
-            viewModelScope.launch {
-                val fresh = runCatching { seenDevices.record(sightings, wall) }.getOrDefault(emptySet())
-                if (establishedHistory && fresh.isNotEmpty()) {
-                    _newDevices.value = _newDevices.value + fresh.filterTo(HashSet()) { !AppleGrouping.isRandomAddress(it) }
-                }
-            }
-        }
+        // The device collection: cheap in-memory sampling here, batched writes in the collector.
+        for (d in all) collector.onAdvert(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids)
     }
 
     fun setSortMode(mode: NearbySortMode) {
@@ -400,12 +400,12 @@ class NearbyViewModel(
     }
 
     private companion object {
-        const val RECORD_EVERY_MILLIS = 10_000L
         const val ESTABLISHED_ROWS = 20
         const val SENSOR_ALERT_COOLDOWN_MILLIS = 10 * 60_000L
     }
 
     override fun onCleared() {
+        collector.flushSoon()
         scanner.stop()
     }
 }
