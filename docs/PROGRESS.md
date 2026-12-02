@@ -111,6 +111,16 @@ Done: dark theme and dynamic color already follow the system setting; switch row
 
 Phase 6: accessibility and dark theme review, final docs and known limits, release signing proposal. No release is published without your approval.
 
+## Phase 7: Device collection (0.19.0)
+
+Built in four phases, all on main; the pure logic has unit tests, nothing has run on a phone yet.
+- Data: Room 5 to 6 (schema 6.json), `seen_devices` extended, new `device_days` table. The migration SQL was checked against the schema with sqlite3; the Kotlin backfill of days and type for old rows is untested.
+- Logic (core/, unit tested): merge, retention, rotating-address rules (approach A), view (search, filter, sort), stats and types checklist, backup lines, CSV.
+- Collecting: `CollectionCollector` samples each device at most every 2 s and writes in batches about every 30 s, from the Home scan and the monitoring service (with the screen off the service only sees watch-listed devices).
+- Screens: Collection (from Home), detail with day history, Settings block (cap, age, Forget collection).
+- Backup/restore carries the collection; big backups and CSV are shared as files.
+- Known limit: a named phone that changes address every ~15 min can still add one row per change after it is confirmed. The cap, the rotating-groups toggle and favorites limit the effect.
+
 ## Classic Bluetooth and neon theme
 
 - Optional Classic Bluetooth discovery (Settings, off by default): short inquiry every 60 s with the screen on and 180 s with it off, only while monitoring with at least one enabled entry. Devices found are matched by the same watch list in software. Tests P7-1 to P7-5, all Not tested; behaviour with the screen off is unknown.

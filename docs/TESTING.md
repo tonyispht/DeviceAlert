@@ -249,6 +249,21 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P28-5 | Matter setup | Near a new Matter device in pairing mode, open its sheet. | A "Matter setup" reading with discriminator, vendor and product. | Not tested |
 | P28-6 | Update device rules | Settings, Update device rules (online). | A clear result line: up to date, updated, or the reason it failed. Nothing crashes offline. | Not tested |
 | P28-7 | Combined rules | Near a keyboard/mouse offering HID and battery services. | Identified as Input device even without a name. | Not tested |
+| P29-1 | Collection grows | Open Home and leave scanning for a few minutes with several devices around, then open Collection. | Recognised devices appear (not only watch-listed ones). The count header matches the list. | Not tested |
+| P29-2 | Service adds devices | Start monitoring with the screen off for a while, then open Collection. | Watch-listed devices seen meanwhile have a newer Last seen and more sightings. | Not tested |
+| P29-3 | Rotating addresses | Scan near phones/earbuds for 10+ minutes. | Unnamed rotating-address devices show as a few "(rotating address)" group rows, not hundreds of rows. | Not tested |
+| P29-4 | Collection screen | Search, filter by category/type/vendor, try every sort, toggle favorites and rotating groups, Clear. | List and count update correctly each time. | Not tested |
+| P29-5 | Sheet or detail | Tap a device that is nearby; tap one that is not; long-press any. | Nearby opens the device sheet; not nearby opens the detail screen; long press always opens detail. | Not tested |
+| P29-6 | Detail screen | Open a device seen on several days; set your own name, notes and favorite; go back and reopen. | Facts and day history are shown; name, notes and favorite are kept after an app restart. | Not tested |
+| P29-7 | Stats | Open the stats panel. | Total, new this week, by category and the types-collected checklist look right and update after new devices appear. | Not tested |
+| P29-8 | Retention | Settings: choose 5,000 cap or 3 months. | The collection is trimmed at once; favorites stay. Choosing Forever / 20,000 trims nothing. | Not tested |
+| P29-9 | Forget collection | Settings, Forget collection, Cancel, then again and confirm. | Cancel changes nothing; confirm empties the collection (also after restart). Watch list and typed names stay. | Not tested |
+| P29-10 | Backup with collection | Share a backup, Forget collection, restore the file. | Devices, notes, favorites and day history come back; restoring twice changes nothing. | Not tested |
+| P29-11 | Large backup | With thousands of devices, share a backup and restore it. | The share works (as a file), import does not freeze or cut the file off. | Not tested |
+| P29-12 | CSV export | Collection, Export CSV, open the file in a spreadsheet. | One row per device with sensible columns; names starting with = + - @ show as text. | Not tested |
+| P29-13 | Upgrade from 0.18.0 | Install over 0.18.0 with existing seen devices. | App starts, old devices appear in Collection with days and type filled in, nothing is lost. | Not tested |
+| P29-14 | Home layout | Open Home on the phone. | The five tiles (including Collection) fit and are readable at normal and large font sizes. | Not tested |
+| P29-15 | Forget names also clears reads | Settings, Forget saved names and models. | Read names/models vanish from Collection rows too; the devices stay. | Not tested |
 
 ## Log template
 
