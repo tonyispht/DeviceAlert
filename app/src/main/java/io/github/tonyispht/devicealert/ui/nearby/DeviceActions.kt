@@ -96,6 +96,12 @@ class DeviceActions(
     /** One line about the latest read or ring on this device, for the list row and the details. */
     fun note(address: String): String? = notes[address]
 
+    /** The values a successful read found, as readable lines ("Battery Level: 80%"), skipping ones the device refused. */
+    fun readLines(address: String): List<String> =
+        (results[address] as? GattResult.Success)?.items.orEmpty()
+            .filter { it.value.isNotBlank() && !it.value.startsWith("(") }
+            .map { (it.label ?: it.characteristic) + ": " + it.value }
+
     fun canRing(device: NearbyDevice, identity: DeviceIdentity?): Boolean =
         RingSupport.likely(device, identity, noRing[device.address] == true)
 
@@ -113,8 +119,7 @@ class DeviceActions(
                     val name = result.items.firstOrNull { it.characteristic == "2a00" }?.value
                     val model = result.items.firstOrNull { it.characteristic == "2a24" }?.value
                     nearby.saveRead(address, name, model)
-                    val shown = listOfNotNull(name, model).filter { !it.startsWith("(") }
-                    notes[address] = if (shown.isEmpty()) "Read ${result.items.size} values. Tap the device for details." else "Read: " + shown.joinToString(" · ")
+                    notes.remove(address)
                 }
                 is GattResult.Failure -> notes[address] = result.reason
             }

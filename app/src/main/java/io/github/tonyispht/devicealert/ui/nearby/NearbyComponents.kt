@@ -212,6 +212,9 @@ fun CompactDeviceRow(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+                actions?.readLines(device.address)?.takeIf { it.isNotEmpty() }?.let { lines ->
+                    Text(lines.joinToString("\n"), style = MaterialTheme.typography.labelMedium, color = Neon.Green)
+                }
                 actions?.note(device.address)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
             Text("${device.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
