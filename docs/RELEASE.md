@@ -1,27 +1,28 @@
 # Releasing DeviceAlert
 
-Status: v0.1.0 was built and signed locally with the owner's approval, but NOT published to GitHub: the build session was not allowed to create releases or Actions secrets, so the owner publishes the signed APK by hand (Releases > Draft a new release, tag v0.1.0, mark as pre-release). The proposal below for signing in GitHub Actions is still unimplemented. The release key was generated in that session, stored outside the repository, and handed to the owner to keep. Release builds read the signing values from the environment variables RELEASE_KEYSTORE_PATH, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS and RELEASE_KEY_PASSWORD (see app/build.gradle.kts); without them the build is unsigned. Code shrinking (R8) is off for 0.1.0 because it has not been tested on a device.
+Releases are built and signed by the **Release** workflow (`.github/workflows/release.yml`) from a signing key kept in repository secrets. The in-app updater only installs an APK signed with the same key as the installed app, so the key must stay the same from release to release.
 
-## Why signing matters
+## One-time setup: new signing key
 
-Debug APKs from CI are signed with a throwaway key that changes per runner, so each one must be uninstalled before the next is installed. A release signed with one stable key installs over the previous release and keeps the app data.
+The earlier release key was generated outside the repository and is not available to the workflow, so a new key is needed. A copy installed from an earlier release or CI build was signed with a different key and must be uninstalled once before the first release signed with the new key (export the watch list first). After that, updates install over the app and keep its data.
 
-## Proposal: sign in GitHub Actions with repository secrets
-
-1. Generate a release keystore on your own computer (never in this repo, never in chat):
-   `keytool -genkeypair -v -keystore devicealert-release.jks -alias devicealert -keyalg RSA -keysize 4096 -validity 10000`
-2. Back the keystore up somewhere safe. If it is lost, future builds cannot update installed copies.
-3. Add four repository secrets (Settings > Secrets and variables > Actions):
-   - `RELEASE_KEYSTORE_BASE64` (output of `base64 -w0 devicealert-release.jks`)
+1. Create the key on your own device or computer (in Termux: `pkg install openjdk-17`, then `bash tools/make-signing-key.sh`). The script prints the four secret values. Keep the `.jks` file and the values somewhere safe: if the key is lost, installed copies can no longer be updated.
+2. In the repository: Settings > Secrets and variables > Actions > New repository secret. Add:
+   - `RELEASE_KEYSTORE_BASE64`
    - `RELEASE_KEYSTORE_PASSWORD`
    - `RELEASE_KEY_ALIAS`
    - `RELEASE_KEY_PASSWORD`
-4. A tag-triggered workflow (for example `v0.2.0`) decodes the keystore to a temporary file, builds `assembleRelease` with the signing values passed as environment variables, verifies the APK with `apksigner verify`, uploads it as a workflow artifact, and deletes the temporary keystore. The keystore and passwords are never written to the repository or logs.
-5. Publishing a GitHub Release from that artifact is a separate manual step that waits for approval.
 
-## Before the first release
+The keystore is never written to the repository; the workflow decodes it to a temporary file, signs, verifies the APK with `apksigner`, and deletes the file.
 
-- Run the hardware tests in TESTING.md and record results.
-- Decide the version (versionCode and versionName in app/build.gradle.kts).
-- Confirm the license of the bundled default sound (see README Credits).
-- Decide whether R8 minification should be enabled for release (currently not verified).
+## Making a release
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, and add `RELEASE-NOTES-<versionName>.md` (used as the release text).
+2. Actions > Release > Run workflow. Leave "pre-release" off for a main release. The in-app updater skips pre-releases unless the user turned them on in the update screen.
+3. The workflow runs the unit tests, builds the signed APK, verifies it, and creates the release `v<versionName>` with the APK attached. It stops if that tag already exists.
+
+## Notes
+
+- CI debug APKs (the `CI` workflow) use a throwaway debug key and cannot update a release install.
+- R8 minification is off because it has not been tested on a device.
+- Keep the hardware tests in `docs/TESTING.md` up to date before calling a release final.

@@ -82,6 +82,12 @@ class DeviceActions(
     private val notes = mutableStateMapOf<String, String>()
     private val noRing = mutableStateMapOf<String, Boolean>()
 
+    /**
+     * The device whose read just finished with data. The list does not show read values itself: the device sheet opens
+     * for this device (see NearbyDialogs), which clears it.
+     */
+    var readReady by mutableStateOf<NearbyDevice?>(null)
+
     /** Address of the device ringing now, if any. */
     var ringing by mutableStateOf<String?>(null)
         private set
@@ -95,12 +101,6 @@ class DeviceActions(
 
     /** One line about the latest read or ring on this device, for the list row and the details. */
     fun note(address: String): String? = notes[address]
-
-    /** The values a successful read found, as readable lines ("Battery Level: 80%"), skipping ones the device refused. */
-    fun readLines(address: String): List<String> =
-        (results[address] as? GattResult.Success)?.items.orEmpty()
-            .filter { it.value.isNotBlank() && !it.value.startsWith("(") }
-            .map { (it.label ?: it.characteristic) + ": " + it.value }
 
     fun canRing(device: NearbyDevice, identity: DeviceIdentity?): Boolean =
         RingSupport.likely(device, identity, noRing[device.address] == true)
@@ -120,6 +120,7 @@ class DeviceActions(
                     val model = result.items.firstOrNull { it.characteristic == "2a24" }?.value
                     nearby.saveRead(address, name, model)
                     notes.remove(address)
+                    readReady = device
                 }
                 is GattResult.Failure -> notes[address] = result.reason
             }

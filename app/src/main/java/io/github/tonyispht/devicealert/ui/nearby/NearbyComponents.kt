@@ -47,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -212,9 +213,6 @@ fun CompactDeviceRow(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
-                actions?.readLines(device.address)?.takeIf { it.isNotEmpty() }?.let { lines ->
-                    Text(lines.joinToString("\n"), style = MaterialTheme.typography.labelMedium, color = Neon.Green)
-                }
                 actions?.note(device.address)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
             Text("${device.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
@@ -238,6 +236,14 @@ fun NearbyDialogs(
     onPick: (MatchType, String, String) -> Unit,
     actions: DeviceActions = rememberDeviceActions(viewModel),
 ) {
+    // A finished "read details" opens the device sheet, where the values are shown, like Locate opens its own screen.
+    val readReady = actions.readReady
+    LaunchedEffect(readReady) {
+        if (readReady != null) {
+            if (ui.locating == null && ui.picked?.address != readReady.address) ui.picked = readReady
+            actions.readReady = null
+        }
+    }
     ui.picked?.let { start ->
         val live by remember(start.address) { viewModel.live(start.address) }.collectAsStateWithLifecycle(initialValue = start)
         val device = live ?: start
