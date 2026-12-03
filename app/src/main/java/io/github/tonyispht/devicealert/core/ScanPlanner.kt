@@ -30,16 +30,25 @@ sealed interface ScanPlan {
 object ScanPlanner {
 
     /** [trackerWatch]: the opt-in unknown-tracker alert wants a broad scan while the screen is on, even with no entries. */
-    fun plan(entries: List<WatchEntry>, screenOn: Boolean, trackerWatch: Boolean = false, trackerScreenOff: Boolean = false): ScanPlan {
+    fun plan(
+        entries: List<WatchEntry>,
+        screenOn: Boolean,
+        trackerWatch: Boolean = false,
+        trackerScreenOff: Boolean = false,
+        newDeviceSoundScreenOff: Boolean = false,
+    ): ScanPlan {
         val enabled = entries.filter { it.enabled }
         if (trackerWatch && screenOn) return ScanPlan.Broad
         val trackerFilters = if (trackerWatch && trackerScreenOff) TRACKER_FILTERS else emptyList()
-        if (enabled.isEmpty() && trackerFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
+        // Android does not deliver unfiltered scan results with the screen off, so the new-device sound listens through
+        // hardware filters for the biggest phone and accessory makers instead.
+        val soundFilters = if (newDeviceSoundScreenOff && !screenOn) NEW_DEVICE_FILTERS else emptyList()
+        if (enabled.isEmpty() && trackerFilters.isEmpty() && soundFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
 
         if (screenOn && enabled.any { it.matchType == MatchType.MAC || it.needsSoftwareMatching }) {
             return ScanPlan.Broad
         }
-        val filters = (filterSpecs(enabled) + trackerFilters).distinct().sortedWith(FILTER_ORDER)
+        val filters = (filterSpecs(enabled) + trackerFilters + soundFilters).distinct().sortedWith(FILTER_ORDER)
         return if (filters.isEmpty()) ScanPlan.None(NoScanReason.WAITING_FOR_SCREEN_ON) else ScanPlan.Filtered(filters)
     }
 
@@ -69,6 +78,12 @@ object ScanPlanner {
 
     /** Companies whose trackers the unknown-tracker alert watches for with the screen off: Apple (Find My) and Samsung (SmartTag). */
     val TRACKER_FILTERS = listOf(FilterSpec(manufacturerId = 0x004C), FilterSpec(manufacturerId = 0x0075))
+
+    /** Companies the screen-off new-device sound listens for: Apple, Samsung, Microsoft and Google. */
+    val NEW_DEVICE_FILTERS = listOf(
+        FilterSpec(manufacturerId = 0x004C), FilterSpec(manufacturerId = 0x0075),
+        FilterSpec(manufacturerId = 0x0006), FilterSpec(manufacturerId = 0x00E0),
+    )
 
     const val FILTER_WARNING_THRESHOLD = 8
 }

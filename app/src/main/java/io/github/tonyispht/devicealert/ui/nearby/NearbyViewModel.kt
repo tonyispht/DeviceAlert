@@ -46,6 +46,7 @@ class NearbyViewModel(
     private val onSensorAlert: (io.github.tonyispht.devicealert.core.Detection) -> Unit,
     private val userRules: io.github.tonyispht.devicealert.data.UserRuleRepository,
     private val collector: io.github.tonyispht.devicealert.data.CollectionCollector,
+    private val hiddenDevices: io.github.tonyispht.devicealert.data.HiddenDeviceRepository,
 ) : ViewModel() {
 
     /** Changes whenever the rules change (taught or downloaded), so lists can look their titles up again. */
@@ -110,6 +111,18 @@ class NearbyViewModel(
 
     fun unmarkMine(address: String) {
         viewModelScope.launch { ignoredDevices.remove(address) }
+    }
+
+    /** Devices the user chose to ignore. They are left out of the list and never play the new-device sound. */
+    val hidden: StateFlow<IgnoredDevices> =
+        hiddenDevices.hidden.stateIn(viewModelScope, SharingStarted.Eagerly, IgnoredDevices())
+
+    fun hideDevice(address: String, label: String) {
+        viewModelScope.launch { hiddenDevices.add(address, label) }
+    }
+
+    fun unhideDevice(address: String) {
+        viewModelScope.launch { hiddenDevices.remove(address) }
     }
 
     private val _devices = MutableStateFlow<List<NearbyDevice>>(emptyList())
@@ -246,8 +259,10 @@ class NearbyViewModel(
         }
         // Watch every scanner update, not the slower list refresh, so a new device is announced immediately.
         viewModelScope.launch {
-            scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address)) _newDeviceEvents.tryEmit(1) } }
+            scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address) && !hidden.value.contains(it.address)) _newDeviceEvents.tryEmit(1) } }
         }
+        // Hiding or showing a device changes the list at once, even while it is paused.
+        viewModelScope.launch { hidden.collect { refresh() } }
         viewModelScope.launch { establishedHistory = runCatching { seenDevices.count() >= ESTABLISHED_ROWS }.getOrDefault(false) }
         // Devices the collection just gained are announced as new, once the collection is no longer nearly empty.
         viewModelScope.launch {
@@ -288,8 +303,10 @@ class NearbyViewModel(
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
-        val all = scanner.devices.value.map { withResolved(it) }
-        trackNearby(all)
+        val everything = scanner.devices.value.map { withResolved(it) }
+        trackNearby(everything)
+        val hiddenNow = hidden.value
+        val all = if (hiddenNow.entries.isEmpty()) everything else everything.filterNot { hiddenNow.contains(it.address) }
         var visible = all.filter { !_hideUnnamed.value || !shownName(it).isNullOrBlank() }
         _categoryCounts.value = visible.mapNotNull { DeviceCategory.of(identify(it).type) }.groupingBy { it }.eachCount()
         _category.value?.let { wanted -> visible = visible.filter { DeviceCategory.of(identify(it).type) == wanted } }

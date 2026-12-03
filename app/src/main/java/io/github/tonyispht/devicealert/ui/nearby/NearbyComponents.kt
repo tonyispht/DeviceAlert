@@ -281,6 +281,10 @@ fun NearbyDialogs(
                 matches = matchesFor(device, entries, identity),
                 tracker = device.address in flaggedTrackers,
                 mine = mine,
+                onHide = {
+                    viewModel.hideDevice(device.address, custom?.name ?: device.name ?: identity.title ?: "")
+                    ui.picked = null
+                },
                 onToggleMine = {
                     if (mine) viewModel.unmarkMine(device.address)
                     else viewModel.markMine(device.address, custom?.name ?: device.name ?: identity.title ?: "")
@@ -340,6 +344,7 @@ private fun DeviceSheet(
     tracker: Boolean,
     mine: Boolean,
     onToggleMine: () -> Unit,
+    onHide: () -> Unit,
     onAddRule: (DeviceRule) -> Unit,
     now: Long,
     onLocate: () -> Unit,
@@ -447,6 +452,10 @@ private fun DeviceSheet(
                 }
                 InfoTip(stringResource(R.string.nearby_mine_note), title = stringResource(R.string.nearby_mine))
             }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onHide, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nearby_hide)) }
+            InfoTip(stringResource(R.string.nearby_hide_note), title = stringResource(R.string.nearby_hide))
         }
         if (linkedRows.isNotEmpty()) {
             Column {

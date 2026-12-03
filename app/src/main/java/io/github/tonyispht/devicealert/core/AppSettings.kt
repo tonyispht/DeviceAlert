@@ -52,4 +52,6 @@ data class AppSettings(
     val collectionCap: Int = CollectionRetention.DEFAULT_CAP,
     /** Forget collected devices not seen for this many days (favorites excepted). 0 keeps them forever. */
     val collectionMaxAgeDays: Int = 0,
+    /** Keep the screen on while the app is open. Off by default; uses more battery. */
+    val keepScreenOn: Boolean = false,
 )

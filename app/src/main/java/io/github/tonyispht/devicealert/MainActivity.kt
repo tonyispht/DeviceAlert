@@ -7,7 +7,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import io.github.tonyispht.devicealert.alert.AlertNotifications
+import android.view.WindowManager
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import io.github.tonyispht.devicealert.ui.AppRoot
@@ -26,6 +31,16 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 val enabled = runCatching { app.container.settingsRepository.settings.first().soundEnabled }.getOrDefault(true)
                 io.github.tonyispht.devicealert.alert.IntroSound.playOnce(applicationContext, enabled)
+            }
+        }
+        // "Keep screen always on": the window flag only holds while this screen is showing.
+        val keepOnSettings = (application as DeviceAlertApp).container.settingsRepository.settings
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                keepOnSettings.map { it.keepScreenOn }.distinctUntilChanged().collect { on ->
+                    if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
             }
         }
         setContent {

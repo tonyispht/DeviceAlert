@@ -55,6 +55,7 @@ class SettingsViewModel(
     private val rulesUpdater: io.github.tonyispht.devicealert.update.RulesUpdater,
     private val seenDevices: io.github.tonyispht.devicealert.data.SeenDeviceRepository,
     private val collector: io.github.tonyispht.devicealert.data.CollectionCollector,
+    private val hiddenDevices: io.github.tonyispht.devicealert.data.HiddenDeviceRepository,
 ) : ViewModel() {
 
     /** Devices in the collection. */
@@ -120,6 +121,18 @@ class SettingsViewModel(
 
     fun unignore(address: String) {
         viewModelScope.launch { ignoredDevices.remove(address) }
+    }
+
+    /** Devices ignored from the scanner list. */
+    val hidden: StateFlow<IgnoredDevices> =
+        hiddenDevices.hidden.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IgnoredDevices())
+
+    fun unhide(address: String) {
+        viewModelScope.launch { hiddenDevices.remove(address) }
+    }
+
+    fun setKeepScreenOn(value: Boolean) {
+        viewModelScope.launch { repository.setKeepScreenOn(value) }
     }
 
     fun setTrackerScreenOff(value: Boolean) {

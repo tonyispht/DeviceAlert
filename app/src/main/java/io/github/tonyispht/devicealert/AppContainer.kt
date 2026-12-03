@@ -45,6 +45,7 @@ class AppContainer(context: Context) {
     val settingsRepository: SettingsRepository = SettingsRepository(context)
     val deviceNameRepository: DeviceNameRepository = DeviceNameRepository(context)
     val ignoredDeviceRepository: IgnoredDeviceRepository = IgnoredDeviceRepository(context)
+    val hiddenDeviceRepository = io.github.tonyispht.devicealert.data.HiddenDeviceRepository(context)
     val seenDeviceRepository: SeenDeviceRepository = SeenDeviceRepository(database.seenDeviceDao())
     val resolvedNameRepository = io.github.tonyispht.devicealert.data.ResolvedNameRepository(database.resolvedNameDao())
     val sensorRepository = io.github.tonyispht.devicealert.data.SensorRepository(database.sensorDao())

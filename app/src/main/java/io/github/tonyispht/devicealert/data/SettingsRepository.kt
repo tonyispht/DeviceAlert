@@ -54,6 +54,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             snoozeMinutes = (p[Keys.SNOOZE_MINUTES] ?: defaults.snoozeMinutes).coerceIn(MIN_SNOOZE_MINUTES, MAX_SNOOZE_MINUTES),
             collectionCap = p[Keys.COLLECTION_CAP]?.takeIf { it in CollectionRetention.CAPS } ?: defaults.collectionCap,
             collectionMaxAgeDays = p[Keys.COLLECTION_AGE]?.takeIf { it in CollectionRetention.AGE_DAYS } ?: defaults.collectionMaxAgeDays,
+            keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
         )
     }
 
@@ -138,11 +139,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.TRACKER] = value }
     }
 
+    suspend fun setKeepScreenOn(value: Boolean) {
+        store.edit { it[Keys.KEEP_SCREEN_ON] = value }
+    }
+
     suspend fun setScreenFlash(value: Boolean) {
         store.edit { it[Keys.SCREEN_FLASH] = value }
     }
 
     private object Keys {
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val COLLECTION_CAP = intPreferencesKey("collection_cap")
         val COLLECTION_AGE = intPreferencesKey("collection_max_age_days")
         val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")

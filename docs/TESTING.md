@@ -267,6 +267,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P30-1 | Nav buttons at top | Open Home. | Watch, History, Sensors, Collect, Settings sit directly under the title, above the status card; every label fully readable, none clipped. | Not tested |
 | P30-2 | Long names wrap | Look at long-named rows (Nearby Info, Find My network, Motorola Mobility…). | Names and detail lines wrap onto extra lines instead of ending in "…". | Not tested |
 | P30-3 | Status card text | Start monitoring; read the status card. | Scanner and Last detection text wraps fully, no "…". | Not tested |
+| P31-1 | New-device sound, screen off | Settings: switch on "Sound when a new device is found" and Alert sounds. Start monitoring, turn the screen off, then switch on a Samsung, Apple, Microsoft or Google device that has not been seen since monitoring started. | The chosen sound plays once for it with the screen off. Nothing plays when the switch is off. Devices from other makers sound only after the screen is turned on. | Not tested |
+| P31-2 | Screen-off sound skips random addresses | Same setup; keep an AirTag or iPhone nearby with the screen off for a few minutes. | The sound does not repeat over and over for the same Apple device as its address changes. | Not tested |
+| P31-3 | Keep screen always on | Settings: switch on Keep screen always on; leave the app open and idle past the phone's screen timeout; switch it off and wait again. | With the switch on the display stays on while the app is showing; with it off the screen times out as usual. | Not tested |
+| P31-4 | Ignore a device | Tap a device in the scan list, choose "Ignore this device (hide from list)". Then Settings > Hidden devices > Show. | The device leaves the list at once (also while paused) and makes no new-device sound; Show brings it back; it still appears in Collection. | Not tested |
 
 ## Log template
 

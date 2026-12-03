@@ -273,6 +273,29 @@ fun SettingsScreen(
                 InfoTip(stringResource(R.string.settings_tracker_off_text), title = stringResource(R.string.settings_tracker_off_switch))
                 Switch(checked = settings.trackerScreenOff, onCheckedChange = null, enabled = settings.trackerAlerts)
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.keepScreenOn, role = Role.Switch, onValueChange = viewModel::setKeepScreenOn),
+            ) {
+                Text(stringResource(R.string.settings_keep_screen_on), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                InfoTip(stringResource(R.string.settings_keep_screen_on_text), title = stringResource(R.string.settings_keep_screen_on))
+                Switch(checked = settings.keepScreenOn, onCheckedChange = null)
+            }
+            val hiddenDevices by viewModel.hidden.collectAsStateWithLifecycle()
+            if (hiddenDevices.entries.isNotEmpty()) {
+                TitleWithTip(stringResource(R.string.settings_hidden_title, hiddenDevices.entries.size), stringResource(R.string.settings_hidden_text))
+                hiddenDevices.entries.forEach { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            listOf(d.label, d.address).filter { it.isNotEmpty() }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                        )
+                        TextButton(onClick = { viewModel.unhide(d.address) }) { Text(stringResource(R.string.settings_hidden_show)) }
+                    }
+                }
+            }
             val ignored by viewModel.ignored.collectAsStateWithLifecycle()
             if (ignored.entries.isNotEmpty()) {
                 TitleWithTip(stringResource(R.string.settings_ignored_title, ignored.entries.size), stringResource(R.string.settings_ignored_text))

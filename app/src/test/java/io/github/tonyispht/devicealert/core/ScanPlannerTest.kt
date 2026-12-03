@@ -88,4 +88,20 @@ class ScanPlannerTest {
         assertTrue(before != after)
         assertEquals(before, ScanPlanner.plan(listOf(name(1)), false))
     }
+
+    @Test fun newDeviceSoundListensWithScreenOffEvenWithNoEntries() {
+        val off = ScanPlanner.plan(emptyList(), screenOn = false, newDeviceSoundScreenOff = true)
+        assertEquals(ScanPlan.Filtered(ScanPlanner.NEW_DEVICE_FILTERS.sortedWith(compareBy({ it.address ?: "" }, { it.name ?: "" }, { it.manufacturerId ?: -1 }))), off)
+    }
+
+    @Test fun newDeviceSoundAddsNothingWithScreenOnOrWhenSwitchedOff() {
+        assertEquals(ScanPlan.None(NoScanReason.NO_ENTRIES), ScanPlanner.plan(emptyList(), screenOn = true, newDeviceSoundScreenOff = true))
+        assertEquals(ScanPlan.None(NoScanReason.NO_ENTRIES), ScanPlanner.plan(emptyList(), screenOn = false, newDeviceSoundScreenOff = false))
+    }
+
+    @Test fun newDeviceSoundFiltersJoinTheWatchListFilters() {
+        val plan = ScanPlanner.plan(listOf(name(1)), screenOn = false, newDeviceSoundScreenOff = true) as ScanPlan.Filtered
+        assertTrue(plan.filters.any { it.name == "Dev1" })
+        assertTrue(plan.filters.containsAll(ScanPlanner.NEW_DEVICE_FILTERS))
+    }
 }

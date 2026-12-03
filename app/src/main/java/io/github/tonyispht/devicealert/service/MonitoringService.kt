@@ -54,6 +54,9 @@ class MonitoringService : Service() {
     private lateinit var classic: ClassicDiscovery
     private val trackerWatch = io.github.tonyispht.devicealert.core.TrackerWatch()
     private var ignored = io.github.tonyispht.devicealert.core.IgnoredDevices()
+    private var hidden = io.github.tonyispht.devicealert.core.IgnoredDevices()
+    /** Addresses already heard by this service run, so each device makes the new-device sound once. */
+    private val heardAddresses = HashSet<String>()
 
     private val screenOn = MutableStateFlow(true)
     private var settings = AppSettings()
@@ -169,6 +172,7 @@ class MonitoringService : Service() {
         registerReceivers()
         controller.start()
         scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it } }
+        scope.launch { container.hiddenDeviceRepository.hidden.collect { hidden = it } }
 
         // Debounce so rapid watch list edits do not cause a burst of scan restarts.
         scope.launch {
@@ -194,7 +198,13 @@ class MonitoringService : Service() {
         tracker.goneMillis = newSettings.goneSeconds * 1000L
         processor.setEntries(entries)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
-        controller.setPlan(ScanPlanner.plan(entries, screen, newSettings.trackerAlerts, newSettings.trackerScreenOff), newSettings.scanMode, screen)
+        controller.setPlan(
+            ScanPlanner.plan(
+                entries, screen, newSettings.trackerAlerts, newSettings.trackerScreenOff,
+                newDeviceSoundScreenOff = newSettings.newDeviceSound && newSettings.soundEnabled,
+            ),
+            newSettings.scanMode, screen,
+        )
         classic.update(
             shouldRun = ClassicDiscoveryPlan.shouldRun(newSettings.classicDiscovery, entries.count { it.enabled }),
             isScreenOn = screen,
@@ -208,8 +218,22 @@ class MonitoringService : Service() {
             observation.manufacturerHex, observation.serviceUuids,
         )
         if (settings.trackerAlerts) checkTracker(observation)
+        playNewDeviceSound(observation)
         val detection = processor.process(observation) ?: return
         onDetection(detection)
+    }
+
+    /**
+     * The new-device sound while the screen is off (the app screen plays it when it is on). Each device sounds once per
+     * service run; devices with a changing random address are skipped, or one Apple device would sound again and again.
+     */
+    private fun playNewDeviceSound(o: io.github.tonyispht.devicealert.core.Observation) {
+        if (heardAddresses.size > MAX_HEARD_ADDRESSES) heardAddresses.clear()
+        if (!heardAddresses.add(o.address)) return
+        if (screenOn.value || !settings.newDeviceSound || !settings.soundEnabled) return
+        if (hidden.contains(o.address) || io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(o.address)) return
+        io.github.tonyispht.devicealert.alert.NewDeviceSound.get(this)
+            .play(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse(settings.newDeviceSoundKind))
     }
 
     /** Unknown-tracker alert: a tracker-type signal that stays near for a long time. */
@@ -295,6 +319,7 @@ class MonitoringService : Service() {
         private const val ACTION_STOP = "io.github.tonyispht.devicealert.action.STOP"
         private const val EDIT_DEBOUNCE_MILLIS = 500L
         private const val PUBLISH_PERIOD_MILLIS = 5_000L
+        private const val MAX_HEARD_ADDRESSES = 5_000
 
         fun startIntent(context: Context) = Intent(context, MonitoringService::class.java).setAction(ACTION_START)
 

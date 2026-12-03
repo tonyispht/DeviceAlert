@@ -200,6 +200,13 @@
     <string name="settings_tracker_off_text">Uses hardware filters for Apple and Samsung devices so the tracker alert keeps working with the screen off. The app is woken for every Apple or Samsung device in range, so it uses noticeably more battery. Needs the unknown tracker alert on. Not every phone handles it well.</string>
     <string name="settings_ignored_title">Ignored devices (%1$d)</string>
     <string name="settings_ignored_text">Devices you marked "this is mine". They never raise the tracker alert. Remove one to watch it again.</string>
+    <string name="settings_keep_screen_on">Keep screen always on</string>
+    <string name="settings_keep_screen_on_text">While the app is open and on screen, the display never turns off. Uses more battery. Monitoring with the screen off is not affected.</string>
+    <string name="nearby_hide">Ignore this device (hide from list)</string>
+    <string name="nearby_hide_note">Hides this address from the scanner list and stops the new-device sound for it. It still shows in the device collection. Devices that change address regularly, such as Apple devices, may come back under a new address. Bring one back under Settings.</string>
+    <string name="settings_hidden_title">Hidden devices (%1$d)</string>
+    <string name="settings_hidden_text">Devices you chose to ignore. They are left out of the scanner list. Tap Show to list one again.</string>
+    <string name="settings_hidden_show">Show</string>
     <string name="settings_ignored_remove">Remove</string>
     <string name="form_rule_screen_off">Also works with the screen off, through a hardware filter for this device\'s company. That wakes the app for every device from that company, which uses more battery.</string>
     <string name="tile_label">DeviceAlert</string>
