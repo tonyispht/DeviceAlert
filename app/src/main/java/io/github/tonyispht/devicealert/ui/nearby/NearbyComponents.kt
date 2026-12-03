@@ -153,7 +153,20 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
 
 /** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
 @Composable
-fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName: String?, linkedCount: Int, tracker: Boolean, isNew: Boolean, watched: Boolean, now: Long, model: String? = null, onClick: () -> Unit) {
+fun CompactDeviceRow(
+    device: NearbyDevice,
+    identity: DeviceIdentity,
+    customName: String?,
+    linkedCount: Int,
+    tracker: Boolean,
+    isNew: Boolean,
+    watched: Boolean,
+    now: Long,
+    model: String? = null,
+    actions: DeviceActions? = null,
+    onLocate: () -> Unit = {},
+    onClick: () -> Unit,
+) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
     val heat = heatColor(strength)
     val inferred = device.name.isNullOrBlank()
@@ -199,8 +212,10 @@ fun CompactDeviceRow(device: NearbyDevice, identity: DeviceIdentity, customName:
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+                actions?.note(device.address)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
             Text("${device.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
+            if (actions != null) DeviceActionIcons(device, identity, actions, onLocate)
         }
         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
             drawRect(Neon.Line.copy(alpha = 0.3f))
@@ -218,6 +233,7 @@ fun NearbyDialogs(
     entries: List<WatchEntry>,
     now: Long,
     onPick: (MatchType, String, String) -> Unit,
+    actions: DeviceActions = rememberDeviceActions(viewModel),
 ) {
     ui.picked?.let { start ->
         val live by remember(start.address) { viewModel.live(start.address) }.collectAsStateWithLifecycle(initialValue = start)
@@ -262,7 +278,9 @@ fun NearbyDialogs(
                 },
                 onAddRule = { rule -> ui.picked = null; onPick(MatchType.DEVICE_RULE, rule.encode(), custom?.name ?: rule.value) },
                 now = now,
-                onLocate = { ui.picked = null; ui.locating = device },
+                onLocate = { actions.stopRing(); ui.picked = null; ui.locating = device },
+                actions = actions,
+                canRing = actions.canRing(device, identity),
                 onAddAddress = { ui.picked = null; onPick(MatchType.MAC, device.address, custom?.name ?: device.name ?: identity.title ?: "") },
                 onAddName = { name -> ui.picked = null; onPick(MatchType.NAME, name, custom?.name ?: name) },
                 onRemove = { ui.removing = it },
@@ -319,6 +337,8 @@ private fun DeviceSheet(
     onAddAddress: () -> Unit,
     onAddName: (String) -> Unit,
     onRemove: (WatchEntry) -> Unit,
+    actions: DeviceActions,
+    canRing: Boolean,
     suggestions: List<io.github.tonyispht.devicealert.core.devicedb.DeviceSuggestion> = emptyList(),
     model: String? = null,
     onRead: (String?, String?) -> Unit = { _, _ -> },
@@ -382,7 +402,7 @@ private fun DeviceSheet(
 
         WhatIsThis(device, identity, suggestions, patterns, onTeach)
 
-        DeviceDataPanels(device, model, onRead)
+        DeviceDataPanels(device, actions)
 
         NeonPanel(Modifier.fillMaxWidth(), accent = heat) {
             Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -431,9 +451,20 @@ private fun DeviceSheet(
             }
         }
 
-        Button(onClick = onLocate, enabled = inRange, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.nearby_sheet_locate).uppercase())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onLocate, enabled = inRange, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.nearby_sheet_locate).uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (canRing) {
+                val ringingHere = actions.ringing == device.address
+                OutlinedButton(
+                    onClick = { actions.toggleRing(device) },
+                    enabled = inRange && actions.ringBusy == null,
+                ) { Text(stringResource(if (ringingHere) R.string.locate_ring_stop else R.string.locate_ring).uppercase()) }
+                InfoTip(stringResource(R.string.nearby_ring_note), title = stringResource(R.string.locate_ring))
+            }
         }
+        actions.note(device.address)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Neon.Cyan) }
 
         if (matches.isEmpty()) {
             Text(stringResource(R.string.nearby_sheet_not_watched), style = MaterialTheme.typography.titleSmall)
@@ -546,13 +577,12 @@ internal fun statusText(status: NearbyStatus): Int = when (status) {
 
 /** Decoded readings, the raw advertisement, and the optional "connect and read" for one device. */
 @Composable
-private fun DeviceDataPanels(device: NearbyDevice, model: String?, onRead: (String?, String?) -> Unit) {
+private fun DeviceDataPanels(device: NearbyDevice, actions: DeviceActions) {
     val context = LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val readings = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex) }
     var showRaw by rememberSaveable(device.address) { mutableStateOf(false) }
-    var gatt by remember(device.address) { mutableStateOf<GattResult?>(null) }
-    var reading by remember(device.address) { mutableStateOf(false) }
+    val gatt = actions.result(device.address)
+    val reading = actions.isReading(device.address)
 
     if (readings.isNotEmpty()) {
         NeonPanel(Modifier.fillMaxWidth(), accent = Neon.Green) {
@@ -576,22 +606,8 @@ private fun DeviceDataPanels(device: NearbyDevice, model: String?, onRead: (Stri
             Text(stringResource(if (showRaw) R.string.data_raw_hide else R.string.data_raw_show))
         }
         OutlinedButton(
-            enabled = !reading,
-            onClick = {
-                reading = true
-                gatt = null
-                scope.launch {
-                    val result = GattReader(context.applicationContext).read(device.address)
-                    gatt = result
-                    if (result is GattResult.Success) {
-                        onRead(
-                            result.items.firstOrNull { it.characteristic == "2a00" }?.value,
-                            result.items.firstOrNull { it.characteristic == "2a24" }?.value,
-                        )
-                    }
-                    reading = false
-                }
-            },
+            enabled = !reading && device.connectable,
+            onClick = { actions.read(device) },
             modifier = Modifier.weight(1f),
         ) { Text(stringResource(if (reading) R.string.data_gatt_reading else R.string.data_gatt_read)) }
         InfoTip(stringResource(R.string.data_gatt_note), title = stringResource(R.string.data_gatt_read))

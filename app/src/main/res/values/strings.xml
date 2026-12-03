@@ -428,6 +428,7 @@
     <string name="locate_compass_reset">Reset directions</string>
     <string name="locate_walk">Walk map</string>
     <string name="locate_walk_wait">Walk around. The map fills in as the GPS finds you and the signal changes.</string>
+    <string name="nearby_ring_note">Makes the device beep using the standard Immediate Alert service, which keyfobs, some watches and some trackers support. It connects to the device and may fail if it is paired to another phone, needs pairing, or does not support it (AirTag, Tile and Fast Pair devices use their own apps). Not every device that shows the Ring button supports it.</string>
     <string name="locate_ring">Ring</string>
     <string name="locate_ring_stop">Stop ring</string>
     <string name="locate_done">Done</string>

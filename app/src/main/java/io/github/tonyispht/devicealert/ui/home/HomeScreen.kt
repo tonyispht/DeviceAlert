@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import kotlinx.coroutines.delay
 import io.github.tonyispht.devicealert.ui.nearby.rememberNearbyUiState
+import io.github.tonyispht.devicealert.ui.nearby.rememberDeviceActions
 import io.github.tonyispht.devicealert.ui.nearby.matchesFor
 import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
 import io.github.tonyispht.devicealert.ui.nearby.NearbyDialogs
@@ -102,6 +103,7 @@ fun HomeScreen(
     val trackers by nearby.trackers.collectAsStateWithLifecycle()
     val newDevices by nearby.newDevices.collectAsStateWithLifecycle()
     val ui = rememberNearbyUiState()
+    val actions = rememberDeviceActions(nearby)
     val now by produceState(MonotonicClock.nowMillis()) {
         while (true) {
             delay(1_000)
@@ -244,12 +246,12 @@ fun HomeScreen(
                 }
                 items(devices, key = { it.address }) { device ->
                     val identity = remember(device, models[device.address], revision) { nearby.identify(device) }
-                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, entries, identity).isNotEmpty(), now, models[device.address]) { ui.picked = device }
+                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, entries, identity).isNotEmpty(), now, models[device.address], actions, onLocate = { actions.stopRing(); ui.locating = device }) { ui.picked = device }
                 }
             }
         }
     }
-    NearbyDialogs(nearby, ui, entries, now, onPickDevice)
+    NearbyDialogs(nearby, ui, entries, now, onPickDevice, actions)
 }
 
 /** The phone's time and battery level, kept current without polling the battery. */
