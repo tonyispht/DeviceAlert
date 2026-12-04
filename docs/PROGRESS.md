@@ -151,3 +151,9 @@ Export list button on the watch list sends the list as plain text through the sh
 ## Bug fixed: Add device closing instantly
 
 Owner report: after adding a device once, Add flashed and went straight back to the watch list. Cause: the form ViewModel was kept under the same key for every new device, so the second Add reused the finished one, which was still marked saved and closed the form. Same for editing an entry twice. Fix: the key now includes a counter that increases each time the form opens. Verified by build only; hardware test P8-3.
+
+## Vehicle Wi-Fi (0.22.0)
+
+- Optional (Settings, off by default) Cars screen listing nearby Wi-Fi networks that look like vehicles. Pure logic in `core/VehicleWifi.kt` (name rules, vendor rules, `WifiNetworkBook`), unit tested in `VehicleWifiTest`. Android side in `scan/WifiScanner.kt`: `WifiManager.startScan` every 32 s plus `SCAN_RESULTS_AVAILABLE_ACTION`, only while the screen is shown. Vendor of the BSSID from the bundled OUI table (`DeviceIdentifier.vendorOf`).
+- Not part of monitoring or alerts yet: possible next steps are a "vehicle seen" alert, a watch-list entry by BSSID, and collecting vehicle networks into the collection.
+- Tests P32-1 to P32-5, all Not tested.

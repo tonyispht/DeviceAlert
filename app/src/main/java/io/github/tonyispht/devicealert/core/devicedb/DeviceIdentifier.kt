@@ -157,6 +157,17 @@ class DeviceIdentifier(
 
     fun companyName(id: Int): String? = companies[id]
 
+    /**
+     * Registered vendor of a Wi-Fi or Bluetooth hardware address, or null for an unknown or locally administered
+     * (randomized) address. Used for Wi-Fi access points, whose BSSID is usually the real hardware address.
+     */
+    fun vendorOf(address: String): String? {
+        val mac = MacAddress.normalize(address)?.let { runCatching { it.replace(":", "").toLong(16) }.getOrNull() } ?: return null
+        val firstByte = ((mac ushr 40) and 0xFF).toInt()
+        if (firstByte and 0x03 != 0) return null
+        return oui.lookup(mac)
+    }
+
     private fun compute(ad: AdvertisementInfo): DeviceIdentity {
         val ix = index
         val companyData = ix.companyData; val companyRules = ix.companyRules; val serviceRules = ix.serviceRules

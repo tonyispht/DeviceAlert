@@ -29,6 +29,7 @@ class SettingsRepositoryTest {
         a.setClassicDiscovery(true)
         a.setVibrate(false)
         a.setMonitoringDesired(true)
+        a.setVehicleWifi(true)
         first.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() // "process dies"
 
         val second = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -38,5 +39,6 @@ class SettingsRepositoryTest {
         assertTrue(s.classicDiscovery)
         assertEquals(false, s.vibrate)
         assertTrue(s.monitoringDesired)
+        assertTrue(s.vehicleWifi)
     }
 }

@@ -25,6 +25,7 @@ Each is requested step by step from the Home checklist, with an explanation.
 | `BLUETOOTH_CONNECT` | Read cached device names. Optional. |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Needed by Android for scanning without `neverForLocation`. The app does not read or store your location. Location services (the system switch) must also be on. |
 | `ACCESS_BACKGROUND_LOCATION` | Optional. May be needed for scanning with the screen off on some phones; not yet verified (see `docs/TESTING.md`, P3-3). |
+| `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Optional vehicle Wi-Fi list (Settings, off by default): read the names of nearby Wi-Fi networks and ask Android for a fresh scan. No network is joined. Android also requires precise location for Wi-Fi scan results. |
 | `POST_NOTIFICATIONS` | Show the monitoring status notification. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Run the scanner in the background. |
 | `USE_FULL_SCREEN_INTENT`, `SYSTEM_ALERT_WINDOW` | Optional. Let the neon red alert flash wake the screen over the lock screen and appear while the phone is in use. Granted from Settings, not at install. |
@@ -74,6 +75,7 @@ These apply to the finished app and will also be shown in it.
 - Resuming after a reboot may be refused by Android; the app then shows a notification to open it.
 - Detection can be delayed or missed. Signal strength (RSSI) is not an accurate distance. **Do not use this as a safety-critical alarm.**
 - Force stop ends monitoring until you open the app again.
+- The vehicle Wi-Fi list (Cars screen) only sees cars whose hotspot, dash cam or wireless phone adapter is switched on, and it guesses from network names and hardware makers, which owners can change or copy. It scans only while the Cars screen is open.
 - Phone-maker battery restrictions can stop background scanning. See https://dontkillmyapp.com for device-specific steps.
 
 ## Troubleshooting

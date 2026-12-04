@@ -55,6 +55,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             collectionCap = p[Keys.COLLECTION_CAP]?.takeIf { it in CollectionRetention.CAPS } ?: defaults.collectionCap,
             collectionMaxAgeDays = p[Keys.COLLECTION_AGE]?.takeIf { it in CollectionRetention.AGE_DAYS } ?: defaults.collectionMaxAgeDays,
             keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
+            vehicleWifi = p[Keys.VEHICLE_WIFI] ?: defaults.vehicleWifi,
         )
     }
 
@@ -143,12 +144,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.KEEP_SCREEN_ON] = value }
     }
 
+    suspend fun setVehicleWifi(value: Boolean) {
+        store.edit { it[Keys.VEHICLE_WIFI] = value }
+    }
+
     suspend fun setScreenFlash(value: Boolean) {
         store.edit { it[Keys.SCREEN_FLASH] = value }
     }
 
     private object Keys {
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
+        val VEHICLE_WIFI = booleanPreferencesKey("vehicle_wifi")
         val COLLECTION_CAP = intPreferencesKey("collection_cap")
         val COLLECTION_AGE = intPreferencesKey("collection_max_age_days")
         val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")

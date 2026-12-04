@@ -44,7 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES }
 
 private const val NEW_ENTRY = 0L
 
@@ -152,6 +152,7 @@ fun AppRoot() {
                 onOpenUpdates = { route = Route.UPDATES },
                 onOpenSensors = { route = Route.SENSORS },
                 onOpenCollection = { route = Route.COLLECTION },
+                onOpenVehicles = { route = Route.VEHICLES },
             )
         }
         Route.COLLECTION -> {
@@ -186,6 +187,17 @@ fun AppRoot() {
                 },
             )
             io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
+        }
+        Route.VEHICLES -> {
+            val vm = viewModel<io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel>(factory = viewModelFactory {
+                initializer {
+                    io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel(
+                        io.github.tonyispht.devicealert.scan.WifiScanner(appContext, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)),
+                        MonotonicClock,
+                    ) { bssid -> container.deviceIdentifier.vendorOf(bssid) }
+                }
+            })
+            io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(viewModel = vm, onBack = { route = Route.HOME })
         }
         Route.SENSORS -> {
             val vm = viewModel<io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel>(factory = viewModelFactory {

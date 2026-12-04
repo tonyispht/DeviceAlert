@@ -54,4 +54,6 @@ data class AppSettings(
     val collectionMaxAgeDays: Int = 0,
     /** Keep the screen on while the app is open. Off by default; uses more battery. */
     val keepScreenOn: Boolean = false,
+    /** List nearby Wi-Fi networks that look like they belong to vehicles (Vehicles screen). Off by default. */
+    val vehicleWifi: Boolean = false,
 )

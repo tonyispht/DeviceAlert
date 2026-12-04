@@ -357,6 +357,9 @@
     <string name="error_prefix_invalid">Not a valid prefix. Use 2 to 5 pairs of hex digits, like CC:61:E5.</string>
     <string name="error_prefix_duplicate">This prefix is already on the list.</string>
     <string name="settings_classic_title">Classic Bluetooth (experimental)</string>
+    <string name="settings_vehicle_title">Vehicle Wi-Fi (experimental)</string>
+    <string name="settings_vehicle_switch">Find Wi-Fi networks from vehicles</string>
+    <string name="settings_vehicle_text">Off by default. Adds a Cars screen to Home that scans nearby Wi-Fi networks and lists those that look like they come from vehicles: built-in car hotspots (Tesla, GM, Ford, VW, Audi, BMW, Mercedes and more), dash cams, wireless CarPlay / Android Auto adapters and plug-in car hotspots. It goes by the network name and the maker registered for the network\'s hardware address, so a match is a guess: owners can rename networks and anyone can call a network \"Tesla\". Only cars whose hotspot or Wi-Fi accessory is switched on can be seen. Scans run only while the Cars screen is open (about every 30 seconds, the most Android allows). No network is joined and nothing leaves the phone. Needs precise location and location services, as Wi-Fi scanning on Android always does.</string>
     <string name="settings_classic_switch">Also look for Classic Bluetooth devices</string>
     <string name="settings_classic_text">Off by default. Runs a short Bluetooth inquiry about once a minute (every 3 minutes with the screen off) to find devices that do not advertise over Bluetooth LE, such as some older headsets and speakers. It uses more battery, devices must be discoverable, and it may not work with the screen off. Matching uses the same watch list.</string>
     <string name="export_button">Export list</string>
@@ -535,4 +538,5 @@
     <string name="nav_tile_sensors">Sensors</string>
     <string name="nav_tile_collection">Collect</string>
     <string name="nav_tile_settings">Settings</string>
+    <string name="nav_tile_vehicles">Cars</string>
 </resources>
