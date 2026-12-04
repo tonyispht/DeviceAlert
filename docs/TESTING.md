@@ -276,6 +276,9 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P32-3 | Cars screen, ordinary networks | Open Cars at home; choose "All networks". | Home routers and phone hotspots appear only under Other networks, not as vehicles. Signal and "s ago" update. | Not tested |
 | P32-4 | Cars screen problems | Deny location / turn location off / turn Wi-Fi and Wi-Fi scanning off, then open Cars. | A red panel explains the problem; its button fixes it, and scanning starts when you come back. | Not tested |
 | P32-5 | Scanning stops off screen | Open Cars, then go Back or turn the screen off; check Diagnostics or battery use. | No Wi-Fi scans are requested once the screen is left. | Not tested |
+| P33-1 | Cars in the main list | Switch on vehicle Wi-Fi in Settings, stand near a car hotspot / dash cam, open Home. | The network appears at the top of the nearby list with a car icon, WI-FI tag and make; tapping opens Cars. Pause hides no rows but stops Wi-Fi scans; a type filter other than Vehicles hides it. | Not tested |
+| P33-2 | Category icons | Open Home and Collection with a mix of devices (earbuds, watch, phone, tag, unknown). | Each row starts with a small icon that fits its type; unknown devices show the signal icon; rows stay aligned and text is not cut off. | Not tested |
+| P33-3 | Switch off | Switch vehicle Wi-Fi off and return to Home. | No car rows and no Cars tile; no Wi-Fi scans requested. | Not tested |
 
 ## Log template
 

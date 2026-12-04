@@ -186,6 +186,7 @@ fun CompactDeviceRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            io.github.tonyispht.devicealert.ui.common.CategoryIcon(DeviceCategory.of(identity.type))
             SignalBars(device.rssi)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -748,4 +749,60 @@ private fun TeachBox(
         onClick = { onTeach(patterns[chosen.coerceIn(0, patterns.lastIndex)], type, model); saved = true },
         enabled = type.isNotBlank(), modifier = Modifier.fillMaxWidth(),
     ) { Text(if (saved) "Saved" else "Save this rule") }
+}
+
+/** A vehicle Wi-Fi network in the main list: car icon, signal, network name, make guess, and Wi-Fi details. */
+@Composable
+fun VehicleNetworkRow(network: io.github.tonyispht.devicealert.core.WifiNetwork, now: Long, onClick: () -> Unit) {
+    val m = network.match ?: return
+    val strength = GeigerModel.strength(network.rssi.toDouble())
+    val heat = heatColor(strength)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Neon.Panel.copy(alpha = 0.75f))
+            .clickable(onClick = onClick),
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            drawRect(heat, size = Size(2.dp.toPx(), size.height))
+        }
+        Row(
+            Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            io.github.tonyispht.devicealert.ui.common.TinyIcon(io.github.tonyispht.devicealert.ui.common.CategoryIcons.CAR, "Vehicle Wi-Fi")
+            SignalBars(network.rssi)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        network.ssid.ifEmpty { "(hidden network)" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Neon.Green,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text("WI-FI", style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
+                }
+                Text(
+                    io.github.tonyispht.devicealert.core.VehicleWifi.title(m) + " · " + m.confidence.label,
+                    style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(network.bssid, network.vendor, io.github.tonyispht.devicealert.core.VehicleWifi.band(network.frequencyMhz), ago(now, network.lastSeenMillis)).joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Neon.TextDim,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text("${network.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
+        }
+        Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
+            drawRect(Neon.Line.copy(alpha = 0.3f))
+            drawRect(heat, size = Size(size.width * strength, size.height))
+        }
+    }
 }

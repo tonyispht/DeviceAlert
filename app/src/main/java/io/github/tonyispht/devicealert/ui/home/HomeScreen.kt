@@ -83,6 +83,7 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenWatchList: () -> Unit,
     nearby: NearbyViewModel,
+    vehicles: io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel? = null,
     onPickDevice: (MatchType, String, String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSensors: () -> Unit = {},
@@ -103,6 +104,15 @@ fun HomeScreen(
     val linked by nearby.linked.collectAsStateWithLifecycle()
     val trackers by nearby.trackers.collectAsStateWithLifecycle()
     val newDevices by nearby.newDevices.collectAsStateWithLifecycle()
+    val noNetworks = remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<io.github.tonyispht.devicealert.core.WifiNetwork>()) }
+    val wifiNetworks by (vehicles?.networks ?: noNetworks).collectAsStateWithLifecycle()
+    val nearbyPaused by nearby.paused.collectAsStateWithLifecycle()
+    val nearbyCategory by nearby.category.collectAsStateWithLifecycle()
+    val carsOn = state.settings.vehicleWifi && vehicles != null
+    // Vehicle Wi-Fi networks join the main list while the switch is on and the list is not paused.
+    val carRows = if (carsOn && (nearbyCategory == null || nearbyCategory == io.github.tonyispht.devicealert.core.DeviceCategory.VEHICLES)) {
+        wifiNetworks.filter { it.match != null }
+    } else emptyList()
     val ui = rememberNearbyUiState()
     val actions = rememberDeviceActions(nearby)
     val now by produceState(MonotonicClock.nowMillis()) {
@@ -117,6 +127,10 @@ fun HomeScreen(
         viewModel.refreshReadiness()
         nearby.onResume()
         onPauseOrDispose { nearby.stop() }
+    }
+    LifecycleResumeEffect(carsOn, nearbyPaused) {
+        if (carsOn && !nearbyPaused) vehicles?.onResume()
+        onPauseOrDispose { vehicles?.stop() }
     }
 
     fun openSettings(intent: Intent) {
@@ -242,8 +256,11 @@ fun HomeScreen(
                         ReadinessRow(item, enabledFix = fixEnabled(item, state.readiness)) { fix(item.id) }
                     }
                 }
-                item { NearbyControls(nearby, devices.size) }
-                if (devices.isEmpty()) {
+                item { NearbyControls(nearby, devices.size + carRows.size) }
+                items(carRows, key = { "wifi-" + it.bssid }) { network ->
+                    io.github.tonyispht.devicealert.ui.nearby.VehicleNetworkRow(network, now, onClick = onOpenVehicles)
+                }
+                if (devices.isEmpty() && carRows.isEmpty()) {
                     item { Text(stringResource(R.string.nearby_empty), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim) }
                 }
                 items(devices, key = { it.address }) { device ->

@@ -311,7 +311,8 @@ private fun CollectionRow(
     onToggleFavorite: () -> Unit,
 ) {
     NeonPanel(modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
-        Row(Modifier.padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            io.github.tonyispht.devicealert.ui.common.CategoryIcon(record.category?.let { DeviceCategory.parse(it) } ?: DeviceCategory.of(record.type), Modifier.padding(end = 6.dp))
             Column(Modifier.weight(1f)) {
                 Text(display.ifBlank { stringResource(R.string.collection_unnamed) }, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 val what = listOfNotNull(record.type ?: record.title, record.vendor, record.model).distinct().joinToString(" · ")
