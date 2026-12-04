@@ -166,6 +166,7 @@ fun CompactDeviceRow(
     model: String? = null,
     actions: DeviceActions? = null,
     onLocate: () -> Unit = {},
+    mine: Boolean = false,
     onClick: () -> Unit,
 ) {
     val strength = GeigerModel.strength(device.rssi.toDouble())
@@ -203,6 +204,7 @@ fun CompactDeviceRow(
                     if (isNew) Text(stringResource(R.string.nearby_new_badge), style = MaterialTheme.typography.labelSmall, color = Neon.Green)
                     if (linkedCount > 0) Text(stringResource(R.string.nearby_linked_badge, linkedCount), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
                     if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
+                    if (mine) Text(stringResource(R.string.nearby_mine_badge), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim, fontWeight = FontWeight.Bold)
                 }
                 val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
                 if (model != null) Text(io.github.tonyispht.devicealert.core.devicedb.ModelNames.lookup(model)?.first?.let { "$it · $model" } ?: model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis)

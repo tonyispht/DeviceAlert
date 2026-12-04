@@ -104,6 +104,7 @@ fun HomeScreen(
     val linked by nearby.linked.collectAsStateWithLifecycle()
     val trackers by nearby.trackers.collectAsStateWithLifecycle()
     val newDevices by nearby.newDevices.collectAsStateWithLifecycle()
+    val mineSet by nearby.ignored.collectAsStateWithLifecycle()
     val noNetworks = remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<io.github.tonyispht.devicealert.core.WifiNetwork>()) }
     val wifiNetworks by (vehicles?.networks ?: noNetworks).collectAsStateWithLifecycle()
     val nearbyPaused by nearby.paused.collectAsStateWithLifecycle()
@@ -265,7 +266,7 @@ fun HomeScreen(
                 }
                 items(devices, key = { it.address }) { device ->
                     val identity = remember(device, models[device.address], revision) { nearby.identify(device) }
-                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, entries, identity).isNotEmpty(), now, models[device.address], actions, onLocate = { actions.stopRing(); ui.locating = device }) { ui.picked = device }
+                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, io.github.tonyispht.devicealert.core.MineRules.entriesFor(entries, mineSet.contains(device.address)), identity).isNotEmpty(), now, models[device.address], actions, onLocate = { actions.stopRing(); ui.locating = device }, mine = mineSet.contains(device.address)) { ui.picked = device }
                 }
             }
         }

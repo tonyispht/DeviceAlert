@@ -279,6 +279,10 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P33-1 | Cars in the main list | Switch on vehicle Wi-Fi in Settings, stand near a car hotspot / dash cam, open Home. | The network appears at the top of the nearby list with a car icon, WI-FI tag and make; tapping opens Cars. Pause hides no rows but stops Wi-Fi scans; a type filter other than Vehicles hides it. | Not tested |
 | P33-2 | Category icons | Open Home and Collection with a mix of devices (earbuds, watch, phone, tag, unknown). | Each row starts with a small icon that fits its type; unknown devices show the signal icon; rows stay aligned and text is not cut off. | Not tested |
 | P33-3 | Switch off | Switch vehicle Wi-Fi off and return to Home. | No car rows and no Cars tile; no Wi-Fi scans requested. | Not tested |
+| P34-1 | Mine silences category alerts | Watch the Audio category in Settings, start monitoring, mark your earbuds "This is mine", then bring them in range. | No alert for the earbuds; another audio device still alerts. The earbuds row shows MINE. | Not tested |
+| P34-2 | Mine but on the watch list | Add the same earbuds to the watch list by address (or exact name). | They alert as a watched device again. | Not tested |
+| P34-3 | Mine and new-device sound | Switch on the new-device sound, mark a device as mine, restart the app with it nearby (screen on and off). | No new-device sound for it. | Not tested |
+| P34-4 | My devices in Settings | Settings > My devices > Remove. | The device leaves the list, loses the MINE tag and alerts by category again. | Not tested |
 
 ## Log template
 

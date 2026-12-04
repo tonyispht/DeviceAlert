@@ -28,6 +28,12 @@ class DetectionProcessor(
     /** Identifies a device from its advertisement; used only when a device rule is on the list. */
     private val identify: ((Observation) -> io.github.tonyispht.devicealert.core.devicedb.DeviceIdentity)? = null,
 ) {
+    /**
+     * Devices the user marked "this is mine". They only alert through an entry that names them specifically
+     * (by address or by name); category, type, vendor and address-prefix rules skip them. See [MineRules].
+     */
+    var mine: IgnoredDevices = IgnoredDevices()
+
     private class Seen(var observation: Observation, var entry: WatchEntry, var lastSeen: Long, val address: String)
 
     private val seen = HashMap<String, Seen>()
@@ -44,8 +50,9 @@ class DetectionProcessor(
     /** Returns a [Detection] when this sighting should alert, otherwise null. */
     fun process(rawObservation: Observation): Detection? {
         val observation = enrich(rawObservation)
-        val entry = DeviceMatcher.primaryMatch(entries, observation) ?: return null
         val address = MacAddress.normalize(observation.address) ?: observation.address.uppercase()
+        val pool = MineRules.entriesFor(entries, mine.contains(address))
+        val entry = DeviceMatcher.primaryMatch(pool, observation) ?: return null
         // A device rule alerts once per cooldown for the rule, not per address: random addresses keep changing.
         val key = when {
             CategoryWatch.isCategoryEntry(entry) -> "CAT:${entry.id}:$address" // every device in the category alerts on its own
