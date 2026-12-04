@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Optional: may be needed for scanning with the screen off. Verified only by the hardware test plan. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Optional vehicle Wi-Fi list (Settings, off by default): read nearby Wi-Fi network names and ask for scans.
+         Android also requires ACCESS_FINE_LOCATION for this. No network is joined. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Resume monitoring after a reboot if it was on. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

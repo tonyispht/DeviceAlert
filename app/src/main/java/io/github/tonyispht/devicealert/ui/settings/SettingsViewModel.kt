@@ -135,6 +135,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setKeepScreenOn(value) }
     }
 
+    fun setVehicleWifi(value: Boolean) {
+        viewModelScope.launch { repository.setVehicleWifi(value) }
+    }
+
     fun setTrackerScreenOff(value: Boolean) {
         viewModelScope.launch { repository.setTrackerScreenOff(value) }
     }

@@ -328,6 +328,14 @@ fun SettingsScreen(
             OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.overlaySettingsIntent(flashContext)) }) {
                 Text(stringResource(if (overlayOk) R.string.settings_flash_overlay_ok else R.string.settings_flash_overlay))
             }
+            TitleWithTip(stringResource(R.string.settings_vehicle_title), stringResource(R.string.settings_vehicle_text))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.vehicleWifi, role = Role.Switch, onValueChange = viewModel::setVehicleWifi),
+            ) {
+                Text(stringResource(R.string.settings_vehicle_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = settings.vehicleWifi, onCheckedChange = null)
+            }
             TitleWithTip(stringResource(R.string.settings_classic_title), stringResource(R.string.settings_classic_text))
             Row(
                 verticalAlignment = Alignment.CenterVertically,

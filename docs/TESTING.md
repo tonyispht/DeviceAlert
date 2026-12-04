@@ -271,6 +271,11 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P31-2 | Screen-off sound skips random addresses | Same setup; keep an AirTag or iPhone nearby with the screen off for a few minutes. | The sound does not repeat over and over for the same Apple device as its address changes. | Not tested |
 | P31-3 | Keep screen always on | Settings: switch on Keep screen always on; leave the app open and idle past the phone's screen timeout; switch it off and wait again. | With the switch on the display stays on while the app is showing; with it off the screen times out as usual. | Not tested |
 | P31-4 | Ignore a device | Tap a device in the scan list, choose "Ignore this device (hide from list)". Then Settings > Hidden devices > Show. | The device leaves the list at once (also while paused) and makes no new-device sound; Show brings it back; it still appears in Collection. | Not tested |
+| P32-1 | Vehicle Wi-Fi switch | Settings: switch on "Find Wi-Fi networks from vehicles", go back to Home; switch it off again. | A CARS tile appears next to the other tiles while the switch is on, and disappears when it is off. All tile labels still fit. | Not tested |
+| P32-2 | Cars screen finds a car hotspot | Turn on a car's built-in Wi-Fi hotspot (or a dash cam / wireless CarPlay adapter), open Cars nearby. | Within about a minute the network appears under Vehicles with a sensible make and kind; tapping shows the address and the reason. | Not tested |
+| P32-3 | Cars screen, ordinary networks | Open Cars at home; choose "All networks". | Home routers and phone hotspots appear only under Other networks, not as vehicles. Signal and "s ago" update. | Not tested |
+| P32-4 | Cars screen problems | Deny location / turn location off / turn Wi-Fi and Wi-Fi scanning off, then open Cars. | A red panel explains the problem; its button fixes it, and scanning starts when you come back. | Not tested |
+| P32-5 | Scanning stops off screen | Open Cars, then go Back or turn the screen off; check Diagnostics or battery use. | No Wi-Fi scans are requested once the screen is left. | Not tested |
 
 ## Log template
 

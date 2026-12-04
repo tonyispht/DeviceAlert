@@ -87,6 +87,7 @@ fun HomeScreen(
     onOpenHistory: () -> Unit,
     onOpenSensors: () -> Unit = {},
     onOpenCollection: () -> Unit = {},
+    onOpenVehicles: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier,
@@ -196,6 +197,7 @@ fun HomeScreen(
                         NavTile(R.string.nav_tile_history, onOpenHistory, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_sensors, onOpenSensors, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_collection, onOpenCollection, Modifier.weight(1f))
+                        if (state.settings.vehicleWifi) NavTile(R.string.nav_tile_vehicles, onOpenVehicles, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }
