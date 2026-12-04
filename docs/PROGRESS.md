@@ -157,3 +157,8 @@ Owner report: after adding a device once, Add flashed and went straight back to 
 - Optional (Settings, off by default) Cars screen listing nearby Wi-Fi networks that look like vehicles. Pure logic in `core/VehicleWifi.kt` (name rules, vendor rules, `WifiNetworkBook`), unit tested in `VehicleWifiTest`. Android side in `scan/WifiScanner.kt`: `WifiManager.startScan` every 32 s plus `SCAN_RESULTS_AVAILABLE_ACTION`, only while the screen is shown. Vendor of the BSSID from the bundled OUI table (`DeviceIdentifier.vendorOf`).
 - Not part of monitoring or alerts yet: possible next steps are a "vehicle seen" alert, a watch-list entry by BSSID, and collecting vehicle networks into the collection.
 - Tests P32-1 to P32-5, all Not tested.
+
+## Cars in the main list and category icons (0.23.0)
+
+- Home shares one `VehiclesViewModel` with the Cars screen (hoisted in `AppRoot`); vehicle networks are listed above the Bluetooth devices with `VehicleNetworkRow`, while the switch is on and the list is not paused.
+- `ui/common/CategoryIcon.kt`: emoji per `DeviceCategory`, shown on Home rows and Collection rows. Tests P33-1 to P33-3, all Not tested.

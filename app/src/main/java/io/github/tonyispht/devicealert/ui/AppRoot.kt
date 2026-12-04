@@ -115,6 +115,16 @@ fun AppRoot() {
         }
     })
 
+    // One vehicle Wi-Fi scanner shared by Home (car rows in the main list) and the Cars screen.
+    val vehiclesVm = viewModel<io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel>(factory = viewModelFactory {
+        initializer {
+            io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel(
+                io.github.tonyispht.devicealert.scan.WifiScanner(appContext, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)),
+                MonotonicClock,
+            ) { bssid -> container.deviceIdentifier.vendorOf(bssid) }
+        }
+    })
+
     // Short sound for each new device found, when switched on in Settings.
     val soundSettings by androidx.compose.runtime.rememberUpdatedState(
         container.settingsRepository.settings.collectAsState(initial = io.github.tonyispht.devicealert.core.AppSettings()).value,
@@ -139,6 +149,7 @@ fun AppRoot() {
                 viewModel = vm,
                 onOpenWatchList = { route = Route.WATCH_LIST },
                 nearby = nearbyVm,
+                vehicles = vehiclesVm,
                 onPickDevice = { type, value, label ->
                     editId = NEW_ENTRY
                     prefillType = type.name
@@ -189,15 +200,7 @@ fun AppRoot() {
             io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
         }
         Route.VEHICLES -> {
-            val vm = viewModel<io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel>(factory = viewModelFactory {
-                initializer {
-                    io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel(
-                        io.github.tonyispht.devicealert.scan.WifiScanner(appContext, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)),
-                        MonotonicClock,
-                    ) { bssid -> container.deviceIdentifier.vendorOf(bssid) }
-                }
-            })
-            io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(viewModel = vm, onBack = { route = Route.HOME })
+            io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(viewModel = vehiclesVm, onBack = { route = Route.HOME })
         }
         Route.SENSORS -> {
             val vm = viewModel<io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel>(factory = viewModelFactory {
