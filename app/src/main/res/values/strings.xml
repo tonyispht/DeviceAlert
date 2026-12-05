@@ -208,6 +208,13 @@
     <string name="settings_hidden_title">Hidden devices (%1$d)</string>
     <string name="settings_hidden_text">Devices you chose to ignore. They are left out of the scanner list. Tap Show to list one again.</string>
     <string name="settings_hidden_show">Show</string>
+    <string name="nearby_hide_name">Hide every device named \"%1$s\"</string>
+    <string name="nearby_hide_type">Hide every device of type \"%1$s\"</string>
+    <string name="nearby_hide_rule_note">Leaves every matching device out of the scanner list and stops the new-device sound for them, whatever their address, so it also works for devices that change address. Names match exactly (ignoring capitals); types use the type the app worked out for the device. Hidden devices still show in the collection, and watch-list alerts are not affected. Undo under Settings > Hide rules.</string>
+    <string name="settings_hide_rules_title">Hide rules (%1$d)</string>
+    <string name="settings_hide_rules_text">Devices hidden by name or by type, from a device\'s sheet. They are left out of the scanner list and make no new-device sound. Tap Show to remove a rule.</string>
+    <string name="settings_hide_rule_name">Name: %1$s</string>
+    <string name="settings_hide_rule_type">Type: %1$s</string>
     <string name="settings_ignored_remove">Remove</string>
     <string name="form_rule_screen_off">Also works with the screen off, through a hardware filter for this device\'s company. That wakes the app for every device from that company, which uses more battery.</string>
     <string name="tile_label">DeviceAlert</string>

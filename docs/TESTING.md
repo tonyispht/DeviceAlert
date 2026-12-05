@@ -284,6 +284,9 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P34-3 | Mine and new-device sound | Switch on the new-device sound, mark a device as mine, restart the app with it nearby (screen on and off). | No new-device sound for it. | Not tested |
 | P34-4 | My devices in Settings | Settings > My devices > Remove. | The device leaves the list, loses the MINE tag and alerts by category again. | Not tested |
 | P34-5 | Single-line list | Home > Filters > 1-line; then switch it off; restart the app with it on. | Each device and car row is one small line (icon, name, tags, type/maker, address, age, dBm), many more rows fit, tapping still opens the sheet; off restores the normal rows; the choice survives a restart. | Not tested |
+| P35-1 | Hide by name | Open a named device's sheet, tap "Hide every device named …". | It and any other device with that name leave the list at once (also while paused); no new-device sound for them. | Not tested |
+| P35-2 | Hide by type | Open e.g. a pair of earbuds, tap "Hide every device of type …". | All devices of that type leave the list, including ones that change address; other types stay. | Not tested |
+| P35-3 | Remove a hide rule | Settings > Hide rules > Show. | The devices come back to the list. | Not tested |
 
 ## Log template
 
