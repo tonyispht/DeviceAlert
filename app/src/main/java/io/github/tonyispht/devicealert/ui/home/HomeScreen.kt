@@ -104,6 +104,8 @@ fun HomeScreen(
     val linked by nearby.linked.collectAsStateWithLifecycle()
     val trackers by nearby.trackers.collectAsStateWithLifecycle()
     val newDevices by nearby.newDevices.collectAsStateWithLifecycle()
+    val mineSet by nearby.ignored.collectAsStateWithLifecycle()
+    val singleLine by nearby.singleLine.collectAsStateWithLifecycle()
     val noNetworks = remember { kotlinx.coroutines.flow.MutableStateFlow(emptyList<io.github.tonyispht.devicealert.core.WifiNetwork>()) }
     val wifiNetworks by (vehicles?.networks ?: noNetworks).collectAsStateWithLifecycle()
     val nearbyPaused by nearby.paused.collectAsStateWithLifecycle()
@@ -187,7 +189,7 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.safeDrawingPadding(),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (singleLine) 2.dp else 6.dp),
             ) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,14 +260,21 @@ fun HomeScreen(
                 }
                 item { NearbyControls(nearby, devices.size + carRows.size) }
                 items(carRows, key = { "wifi-" + it.bssid }) { network ->
-                    io.github.tonyispht.devicealert.ui.nearby.VehicleNetworkRow(network, now, onClick = onOpenVehicles)
+                    if (singleLine) io.github.tonyispht.devicealert.ui.nearby.SingleLineVehicleRow(network, now, onClick = onOpenVehicles)
+                    else io.github.tonyispht.devicealert.ui.nearby.VehicleNetworkRow(network, now, onClick = onOpenVehicles)
                 }
                 if (devices.isEmpty() && carRows.isEmpty()) {
                     item { Text(stringResource(R.string.nearby_empty), style = MaterialTheme.typography.bodySmall, color = Neon.TextDim) }
                 }
                 items(devices, key = { it.address }) { device ->
                     val identity = remember(device, models[device.address], revision) { nearby.identify(device) }
-                    CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, matchesFor(device, entries, identity).isNotEmpty(), now, models[device.address], actions, onLocate = { actions.stopRing(); ui.locating = device }) { ui.picked = device }
+                    val isMine = mineSet.contains(device.address)
+                    val isWatched = matchesFor(device, io.github.tonyispht.devicealert.core.MineRules.entriesFor(entries, isMine), identity).isNotEmpty()
+                    if (singleLine) {
+                        io.github.tonyispht.devicealert.ui.nearby.SingleLineDeviceRow(device, identity, names.find(device.address, device.name)?.name, device.address in trackers, device.address in newDevices, isWatched, isMine, now) { ui.picked = device }
+                    } else {
+                        CompactDeviceRow(device, identity, names.find(device.address, device.name)?.name, linked[device.address]?.size ?: 0, device.address in trackers, device.address in newDevices, isWatched, now, models[device.address], actions, onLocate = { actions.stopRing(); ui.locating = device }, mine = isMine) { ui.picked = device }
+                    }
                 }
             }
         }

@@ -135,6 +135,10 @@ class SettingsViewModel(
         viewModelScope.launch { repository.setKeepScreenOn(value) }
     }
 
+    fun setSingleLineList(value: Boolean) {
+        viewModelScope.launch { repository.setSingleLineList(value) }
+    }
+
     fun setVehicleWifi(value: Boolean) {
         viewModelScope.launch { repository.setVehicleWifi(value) }
     }

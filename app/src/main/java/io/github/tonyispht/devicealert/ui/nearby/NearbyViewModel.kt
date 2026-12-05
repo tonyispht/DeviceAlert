@@ -259,7 +259,7 @@ class NearbyViewModel(
         }
         // Watch every scanner update, not the slower list refresh, so a new device is announced immediately.
         viewModelScope.launch {
-            scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address) && !hidden.value.contains(it.address)) _newDeviceEvents.tryEmit(1) } }
+            scanner.devices.collect { list -> list.forEach { if (knownAddresses.add(it.address) && !hidden.value.contains(it.address) && !ignored.value.contains(it.address)) _newDeviceEvents.tryEmit(1) } }
         }
         // Hiding or showing a device changes the list at once, even while it is paused.
         viewModelScope.launch { hidden.collect { refresh() } }
@@ -340,6 +340,14 @@ class NearbyViewModel(
     fun setSortMode(mode: NearbySortMode) {
         _sortMode.value = mode
         if (!_paused.value) refresh()
+    }
+
+    /** Scanner list as one small line per device. Stored in settings so it survives a restart. */
+    val singleLine: StateFlow<Boolean> =
+        settingsRepository.settings.map { it.singleLineList }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setSingleLine(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setSingleLineList(value) }
     }
 
     fun setGroupApple(value: Boolean) {

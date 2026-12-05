@@ -56,4 +56,6 @@ data class AppSettings(
     val keepScreenOn: Boolean = false,
     /** List nearby Wi-Fi networks that look like they belong to vehicles (Vehicles screen). Off by default. */
     val vehicleWifi: Boolean = false,
+    /** Scanner list as one small-text line per device instead of several lines. Off by default. */
+    val singleLineList: Boolean = false,
 )

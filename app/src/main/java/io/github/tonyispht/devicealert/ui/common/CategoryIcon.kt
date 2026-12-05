@@ -34,12 +34,12 @@ object CategoryIcons {
 
 /** A tiny icon: [symbol] at a fixed width so the rows line up. [label] is read out by screen readers. */
 @Composable
-fun TinyIcon(symbol: String, label: String, modifier: Modifier = Modifier) {
+fun TinyIcon(symbol: String, label: String, modifier: Modifier = Modifier, small: Boolean = false) {
     Text(
         symbol,
-        fontSize = 13.sp,
+        fontSize = if (small) 10.sp else 13.sp,
         textAlign = TextAlign.Center,
-        modifier = modifier.width(18.dp).semantics { contentDescription = label },
+        modifier = modifier.width(if (small) 14.dp else 18.dp).semantics { contentDescription = label },
     )
 }
 

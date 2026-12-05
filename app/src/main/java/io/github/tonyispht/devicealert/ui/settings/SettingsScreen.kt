@@ -328,6 +328,14 @@ fun SettingsScreen(
             OutlinedButton(onClick = { flashContext.startActivity(io.github.tonyispht.devicealert.flash.FlashLauncher.overlaySettingsIntent(flashContext)) }) {
                 Text(stringResource(if (overlayOk) R.string.settings_flash_overlay_ok else R.string.settings_flash_overlay))
             }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.toggleable(value = settings.singleLineList, role = Role.Switch, onValueChange = viewModel::setSingleLineList),
+            ) {
+                Text(stringResource(R.string.settings_single_line), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                InfoTip(stringResource(R.string.settings_single_line_text), title = stringResource(R.string.settings_single_line))
+                Switch(checked = settings.singleLineList, onCheckedChange = null)
+            }
             TitleWithTip(stringResource(R.string.settings_vehicle_title), stringResource(R.string.settings_vehicle_text))
             Row(
                 verticalAlignment = Alignment.CenterVertically,

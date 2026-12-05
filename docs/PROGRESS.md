@@ -162,3 +162,7 @@ Owner report: after adding a device once, Add flashed and went straight back to 
 
 - Home shares one `VehiclesViewModel` with the Cars screen (hoisted in `AppRoot`); vehicle networks are listed above the Bluetooth devices with `VehicleNetworkRow`, while the switch is on and the list is not paused.
 - `ui/common/CategoryIcon.kt`: emoji per `DeviceCategory`, shown on Home rows and Collection rows. Tests P33-1 to P33-3, all Not tested.
+
+## "This is mine" for all alerts (0.24.0)
+
+- `core/MineRules.kt`: a device marked mine only matches MAC or NAME entries. `DetectionProcessor.mine` is set from `IgnoredDeviceRepository` in the service, which keeps its tracker check. The new-device sound (service and app) skips mine. Home shows a MINE tag, and its WATCHED tag follows the same rule. Unit tests are in `MineRulesTest`. Single-line list: `AppSettings.singleLineList`, a 1-line chip under Filters plus a Settings switch, `SingleLineDeviceRow` and `SingleLineVehicleRow`. Tests P34-1 to P34-5, all Not tested.

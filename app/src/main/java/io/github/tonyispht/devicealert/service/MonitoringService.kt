@@ -171,7 +171,7 @@ class MonitoringService : Service() {
         screenOn.value = getSystemService(PowerManager::class.java).isInteractive
         registerReceivers()
         controller.start()
-        scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it } }
+        scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it; processor.mine = it } }
         scope.launch { container.hiddenDeviceRepository.hidden.collect { hidden = it } }
 
         // Debounce so rapid watch list edits do not cause a burst of scan restarts.
@@ -231,7 +231,7 @@ class MonitoringService : Service() {
         if (heardAddresses.size > MAX_HEARD_ADDRESSES) heardAddresses.clear()
         if (!heardAddresses.add(o.address)) return
         if (screenOn.value || !settings.newDeviceSound || !settings.soundEnabled) return
-        if (hidden.contains(o.address) || io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(o.address)) return
+        if (hidden.contains(o.address) || ignored.contains(o.address) || io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(o.address)) return
         io.github.tonyispht.devicealert.alert.NewDeviceSound.get(this)
             .play(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse(settings.newDeviceSoundKind))
     }

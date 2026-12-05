@@ -141,6 +141,7 @@
     <string name="nearby_intro">Tap a device to add it to the watch list. Scanning stops when you leave this screen.</string>
     <string name="nearby_empty">No devices seen yet.</string>
     <string name="nearby_group_apple">Group Apple</string>
+    <string name="nearby_single_line">1-line</string>
     <string name="nearby_linked_badge">+%1$d linked</string>
     <string name="nearby_linked_title">Probably the same Apple device</string>
     <string name="nearby_linked_note">Guessed from similar signal strength and timing. Apple devices send several kinds of packet from changing addresses, so this can be wrong.</string>
@@ -193,13 +194,13 @@
     <string name="nearby_tracker_short">Tracker-type signal near you for a while</string>
     <string name="tip_nearby_list">Every Bluetooth device in range, strongest first. Tap one for details, naming, Locate and watch-list options. Rows stay still for 1.5 seconds so you can tap them. Use Filters to change the sort or hide unnamed devices.</string>
     <string name="tip_home_status">Monitoring scans in the background for the devices on your watch list and alerts when one appears. The list below is a separate live view of every nearby device while this screen is open.</string>
-    <string name="nearby_mine">This is mine (ignore for tracker alerts)</string>
+    <string name="nearby_mine">This is mine (no alerts unless on watch list)</string>
     <string name="nearby_mine_undo">Stop ignoring this device</string>
-    <string name="nearby_mine_note">Marks this address as yours so it never raises the tracker alert or the TRACKING? badge. It works for devices with a fixed address (Tile, SmartTag and many others). Find My devices, including AirTags, change address regularly, so this only covers the current address; Apple\'s own alerts cover your own AirTags.</string>
+    <string name="nearby_mine_note">Marks this address as yours. It no longer raises any alert: not the tracker alert or TRACKING? badge, not watched categories, type, maker or address-prefix rules, and not the new-device sound. It still alerts if you add it to the watch list by its own address or name. It stays in the list with a MINE tag. It works for devices with a fixed address (Tile, SmartTag and many others). Find My devices, including AirTags, change address regularly, so this only covers the current address; Apple\'s own alerts cover your own AirTags.</string>
     <string name="settings_tracker_off_switch">Watch for trackers with the screen off</string>
     <string name="settings_tracker_off_text">Uses hardware filters for Apple and Samsung devices so the tracker alert keeps working with the screen off. The app is woken for every Apple or Samsung device in range, so it uses noticeably more battery. Needs the unknown tracker alert on. Not every phone handles it well.</string>
-    <string name="settings_ignored_title">Ignored devices (%1$d)</string>
-    <string name="settings_ignored_text">Devices you marked "this is mine". They never raise the tracker alert. Remove one to watch it again.</string>
+    <string name="settings_ignored_title">My devices (%1$d)</string>
+    <string name="settings_ignored_text">Devices you marked "this is mine". They raise no alerts (tracker alert, watched categories, type, maker and address-prefix rules, new-device sound) unless a watch-list entry names them by address or name. Remove one to treat it like any other device again.</string>
     <string name="settings_keep_screen_on">Keep screen always on</string>
     <string name="settings_keep_screen_on_text">While the app is open and on screen, the display never turns off. Uses more battery. Monitoring with the screen off is not affected.</string>
     <string name="nearby_hide">Ignore this device (hide from list)</string>
@@ -357,6 +358,8 @@
     <string name="error_prefix_invalid">Not a valid prefix. Use 2 to 5 pairs of hex digits, like CC:61:E5.</string>
     <string name="error_prefix_duplicate">This prefix is already on the list.</string>
     <string name="settings_classic_title">Classic Bluetooth (experimental)</string>
+    <string name="settings_single_line">Single-line scanner list</string>
+    <string name="settings_single_line_text">Shows each device in the scanner list on one line in smaller text: type icon, signal, name, type or maker, address, tags and how long ago it was heard. More devices fit on screen; long lines are cut off at the edge, so tap a device for everything. Also switched with the 1-line chip under Filters above the list.</string>
     <string name="settings_vehicle_title">Vehicle Wi-Fi (experimental)</string>
     <string name="settings_vehicle_switch">Find Wi-Fi networks from vehicles</string>
     <string name="settings_vehicle_text">Off by default. Adds a Cars screen to Home that scans nearby Wi-Fi networks and lists those that look like they come from vehicles: built-in car hotspots (Tesla, GM, Ford, VW, Audi, BMW, Mercedes and more), dash cams, wireless CarPlay / Android Auto adapters and plug-in car hotspots. It goes by the network name and the maker registered for the network\'s hardware address, so a match is a guess: owners can rename networks and anyone can call a network \"Tesla\". Only cars whose hotspot or Wi-Fi accessory is switched on can be seen. Scans run only while the Cars screen is open (about every 30 seconds, the most Android allows). No network is joined and nothing leaves the phone. Needs precise location and location services, as Wi-Fi scanning on Android always does.</string>
@@ -405,6 +408,7 @@
     <string name="nearby_hide_unnamed">Hide unnamed</string>
     <string name="nearby_pause">Pause</string>
     <string name="nearby_watched">WATCHED</string>
+    <string name="nearby_mine_badge">MINE</string>
     <string name="nearby_sheet_times">First seen %1$s · last seen %2$s</string>
     <string name="nearby_sheet_gone">No longer in range. Last seen %1$s.</string>
     <string name="nearby_sheet_distance_note">Signal strength is only a rough guide to distance; walls, bodies and the device itself change it.</string>
