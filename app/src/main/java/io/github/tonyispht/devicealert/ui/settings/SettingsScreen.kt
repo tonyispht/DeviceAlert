@@ -296,6 +296,24 @@ fun SettingsScreen(
                     }
                 }
             }
+            val hideRules by viewModel.hideRules.collectAsStateWithLifecycle()
+            if (!hideRules.isEmpty()) {
+                TitleWithTip(stringResource(R.string.settings_hide_rules_title, hideRules.rules.size), stringResource(R.string.settings_hide_rules_text))
+                hideRules.rules.forEach { r ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(
+                                if (r.kind == io.github.tonyispht.devicealert.core.HideKind.NAME) R.string.settings_hide_rule_name else R.string.settings_hide_rule_type,
+                                r.value,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
+                        )
+                        TextButton(onClick = { viewModel.removeHideRule(r) }) { Text(stringResource(R.string.settings_hidden_show)) }
+                    }
+                }
+            }
             val ignored by viewModel.ignored.collectAsStateWithLifecycle()
             if (ignored.entries.isNotEmpty()) {
                 TitleWithTip(stringResource(R.string.settings_ignored_title, ignored.entries.size), stringResource(R.string.settings_ignored_text))

@@ -55,6 +55,7 @@ class MonitoringService : Service() {
     private val trackerWatch = io.github.tonyispht.devicealert.core.TrackerWatch()
     private var ignored = io.github.tonyispht.devicealert.core.IgnoredDevices()
     private var hidden = io.github.tonyispht.devicealert.core.IgnoredDevices()
+    private var hideRules = io.github.tonyispht.devicealert.core.HideRules()
     /** Addresses already heard by this service run, so each device makes the new-device sound once. */
     private val heardAddresses = HashSet<String>()
 
@@ -173,6 +174,7 @@ class MonitoringService : Service() {
         controller.start()
         scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it; processor.mine = it } }
         scope.launch { container.hiddenDeviceRepository.hidden.collect { hidden = it } }
+        scope.launch { container.hiddenDeviceRepository.rules.collect { hideRules = it } }
 
         // Debounce so rapid watch list edits do not cause a burst of scan restarts.
         scope.launch {
@@ -232,6 +234,12 @@ class MonitoringService : Service() {
         if (!heardAddresses.add(o.address)) return
         if (screenOn.value || !settings.newDeviceSound || !settings.soundEnabled) return
         if (hidden.contains(o.address) || ignored.contains(o.address) || io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(o.address)) return
+        if (!hideRules.isEmpty()) {
+            val type = container.deviceIdentifier.identify(
+                io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
+            ).type
+            if (hideRules.hides(listOf(o.scanRecordName, o.cachedName), type)) return
+        }
         io.github.tonyispht.devicealert.alert.NewDeviceSound.get(this)
             .play(io.github.tonyispht.devicealert.core.NewDeviceSoundKind.parse(settings.newDeviceSoundKind))
     }

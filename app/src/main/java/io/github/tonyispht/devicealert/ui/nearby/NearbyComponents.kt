@@ -292,6 +292,12 @@ fun NearbyDialogs(
                     viewModel.hideDevice(device.address, custom?.name ?: device.name ?: identity.title ?: "")
                     ui.picked = null
                 },
+                hideName = (custom?.name ?: device.name)?.takeIf { it.isNotBlank() },
+                hideType = identity.type?.takeIf { it.isNotBlank() },
+                onHideRule = { rule ->
+                    viewModel.addHideRule(rule)
+                    ui.picked = null
+                },
                 onToggleMine = {
                     if (mine) viewModel.unmarkMine(device.address)
                     else viewModel.markMine(device.address, custom?.name ?: device.name ?: identity.title ?: "")
@@ -352,6 +358,9 @@ private fun DeviceSheet(
     mine: Boolean,
     onToggleMine: () -> Unit,
     onHide: () -> Unit,
+    hideName: String? = null,
+    hideType: String? = null,
+    onHideRule: (io.github.tonyispht.devicealert.core.HideRule) -> Unit = {},
     onAddRule: (DeviceRule) -> Unit,
     now: Long,
     onLocate: () -> Unit,
@@ -463,6 +472,22 @@ private fun DeviceSheet(
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onHide, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.nearby_hide)) }
             InfoTip(stringResource(R.string.nearby_hide_note), title = stringResource(R.string.nearby_hide))
+        }
+        if (hideName != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { onHideRule(io.github.tonyispht.devicealert.core.HideRule(io.github.tonyispht.devicealert.core.HideKind.NAME, hideName)) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.nearby_hide_name, hideName), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                InfoTip(stringResource(R.string.nearby_hide_rule_note), title = stringResource(R.string.nearby_hide_name, hideName))
+            }
+        }
+        if (hideType != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { onHideRule(io.github.tonyispht.devicealert.core.HideRule(io.github.tonyispht.devicealert.core.HideKind.TYPE, hideType)) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.nearby_hide_type, hideType), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                InfoTip(stringResource(R.string.nearby_hide_rule_note), title = stringResource(R.string.nearby_hide_type, hideType))
+            }
         }
         if (linkedRows.isNotEmpty()) {
             Column {
