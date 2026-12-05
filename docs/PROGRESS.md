@@ -170,3 +170,11 @@ Owner report: after adding a device once, Add flashed and went straight back to 
 ## Hide by name or type (0.25.0)
 
 - `core/HideRules.kt` stores NAME and TYPE rules in the `hidden_devices` DataStore under `hide_rules` (`HiddenDeviceRepository.rules`). They filter `NearbyViewModel.refresh` and the new-device sound in the app and the service. The device sheet has two new buttons, and Settings > Hide rules lists them. Unit tests are in `HideRulesTest`. Tests P35-1 to P35-3, all Not tested.
+
+## Maintenance and vehicle follow-ups (0.26.0)
+
+- Hide rules gain NAME_PREFIX, NAME_CONTAINS and CATEGORY (`core/HideRules.kt`), an add form in Settings, and a category button on the device sheet.
+- Vehicle Wi-Fi in the monitoring service: `WifiScanner` runs while the switch is on and asks for scans itself only with the screen off, every 2 minutes; Android throttles this to about one every 30 minutes. A separate `DetectionProcessor` with only MAC entries alerts for watched cars; its gone period is at least 35 min. Vehicle networks go into the collection as type `Vehicle Wi-Fi` through `AppContainer.logVehicle`, and re-identification skips them. Cars screen: Watch this car pre-fills a MAC watch entry.
+- Backup lines `H` (hidden devices) and `X` (hide rules); tested in `BackupHiddenTest`.
+- CI and Release: `setup-java` Gradle cache, a dependency step with retries, and Gradle repository retries in `gradle.properties`.
+- README rewritten for the current app. Tests P36-1 to P36-6, all Not tested.

@@ -47,7 +47,11 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) {
     }
 
     /** Starts scanning; [onResults] is called on the main thread with every set of results. */
-    fun start(onResults: (List<WifiSighting>) -> Unit) {
+    fun start(
+        intervalMillis: Long = SCAN_INTERVAL_MILLIS,
+        shouldRequestScan: () -> Boolean = { true },
+        onResults: (List<WifiSighting>) -> Unit,
+    ) {
         stop()
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
@@ -62,8 +66,8 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) {
             // Show what the phone already knows at once, then keep asking for fresh scans.
             onResults(readResults())
             while (isActive) {
-                requestScan()
-                delay(SCAN_INTERVAL_MILLIS)
+                if (shouldRequestScan()) requestScan()
+                delay(intervalMillis)
             }
         }
     }
@@ -105,6 +109,9 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) {
 
     companion object {
         const val SCAN_INTERVAL_MILLIS = 32_000L
+
+        /** The monitoring service asks less often: Android allows a background app about one scan per 30 minutes. */
+        const val BACKGROUND_INTERVAL_MILLIS = 120_000L
 
         @Suppress("DEPRECATION")
         private fun ssidOf(r: ScanResult): String {

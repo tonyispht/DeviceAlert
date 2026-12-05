@@ -121,7 +121,9 @@ fun AppRoot() {
             io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel(
                 io.github.tonyispht.devicealert.scan.WifiScanner(appContext, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)),
                 MonotonicClock,
-            ) { bssid -> container.deviceIdentifier.vendorOf(bssid) }
+                { bssid -> container.deviceIdentifier.vendorOf(bssid) },
+                { list -> list.forEach { container.logVehicle(it) } },
+            )
         }
     })
 
@@ -200,7 +202,18 @@ fun AppRoot() {
             io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
         }
         Route.VEHICLES -> {
-            io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(viewModel = vehiclesVm, onBack = { route = Route.HOME })
+            io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(
+                viewModel = vehiclesVm,
+                onBack = { route = Route.HOME },
+                onWatch = { bssid, label ->
+                    editId = NEW_ENTRY
+                    prefillType = MatchType.MAC.name
+                    prefillValue = bssid
+                    prefillLabel = label
+                    formOpenCount++
+                    route = Route.FORM
+                },
+            )
         }
         Route.SENSORS -> {
             val vm = viewModel<io.github.tonyispht.devicealert.ui.sensors.SensorsViewModel>(factory = viewModelFactory {
@@ -210,7 +223,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository, container.hiddenDeviceRepository) }
             })
             WatchListScreen(
                 viewModel = vm,

@@ -60,6 +60,14 @@ class MonitoringService : Service() {
     private val heardAddresses = HashSet<String>()
 
     private val screenOn = MutableStateFlow(true)
+
+    // Vehicle Wi-Fi while monitoring: watched cars (watch-list entries by address) alert, vehicle networks are
+    // collected. Only while the Settings switch is on.
+    private lateinit var wifiScanner: io.github.tonyispht.devicealert.scan.WifiScanner
+    private lateinit var wifiBook: io.github.tonyispht.devicealert.core.WifiNetworkBook
+    private val wifiTracker = PresenceTracker(MonotonicClock)
+    private val wifiProcessor = DetectionProcessor(wifiTracker, MonotonicClock)
+    private var wifiRunning = false
     private var settings = AppSettings()
     private var started = false
     private var receiversRegistered = false
@@ -87,6 +95,8 @@ class MonitoringService : Service() {
                 io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
             )
         }
+        wifiScanner = io.github.tonyispht.devicealert.scan.WifiScanner(this, scope)
+        wifiBook = io.github.tonyispht.devicealert.core.WifiNetworkBook(MonotonicClock, { container.deviceIdentifier.vendorOf(it) })
         classic = ClassicDiscovery(
             context = this,
             scope = scope,
@@ -129,6 +139,7 @@ class MonitoringService : Service() {
         unregisterReceivers()
         classic.shutdown()
         controller.shutdown()
+        wifiScanner.stop()
         container.monitoringState.update {
             it.copy(serviceRunning = false, scanner = ScannerStatus.STOPPED, devices = emptyList())
         }
@@ -199,6 +210,12 @@ class MonitoringService : Service() {
         settings = newSettings
         tracker.goneMillis = newSettings.goneSeconds * 1000L
         processor.setEntries(entries)
+        // Background Wi-Fi results can be 30 minutes apart, so a car counts as gone only after a longer gap;
+        // otherwise a car parked nearby would alert again after every scan.
+        wifiTracker.goneMillis = maxOf(newSettings.goneSeconds * 1000L, WIFI_GONE_MILLIS)
+        // A car is watched by its network's address; other kinds of entry are for Bluetooth only.
+        wifiProcessor.setEntries(storedEntries.filter { it.enabled && it.matchType == io.github.tonyispht.devicealert.core.MatchType.MAC })
+        updateWifi(newSettings.vehicleWifi)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
         controller.setPlan(
             ScanPlanner.plan(
@@ -212,6 +229,35 @@ class MonitoringService : Service() {
             isScreenOn = screen,
         )
         publish()
+    }
+
+    private fun updateWifi(wanted: Boolean) {
+        if (wanted == wifiRunning) return
+        wifiRunning = wanted
+        if (!wanted) {
+            wifiScanner.stop()
+            container.eventLog.add("vehicle wi-fi: off")
+            return
+        }
+        container.eventLog.add("vehicle wi-fi: on" + (wifiScanner.problem()?.let { " (blocked: $it)" } ?: ""))
+        // With the screen on the app's own screens ask for scans; the service only asks with the screen off,
+        // so the two do not use up Android's scan allowance together. Results of any scan arrive here either way.
+        wifiScanner.start(
+            intervalMillis = io.github.tonyispht.devicealert.scan.WifiScanner.BACKGROUND_INTERVAL_MILLIS,
+            shouldRequestScan = { !screenOn.value },
+        ) { sightings -> onWifi(sightings) }
+    }
+
+    private fun onWifi(sightings: List<io.github.tonyispht.devicealert.core.WifiSighting>) {
+        val list = wifiBook.update(sightings)
+        val heard = sightings.mapTo(HashSet()) { it.bssid.uppercase() }
+        list.filter { it.match != null && it.bssid in heard }.forEach { container.logVehicle(it) }
+        for (s in sightings) {
+            val detection = wifiProcessor.process(
+                io.github.tonyispht.devicealert.core.Observation(s.bssid, s.ssid.ifEmpty { null }, null, s.rssi),
+            ) ?: continue
+            onDetection(detection)
+        }
     }
 
     private fun onObservation(observation: io.github.tonyispht.devicealert.core.Observation) {
@@ -323,6 +369,9 @@ class MonitoringService : Service() {
     }
 
     companion object {
+        /** A watched car must be unheard this long before it alerts again. */
+        private const val WIFI_GONE_MILLIS = 35 * 60_000L
+
         private const val ACTION_START = "io.github.tonyispht.devicealert.action.START"
         private const val ACTION_STOP = "io.github.tonyispht.devicealert.action.STOP"
         private const val EDIT_DEBOUNCE_MILLIS = 500L

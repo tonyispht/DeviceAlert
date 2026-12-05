@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VehiclesScreen(viewModel: VehiclesViewModel, onBack: () -> Unit) {
+fun VehiclesScreen(viewModel: VehiclesViewModel, onBack: () -> Unit, onWatch: (bssid: String, label: String) -> Unit = { _, _ -> }) {
     val context = LocalContext.current
     val networks by viewModel.networks.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
@@ -148,12 +148,12 @@ fun VehiclesScreen(viewModel: VehiclesViewModel, onBack: () -> Unit) {
                 }
             }
             items(vehicles, key = { "v-" + it.bssid }) { n ->
-                NetworkRow(n, now, expanded == n.bssid) { expanded = if (expanded == n.bssid) null else n.bssid }
+                NetworkRow(n, now, expanded == n.bssid, onWatch) { expanded = if (expanded == n.bssid) null else n.bssid }
             }
             if (showAll && others.isNotEmpty()) {
                 item { SectionLabel("Other networks", trailing = "${others.size}") }
                 items(others, key = { "o-" + it.bssid }) { n ->
-                    NetworkRow(n, now, expanded == n.bssid) { expanded = if (expanded == n.bssid) null else n.bssid }
+                    NetworkRow(n, now, expanded == n.bssid, onWatch) { expanded = if (expanded == n.bssid) null else n.bssid }
                 }
             }
         }
@@ -161,7 +161,7 @@ fun VehiclesScreen(viewModel: VehiclesViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun NetworkRow(n: WifiNetwork, now: Long, expanded: Boolean, onClick: () -> Unit) {
+private fun NetworkRow(n: WifiNetwork, now: Long, expanded: Boolean, onWatch: (String, String) -> Unit, onClick: () -> Unit) {
     val m = n.match
     val accent = when (m?.confidence) {
         VehicleConfidence.STRONG -> Neon.Magenta
@@ -193,6 +193,13 @@ private fun NetworkRow(n: WifiNetwork, now: Long, expanded: Boolean, onClick: ()
                 Text("Address (BSSID): ${n.bssid}", style = MaterialTheme.typography.bodySmall)
                 Text("Strongest signal: ${n.bestRssi} dBm · first heard ${((now - n.firstSeenMillis) / 60_000).coerceAtLeast(0)} min ago", style = MaterialTheme.typography.bodySmall)
                 if (m != null) Text("Why: " + m.reason, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = {
+                    onWatch(n.bssid, n.ssid.ifEmpty { m?.let { VehicleWifi.title(it) } ?: "Wi-Fi ${n.bssid}" })
+                }) { Text(if (m != null) "Watch this car" else "Watch this network") }
+                Text(
+                    "Adds it to the watch list by address. While monitoring runs it alerts when this network is heard again after being away about 35 minutes. With the screen off Android allows only about one Wi-Fi scan every 30 minutes, so the alert can come late.",
+                    style = MaterialTheme.typography.bodySmall, color = Neon.TextDim,
+                )
             }
         }
     }

@@ -24,6 +24,12 @@ class HiddenDeviceRepository(private val store: DataStore<Preferences>) {
 
     suspend fun remove(address: String) = update { it.without(address) }
 
+    /** Adds restored hidden devices and hide rules to the ones already here. */
+    suspend fun merge(devices: IgnoredDevices, rules: HideRules) {
+        update { current -> devices.entries.fold(current) { acc, e -> acc.with(e.address, e.label) } }
+        updateRules { current -> rules.rules.fold(current) { acc, r -> acc.with(r) } }
+    }
+
     /** Hide rules by name or type, next to the hidden addresses. */
     val rules: Flow<HideRules> = store.data.map { HideRules.parse(it[RULES_KEY]) }
 

@@ -287,6 +287,13 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P35-1 | Hide by name | Open a named device's sheet, tap "Hide every device named …". | It and any other device with that name leave the list at once (also while paused); no new-device sound for them. | Not tested |
 | P35-2 | Hide by type | Open e.g. a pair of earbuds, tap "Hide every device of type …". | All devices of that type leave the list, including ones that change address; other types stay. | Not tested |
 | P35-3 | Remove a hide rule | Settings > Hide rules > Show. | The devices come back to the list. | Not tested |
+| P36-1 | Hide rule form | Settings > Hide rules: add "Name contains" with part of a nearby device's name; add Category > Smart home. | Matching devices leave the scanner list at once; each rule is listed; Show removes it. | Not tested |
+| P36-2 | Hide category from sheet | Open a device's sheet, tap "Hide all … devices". | Every device of that category leaves the list. | Not tested |
+| P36-3 | Watch a car | Cars, tap a car, Watch this car, save. Start monitoring, take the phone away from the car for 40+ min, come back with the screen off. | An alert with the car's label arrives (it may take up to ~30 min with the screen off; immediately-ish with the screen on). | Not tested |
+| P36-4 | Vehicles in collection | Switch vehicle Wi-Fi on, open Home near a car hotspot, then Collection, filter Vehicles. | The car network is listed as Vehicle Wi-Fi with its make; it stays after "Update device rules". | Not tested |
+| P36-5 | Backup with hidden devices and rules | Hide a device and add a hide rule, share a backup, remove both, restore the backup. | Both come back; "My devices" and read names are unchanged. | Not tested |
+| P36-7 | Two-line rows | Open Home with many devices, including long names and ones without Ring. | Every row is at most two lines (name; tags and time); no address or maker on the row; dBm and the buttons line up; long names end in "…"; the sheet still shows everything. | Not tested |
+| P36-6 | Upgrade | Install 0.26.0 over 0.25.0. | Settings, hide rules, my devices and the collection are kept. | Not tested |
 
 ## Log template
 

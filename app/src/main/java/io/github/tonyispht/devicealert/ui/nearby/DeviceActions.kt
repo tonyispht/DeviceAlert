@@ -178,6 +178,8 @@ fun rememberDeviceActions(nearby: NearbyViewModel): DeviceActions {
 
 enum class ActionIconKind { READ, LOCATE, RING }
 
+private val ACTION_ICON_SIZE = 32.dp
+
 /** The small row of icons on a device in the list: read details, locate, ring (when the device looks able to). */
 @Composable
 fun DeviceActionIcons(device: NearbyDevice, identity: DeviceIdentity, actions: DeviceActions, onLocate: () -> Unit) {
@@ -194,6 +196,9 @@ fun DeviceActionIcons(device: NearbyDevice, identity: DeviceIdentity, actions: D
                 ActionIconKind.RING, if (ringing) "Stop ring" else "Ring", enabled = actions.ringBusy == null,
                 busy = actions.ringBusy == device.address, active = ringing, onClick = { actions.toggleRing(device) },
             )
+        } else {
+            // Keep the space, so the signal numbers and icons line up down the list.
+            androidx.compose.foundation.layout.Spacer(Modifier.size(ACTION_ICON_SIZE))
         }
     }
 }
@@ -203,7 +208,7 @@ private fun ActionIcon(kind: ActionIconKind, description: String, enabled: Boole
     val tint = if (active) Neon.Green else Neon.Cyan
     Box(
         Modifier
-            .size(34.dp)
+            .size(ACTION_ICON_SIZE)
             .clip(CircleShape)
             .semantics { contentDescription = description }
             .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)

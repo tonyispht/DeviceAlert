@@ -39,3 +39,22 @@ class HideRulesTest {
         assertTrue(HideRules.parse("junk\nR\tNOPE\tx\nR\tNAME\t").isEmpty())
     }
 }
+
+class HideRulesMoreTest {
+    @Test fun prefixAndContains() {
+        val r = HideRules().with(HideRule(HideKind.NAME_PREFIX, "LG TV")).with(HideRule(HideKind.NAME_CONTAINS, "printer"))
+        assertTrue(r.hides(listOf("[LG] webOS TV"), null).not())
+        assertTrue(r.hides(listOf("lg tv 55UN7300"), null))
+        assertTrue(r.hides(listOf("HP OfficeJet PRINTER 4"), null))
+        assertFalse(r.hides(listOf("My LG TV"), null))
+    }
+
+    @Test fun categoryUsesTheType() {
+        val r = HideRules().with(HideRule(HideKind.CATEGORY, DeviceCategory.AUDIO.name))
+        assertTrue(r.hides(listOf("Buds"), "Headphones / earbuds"))
+        assertTrue(r.hides(emptyList(), "Bluetooth speaker"))
+        assertFalse(r.hides(listOf("Watch"), "Smart watch"))
+        assertFalse(r.hides(listOf("x"), null))
+        assertEquals("Category: Audio", r.rules.single().describe())
+    }
+}

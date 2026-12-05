@@ -1,19 +1,31 @@
 # DeviceAlert
 
-An Android app that watches in the background for Bluetooth devices on a list you define. When one is detected it sounds an alert and shows which device it was.
+An Android app that watches for nearby Bluetooth devices, and optionally vehicle Wi-Fi networks, and alerts you when one you care about shows up. It also shows everything around you in a live scanner list and keeps a private collection of every device it has seen.
 
-> **Status: early development (Phase 3 of 6).** You can manage the watch list, scan nearby, and start background monitoring that shows detected devices on the Home screen. Sound and notification alerts are not implemented yet. **Bluetooth behavior has not been tested on a phone.** See [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: in active use, released through GitHub Releases** (see the version on the [latest release](https://github.com/tonyispht/DeviceAlert/releases/latest)). Core monitoring, alerts and boot resume have been confirmed on the owner's phone. Many newer features are marked untested on hardware in [docs/TESTING.md](docs/TESTING.md); progress notes are in [docs/PROGRESS.md](docs/PROGRESS.md).
 
-## Planned features
+## Features
 
-- Watch list of devices matched by MAC address or name, with per-entry cooldown, alert sound and minimum signal strength.
-- Background monitoring through a foreground service that keeps working with the app closed or the screen off.
-- Alert with sound, vibration and a notification showing the label, advertised name, address, signal strength and time. Silence and snooze actions.
-- "Scan nearby" screen to add a device with one tap.
-- Detection history, diagnostics and a redacted log export.
-- Optional resume after reboot and optional Classic Bluetooth discovery.
+**Watching and alerts**
+- Watch list by exact address, address prefix, name (exact, contains, ignore case) or device rule (type, maker), with per-entry cooldown, sound and minimum signal. You can also watch whole categories (for example "any tracker").
+- Background monitoring in a foreground service that keeps working with the app closed or the screen off, and can resume after a reboot.
+- Alerts with sound (alarm stream, headphone-aware), vibration, a neon screen flash and a notification with Silence and Snooze actions. Optional unknown-tracker alert for a tracker that stays near you.
+- "This is mine": a device marked as yours raises no alert unless a watch-list entry names it by address or name.
 
-No analytics, no ads, no Google Play Services. The only network use is the optional in-app update check (see below).
+**Scanner list (Home)**
+- Live list of nearby devices with a type icon, signal, maker and type guess, decoded sensor values, and Locate (signal "Geiger counter") and Ring where supported. There is a normal or single-line view, filters by category, sorting, Apple grouping, and a new-device sound.
+- Hide devices by address, name (exact, starts with, contains), type or whole category.
+- Teach the app what an unknown device is; an offline device database (IEEE vendors, Bluetooth SIG numbers, hand-written rules) guesses the rest.
+
+**Vehicle Wi-Fi (optional, off by default)**
+- Lists nearby Wi-Fi networks that look like car hotspots, dash cams, CarPlay / Android Auto adapters and plug-in car hotspots, on a Cars screen and at the top of the Home list.
+- While monitoring, vehicle networks are saved to the collection, and a car you choose to watch raises an alert when it comes back (background Wi-Fi results are slow; see Known limits).
+
+**Records**
+- Collection of every device seen, with days seen, notes, favorites, stats and CSV export. There is also detection history, sensor graphs with alert rules, diagnostics and a redacted event log.
+- Backup and restore in one file: watch list, names, my devices, hidden devices and hide rules, sensor rules, and the collection.
+
+No analytics, no ads, no Google Play Services. Everything stays on the phone. The only network use is the optional update check and the optional device-rule download (see below).
 
 ## Permissions
 
@@ -45,11 +57,11 @@ Settings > App updates checks `github.com/tonyispht/DeviceAlert` releases. The d
 
 This app is distributed as a sideloaded APK; it is not on Google Play.
 
-1. Open the repository's **Actions** tab, pick the latest successful **CI** run and download the `devicealert-debug-apk` artifact (a zip containing `app-debug.apk`). GitHub requires you to be signed in to download artifacts.
-2. Unzip it and copy `app-debug.apk` to your phone.
-3. Open the file on the phone and allow installing from that source when Android asks.
+1. Download `DeviceAlert-<version>.apk` from the [latest release](https://github.com/tonyispht/DeviceAlert/releases/latest) on your phone.
+2. Open it and allow installing from that source when Android asks.
+3. Later updates: Settings > App updates in the app, or download the next release the same way. Releases are signed with the same key, so they install over each other and keep your data.
 
-**Signing note:** CI debug builds are signed with a debug key that is generated on the build machine and can differ between runs. Android will refuse to install a build over one signed with a different key. Uninstall the old build first (this deletes the app's data). A release build with a stable key, stored in GitHub Secrets, will be set up before the first release.
+CI builds (Actions > CI > `devicealert-debug-apk`) are signed with a throwaway debug key and cannot be installed over a release; use them only for testing. See [docs/RELEASE.md](docs/RELEASE.md) for how releases are made.
 
 ## Building
 
@@ -75,12 +87,18 @@ These apply to the finished app and will also be shown in it.
 - Resuming after a reboot may be refused by Android; the app then shows a notification to open it.
 - Detection can be delayed or missed. Signal strength (RSSI) is not an accurate distance. **Do not use this as a safety-critical alarm.**
 - Force stop ends monitoring until you open the app again.
-- The vehicle Wi-Fi list (Cars screen) only sees cars whose hotspot, dash cam or wireless phone adapter is switched on, and it guesses from network names and hardware makers, which owners can change or copy. It scans only while the Cars screen is open.
+- The vehicle Wi-Fi list (Cars screen) only sees cars whose hotspot, dash cam or wireless phone adapter is switched on, and it guesses from network names and hardware makers, which owners can change or copy. It scans about every 30 seconds while Home or Cars is on screen; in the background Android allows about one Wi-Fi scan every 30 minutes, so an alert for a watched car can come late or be missed if the car only passes by.
 - Phone-maker battery restrictions can stop background scanning. See https://dontkillmyapp.com for device-specific steps.
 
 ## Troubleshooting
 
-Nothing to troubleshoot at runtime yet. For build problems:
+At runtime:
+
+- *No detections with the screen off*: allow the battery exemption and background location from the Home checklist, and see https://dontkillmyapp.com for your phone's maker.
+- *Cars screen shows nothing*: Wi-Fi (or "Wi-Fi scanning" in location settings), location services and precise location must be on; only cars whose hotspot or Wi-Fi accessory is switched on can be seen.
+- *A device keeps coming back after hiding it*: it probably changes address. Hide it by name, type or category instead.
+
+For build problems:
 
 - *"requires libraries and applications that depend on it to compile against version 37.1 or later"*: install `platforms;android-37.2` with `sdkmanager`.
 - *Gradle fails with an AGP/Gradle version message*: use `./gradlew`, not a system Gradle. AGP 9.5 needs Gradle 9.6.0 or newer.

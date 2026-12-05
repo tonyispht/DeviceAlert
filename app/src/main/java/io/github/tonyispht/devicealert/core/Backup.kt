@@ -11,6 +11,9 @@ data class BackupData(
     /** The device collection and its daily history. */
     val collection: List<CollectionRecord> = emptyList(),
     val collectionDays: List<CollectionDay> = emptyList(),
+    /** Devices hidden from the scanner list, and hide rules by name, type or category. */
+    val hidden: IgnoredDevices = IgnoredDevices(),
+    val hideRules: HideRules = HideRules(),
 )
 
 /** What a restore would do. Nothing is stored until the caller applies it. */
@@ -25,6 +28,9 @@ data class RestorePlan(
     val sensorRules: List<SensorRule> = emptyList(),
     val collection: List<CollectionRecord> = emptyList(),
     val collectionDays: List<CollectionDay> = emptyList(),
+    /** Devices hidden from the scanner list, and hide rules by name, type or category. */
+    val hidden: IgnoredDevices = IgnoredDevices(),
+    val hideRules: HideRules = HideRules(),
 )
 
 /**
@@ -47,6 +53,8 @@ object Backup {
         sensorRules: List<SensorRule> = emptyList(),
         collection: List<CollectionRecord> = emptyList(),
         collectionDays: List<CollectionDay> = emptyList(),
+        hidden: IgnoredDevices = IgnoredDevices(),
+        hideRules: HideRules = HideRules(),
     ): String = buildString {
         appendLine(HEADER)
         for (e in entries) {
@@ -69,6 +77,9 @@ object Backup {
         }
         collection.forEach { appendLine(CollectionBackup.formatDevice(it)) }
         collectionDays.forEach { appendLine(CollectionBackup.formatDay(it)) }
+        // Own prefixes: "I" and "R" are taken by "this is mine" devices and read names.
+        hidden.entries.forEach { appendLine(listOf("H", it.address, tidy(it.label)).joinToString("\t")) }
+        hideRules.rules.forEach { appendLine(listOf("X", it.kind.name, tidy(it.value)).joinToString("\t")) }
     }
 
     fun parse(text: String): BackupData? {
@@ -81,6 +92,8 @@ object Backup {
         val rules = mutableListOf<SensorRule>()
         val collection = mutableListOf<CollectionRecord>()
         val collectionDays = mutableListOf<CollectionDay>()
+        val hiddenLines = StringBuilder()
+        val hideRuleLines = StringBuilder()
         text.lineSequence().drop(1).forEach { line ->
             val p = line.split("\t")
             when (p.firstOrNull()) {
@@ -95,6 +108,8 @@ object Backup {
                 }
                 "A", "N" -> nameLines.appendLine(line)
                 "I" -> ignoredLines.appendLine(line)
+                "H" -> if (p.size >= 2) hiddenLines.appendLine(listOf("I", p[1], p.getOrElse(2) { "" }).joinToString("\t"))
+                "X" -> if (p.size >= 3) hideRuleLines.appendLine(listOf("R", p[1], p[2]).joinToString("\t"))
                 "R" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readNames[p[1]] = p[2]
                 "M" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readModels[p[1]] = p[2]
                 "C" -> if (collection.size < CollectionBackup.MAX_ROWS) CollectionBackup.parseDevice(p)?.let { collection += it }
@@ -109,7 +124,10 @@ object Backup {
                 }
             }
         }
-        return BackupData(entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules, collection, collectionDays)
+        return BackupData(
+            entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules,
+            collection, collectionDays, IgnoredDevices.parse(hiddenLines.toString()), HideRules.parse(hideRuleLines.toString()),
+        )
     }
 
     /** Checks each entry like a hand-made one and drops duplicates of what is already on the list. */
@@ -132,6 +150,6 @@ object Backup {
                 else -> invalid++
             }
         }
-        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules, data.collection, data.collectionDays)
+        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules, data.collection, data.collectionDays, data.hidden, data.hideRules)
     }
 }
