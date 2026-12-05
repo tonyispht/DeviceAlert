@@ -342,6 +342,14 @@ class NearbyViewModel(
         if (!_paused.value) refresh()
     }
 
+    /** Scanner list as one small line per device. Stored in settings so it survives a restart. */
+    val singleLine: StateFlow<Boolean> =
+        settingsRepository.settings.map { it.singleLineList }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setSingleLine(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setSingleLineList(value) }
+    }
+
     fun setGroupApple(value: Boolean) {
         _groupApple.value = value
         if (!_paused.value) refresh()

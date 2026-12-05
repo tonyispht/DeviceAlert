@@ -283,6 +283,7 @@ Tests 1-7, 12-20, 21-27, 35-37 and 39-40 below apply, reading "alert" as "Home s
 | P34-2 | Mine but on the watch list | Add the same earbuds to the watch list by address (or exact name). | They alert as a watched device again. | Not tested |
 | P34-3 | Mine and new-device sound | Switch on the new-device sound, mark a device as mine, restart the app with it nearby (screen on and off). | No new-device sound for it. | Not tested |
 | P34-4 | My devices in Settings | Settings > My devices > Remove. | The device leaves the list, loses the MINE tag and alerts by category again. | Not tested |
+| P34-5 | Single-line list | Home > Filters > 1-line; then switch it off; restart the app with it on. | Each device and car row is one small line (icon, name, tags, type/maker, address, age, dBm), many more rows fit, tapping still opens the sheet; off restores the normal rows; the choice survives a restart. | Not tested |
 
 ## Log template
 

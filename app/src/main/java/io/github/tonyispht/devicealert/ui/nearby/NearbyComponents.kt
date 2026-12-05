@@ -58,6 +58,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,6 +109,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     val categoryCounts by viewModel.categoryCounts.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val groupApple by viewModel.groupApple.collectAsStateWithLifecycle()
+    val singleLine by viewModel.singleLine.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     val chipText = MaterialTheme.typography.labelMedium
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -131,6 +134,7 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
         }
         AnimatedVisibility(visible = expanded) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = singleLine, onClick = { viewModel.setSingleLine(!singleLine) }, label = { Text(stringResource(R.string.nearby_single_line), style = chipText) })
                 FilterChip(selected = sortMode == NearbySortMode.SIGNAL, onClick = { viewModel.setSortMode(NearbySortMode.SIGNAL) }, label = { Text(stringResource(R.string.nearby_sort_signal), style = chipText) })
                 FilterChip(selected = sortMode == NearbySortMode.NEWEST, onClick = { viewModel.setSortMode(NearbySortMode.NEWEST) }, label = { Text(stringResource(R.string.nearby_sort_newest), style = chipText) })
                 FilterChip(selected = sortMode == NearbySortMode.NAME, onClick = { viewModel.setSortMode(NearbySortMode.NAME) }, label = { Text(stringResource(R.string.nearby_sort_name), style = chipText) })
@@ -805,6 +809,86 @@ fun VehicleNetworkRow(network: io.github.tonyispht.devicealert.core.WifiNetwork,
         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
             drawRect(Neon.Line.copy(alpha = 0.3f))
             drawRect(heat, size = Size(size.width * strength, size.height))
+        }
+    }
+}
+
+/**
+ * One device on one line in small text: icon, signal, name, then type or maker, address, tags and age.
+ * Everything that does not fit is cut off at the edge; the sheet (tap) has the full details.
+ */
+@Composable
+fun SingleLineDeviceRow(
+    device: NearbyDevice,
+    identity: DeviceIdentity,
+    customName: String?,
+    tracker: Boolean,
+    isNew: Boolean,
+    watched: Boolean,
+    mine: Boolean,
+    now: Long,
+    onClick: () -> Unit,
+) {
+    val heat = heatColor(GeigerModel.strength(device.rssi.toDouble()))
+    val title = customName ?: device.name ?: identity.title ?: stringResource(R.string.nearby_device_unnamed)
+    val tags = listOfNotNull(
+        if (tracker) stringResource(R.string.nearby_tracker_badge) else null,
+        if (isNew) stringResource(R.string.nearby_new_badge) else null,
+        if (watched) stringResource(R.string.nearby_watched) else null,
+        if (mine) stringResource(R.string.nearby_mine_badge) else null,
+    )
+    val details = listOfNotNull(
+        identity.title?.takeIf { it != title },
+        identity.vendor?.takeIf { it != title && it != identity.title },
+        device.address,
+        ago(now, device.lastSeenMillis),
+    )
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = if (customName != null) Neon.Green else if (device.name.isNullOrBlank() && identity.title != null) Neon.Cyan else Neon.Text)) { append(title) }
+        if (tags.isNotEmpty()) withStyle(androidx.compose.ui.text.SpanStyle(color = if (watched) Neon.Magenta else Color(0xFFFFE600), fontWeight = FontWeight.Bold)) { append(" " + tags.joinToString(" ")) }
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.TextDim)) { append(" · " + details.joinToString(" · ")) }
+    }
+    SingleLineFrame(heat = if (watched) Neon.Magenta else heat, symbol = io.github.tonyispht.devicealert.ui.common.CategoryIcons.of(DeviceCategory.of(identity.type)), rssi = device.rssi, text = text, onClick = onClick)
+}
+
+/** A vehicle Wi-Fi network on one line, matching [SingleLineDeviceRow]. */
+@Composable
+fun SingleLineVehicleRow(network: io.github.tonyispht.devicealert.core.WifiNetwork, now: Long, onClick: () -> Unit) {
+    val m = network.match ?: return
+    val text = androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Neon.Green)) { append(network.ssid.ifEmpty { "(hidden network)" }) }
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.Cyan, fontWeight = FontWeight.Bold)) { append(" WI-FI") }
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.TextDim)) {
+            append(" · " + listOfNotNull(io.github.tonyispht.devicealert.core.VehicleWifi.title(m), m.confidence.label, network.bssid, network.vendor, ago(now, network.lastSeenMillis)).joinToString(" · "))
+        }
+    }
+    SingleLineFrame(heat = heatColor(GeigerModel.strength(network.rssi.toDouble())), symbol = io.github.tonyispht.devicealert.ui.common.CategoryIcons.CAR, rssi = network.rssi, text = text, onClick = onClick)
+}
+
+@Composable
+private fun SingleLineFrame(heat: Color, symbol: String, rssi: Int, text: androidx.compose.ui.text.AnnotatedString, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(Neon.Panel.copy(alpha = 0.75f))
+            .clickable(onClick = onClick),
+    ) {
+        Canvas(Modifier.matchParentSize()) { drawRect(heat, size = Size(2.dp.toPx(), size.height)) }
+        Row(
+            Modifier.padding(start = 6.dp, end = 6.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            io.github.tonyispht.devicealert.ui.common.TinyIcon(symbol, "", small = true)
+            Text(
+                text,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text("$rssi", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), fontWeight = FontWeight.Bold, color = heat)
         }
     }
 }

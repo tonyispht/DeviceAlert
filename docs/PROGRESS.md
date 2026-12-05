@@ -165,4 +165,4 @@ Owner report: after adding a device once, Add flashed and went straight back to 
 
 ## "This is mine" for all alerts (0.24.0)
 
-- `core/MineRules.kt`: a device marked mine only matches MAC or NAME entries. `DetectionProcessor.mine` is set from `IgnoredDeviceRepository` in the service, which keeps its tracker check. The new-device sound (service and app) skips mine. Home shows a MINE tag, and its WATCHED tag follows the same rule. Unit tests are in `MineRulesTest`. Tests P34-1 to P34-4, all Not tested.
+- `core/MineRules.kt`: a device marked mine only matches MAC or NAME entries. `DetectionProcessor.mine` is set from `IgnoredDeviceRepository` in the service, which keeps its tracker check. The new-device sound (service and app) skips mine. Home shows a MINE tag, and its WATCHED tag follows the same rule. Unit tests are in `MineRulesTest`. Single-line list: `AppSettings.singleLineList`, a 1-line chip under Filters plus a Settings switch, `SingleLineDeviceRow` and `SingleLineVehicleRow`. Tests P34-1 to P34-5, all Not tested.
