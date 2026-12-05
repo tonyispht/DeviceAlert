@@ -156,7 +156,11 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     }
 }
 
-/** One device on a single compact row: signal bars, name or best-guess type, vendor and address, dBm. */
+/**
+ * One device in the main list, at most two lines of small text: type icon, signal bars, the device's name
+ * (line 1), its tags and when it was last heard (line 2), dBm, and the read / locate / ring buttons.
+ * Address, maker and other details are in the device's sheet (tap the row).
+ */
 @Composable
 fun CompactDeviceRow(
     device: NearbyDevice,
@@ -167,7 +171,7 @@ fun CompactDeviceRow(
     isNew: Boolean,
     watched: Boolean,
     now: Long,
-    model: String? = null,
+    @Suppress("UNUSED_PARAMETER") model: String? = null,
     actions: DeviceActions? = null,
     onLocate: () -> Unit = {},
     mine: Boolean = false,
@@ -177,6 +181,20 @@ fun CompactDeviceRow(
     val heat = heatColor(strength)
     val inferred = device.name.isNullOrBlank()
     val title = customName ?: device.name ?: identity.title ?: stringResource(R.string.nearby_device_unnamed)
+    val tags = listOfNotNull(
+        if (tracker) stringResource(R.string.nearby_tracker_badge) to Color(0xFFFFE600) else null,
+        if (isNew) stringResource(R.string.nearby_new_badge) to Neon.Green else null,
+        if (linkedCount > 0) stringResource(R.string.nearby_linked_badge, linkedCount) to Neon.Cyan else null,
+        if (watched) stringResource(R.string.nearby_watched) to Neon.Magenta else null,
+        if (mine) stringResource(R.string.nearby_mine_badge) to Neon.TextDim else null,
+    )
+    val secondLine = androidx.compose.ui.text.buildAnnotatedString {
+        tags.forEach { (text, color) ->
+            withStyle(androidx.compose.ui.text.SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(text) }
+            append("  ")
+        }
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.TextDim)) { append(ago(now, device.lastSeenMillis)) }
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -187,42 +205,36 @@ fun CompactDeviceRow(
             drawRect(if (watched) Neon.Magenta else heat, size = Size(2.dp.toPx(), size.height))
         }
         Row(
-            Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 5.dp),
+            Modifier.padding(start = 6.dp, end = 2.dp, top = 2.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             io.github.tonyispht.devicealert.ui.common.CategoryIcon(DeviceCategory.of(identity.type))
             SignalBars(device.rssi)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (customName != null) Neon.Green else if (inferred && identity.title != null) Neon.Cyan else Neon.Text,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (tracker) Text(stringResource(R.string.nearby_tracker_badge), style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFE600), fontWeight = FontWeight.Bold)
-                    if (isNew) Text(stringResource(R.string.nearby_new_badge), style = MaterialTheme.typography.labelSmall, color = Neon.Green)
-                    if (linkedCount > 0) Text(stringResource(R.string.nearby_linked_badge, linkedCount), style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
-                    if (watched) Text(stringResource(R.string.nearby_watched), style = MaterialTheme.typography.labelSmall, color = Neon.Magenta)
-                    if (mine) Text(stringResource(R.string.nearby_mine_badge), style = MaterialTheme.typography.labelSmall, color = Neon.TextDim, fontWeight = FontWeight.Bold)
-                }
-                val readingLine = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.summary(AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex)) }
-                if (model != null) Text(io.github.tonyispht.devicealert.core.devicedb.ModelNames.lookup(model)?.first?.let { "$it · $model" } ?: model, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (readingLine != null) Text(readingLine, style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(device.address, device.name?.takeIf { customName != null && it != title }, identity.vendor?.takeIf { it != title }, ago(now, device.lastSeenMillis)).joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Neon.TextDim,
-                    maxLines = 3,
+                    title,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = if (customName != null) Neon.Green else if (inferred && identity.title != null) Neon.Cyan else Neon.Text,
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
-                actions?.note(device.address)?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                Text(
+                    secondLine,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text("${device.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
+            Text(
+                "${device.rssi}",
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
+                fontWeight = FontWeight.Bold,
+                color = heat,
+            )
             if (actions != null) DeviceActionIcons(device, identity, actions, onLocate)
         }
         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
@@ -789,12 +801,19 @@ private fun TeachBox(
     ) { Text(if (saved) "Saved" else "Save this rule") }
 }
 
-/** A vehicle Wi-Fi network in the main list: car icon, signal, network name, make guess, and Wi-Fi details. */
+/** A vehicle Wi-Fi network in the main list, in the same two-line style as a device: name, then tag, make and time. */
 @Composable
 fun VehicleNetworkRow(network: io.github.tonyispht.devicealert.core.WifiNetwork, now: Long, onClick: () -> Unit) {
     val m = network.match ?: return
     val strength = GeigerModel.strength(network.rssi.toDouble())
     val heat = heatColor(strength)
+    val secondLine = androidx.compose.ui.text.buildAnnotatedString {
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.Cyan, fontWeight = FontWeight.Bold)) { append("WI-FI") }
+        append("  ")
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Neon.TextDim)) {
+            append(io.github.tonyispht.devicealert.core.VehicleWifi.title(m) + " · " + ago(now, network.lastSeenMillis))
+        }
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -805,38 +824,31 @@ fun VehicleNetworkRow(network: io.github.tonyispht.devicealert.core.WifiNetwork,
             drawRect(heat, size = Size(2.dp.toPx(), size.height))
         }
         Row(
-            Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = 5.dp),
+            Modifier.padding(start = 6.dp, end = 2.dp, top = 2.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             io.github.tonyispht.devicealert.ui.common.TinyIcon(io.github.tonyispht.devicealert.ui.common.CategoryIcons.CAR, "Vehicle Wi-Fi")
             SignalBars(network.rssi)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(
-                        network.ssid.ifEmpty { "(hidden network)" },
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Neon.Green,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Text("WI-FI", style = MaterialTheme.typography.labelSmall, color = Neon.Cyan)
-                }
                 Text(
-                    io.github.tonyispht.devicealert.core.VehicleWifi.title(m) + " · " + m.confidence.label,
-                    style = MaterialTheme.typography.labelMedium, color = Neon.Cyan, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    network.ssid.ifEmpty { "(hidden network)" },
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = Neon.Green,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    listOfNotNull(network.bssid, network.vendor, io.github.tonyispht.devicealert.core.VehicleWifi.band(network.frequencyMhz), ago(now, network.lastSeenMillis)).joinToString(" · "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Neon.TextDim,
-                    maxLines = 3,
+                    secondLine,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                    maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text("${network.rssi}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = heat)
+            Text("${network.rssi}", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp), fontWeight = FontWeight.Bold, color = heat)
         }
         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
             drawRect(Neon.Line.copy(alpha = 0.3f))

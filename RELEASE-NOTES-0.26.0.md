@@ -7,6 +7,7 @@
 - Backups now include hidden devices and hide rules. Restoring adds them to the ones already on the phone.
 
 **Changed**
+- Cleaner main list. Each device takes at most two lines of smaller text: type icon, signal bars, the device's name, then its tags (NEW, WATCHED, MINE, TRACKING?) and when it was last heard, the dBm number, and the read details / locate / ring buttons. The address, maker and other details moved off the row; tap a device to see them in its sheet. Rows without a ring button keep the space, so the numbers and buttons line up. Car Wi-Fi rows use the same layout.
 - Rewritten README: what the app does today, how to install from Releases, and troubleshooting.
 - More reliable builds: GitHub builds now reuse downloaded tools and retry downloads that fail for a moment. Twice in recent builds a short GitHub glitch failed a release until it was re-run.
 
@@ -14,4 +15,4 @@
 - With the screen off, Android lets a background app scan Wi-Fi only about once every 30 minutes, so the monitoring service mostly relies on scans the phone makes anyway. A watched car can be noticed late, or missed if it only passes by. With the screen on, the app's own scans run about every 30 seconds.
 - Watching a car uses its hotspot's address. If the car's network changes address (rare), add it again.
 
-Untested on hardware: all of it (see P36-1 to P36-6 in docs/TESTING.md).
+Untested on hardware: all of it (see P36-1 to P36-7 in docs/TESTING.md).
