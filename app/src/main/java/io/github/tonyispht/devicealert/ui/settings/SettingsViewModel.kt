@@ -131,6 +131,10 @@ class SettingsViewModel(
     val hideRules: StateFlow<io.github.tonyispht.devicealert.core.HideRules> =
         hiddenDevices.rules.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), io.github.tonyispht.devicealert.core.HideRules())
 
+    fun addHideRule(rule: io.github.tonyispht.devicealert.core.HideRule) {
+        viewModelScope.launch { hiddenDevices.addRule(rule) }
+    }
+
     fun removeHideRule(rule: io.github.tonyispht.devicealert.core.HideRule) {
         viewModelScope.launch { hiddenDevices.removeRule(rule) }
     }

@@ -15,6 +15,8 @@ class VehiclesViewModel(
     private val scanner: WifiScanner,
     clock: Clock,
     vendorOf: (String) -> String?,
+    /** Called with the vehicle networks of each scan, to log them in the collection. */
+    private val onVehicles: (List<WifiNetwork>) -> Unit = {},
 ) : ViewModel() {
     private val book = WifiNetworkBook(clock, vendorOf)
 
@@ -42,7 +44,10 @@ class VehiclesViewModel(
         if (running) return
         running = true
         scanner.start { sightings ->
-            _networks.value = book.update(sightings)
+            val list = book.update(sightings)
+            _networks.value = list
+            val heard = sightings.mapTo(HashSet()) { it.bssid.uppercase() }
+            onVehicles(list.filter { it.match != null && it.bssid in heard })
             _lastUpdate.value = System.currentTimeMillis()
             _problem.value = scanner.problem()
         }

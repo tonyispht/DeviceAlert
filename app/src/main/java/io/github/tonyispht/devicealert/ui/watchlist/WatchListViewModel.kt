@@ -26,6 +26,7 @@ class WatchListViewModel(
     private val resolvedNames: io.github.tonyispht.devicealert.data.ResolvedNameRepository,
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
     private val seenDevices: io.github.tonyispht.devicealert.data.SeenDeviceRepository,
+    private val hiddenDevices: io.github.tonyispht.devicealert.data.HiddenDeviceRepository? = null,
 ) : ViewModel() {
 
     /** Backup text for the share sheet: watch list, device names and the device collection together. */
@@ -38,8 +39,10 @@ class WatchListViewModel(
         val rules = sensors.rules.first()
         val collection = seenDevices.snapshot()
         val days = seenDevices.daysSnapshot()
+        val hidden = hiddenDevices?.hidden?.first() ?: io.github.tonyispht.devicealert.core.IgnoredDevices()
+        val hideRules = hiddenDevices?.rules?.first() ?: io.github.tonyispht.devicealert.core.HideRules()
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            Backup.format(entries, names, ignored, readNames, readModels, rules, collection, days)
+            Backup.format(entries, names, ignored, readNames, readModels, rules, collection, days, hidden, hideRules)
         }
     }
 
@@ -78,6 +81,7 @@ class WatchListViewModel(
                     plan.entries.forEach { repository.save(it) }
                     deviceNames.merge(plan.names)
                     ignoredDevices.merge(plan.ignored)
+                    hiddenDevices?.merge(plan.hidden, plan.hideRules)
                     resolvedNames.merge(plan.readNames, plan.readModels, System.currentTimeMillis())
                     val have = sensors.rules.first()
                     plan.sensorRules.filter { r -> have.none { it.address == r.address && it.kind == r.kind && it.op == r.op && it.threshold == r.threshold } }

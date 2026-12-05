@@ -481,6 +481,13 @@ private fun DeviceSheet(
                 InfoTip(stringResource(R.string.nearby_hide_rule_note), title = stringResource(R.string.nearby_hide_name, hideName))
             }
         }
+        val hideCategory = DeviceCategory.of(hideType)?.takeIf { it != DeviceCategory.OTHER }
+        if (hideCategory != null) {
+            OutlinedButton(
+                onClick = { onHideRule(io.github.tonyispht.devicealert.core.HideRule(io.github.tonyispht.devicealert.core.HideKind.CATEGORY, hideCategory.name)) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.nearby_hide_category, hideCategory.label.lowercase()), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        }
         if (hideType != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = { onHideRule(io.github.tonyispht.devicealert.core.HideRule(io.github.tonyispht.devicealert.core.HideKind.TYPE, hideType)) }, modifier = Modifier.weight(1f)) {

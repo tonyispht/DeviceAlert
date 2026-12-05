@@ -26,12 +26,25 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Reuse downloaded Gradle plugins and libraries between runs.
+          cache: gradle
 
       # Gradle itself is pinned by gradle/wrapper/gradle-wrapper.properties (version and SHA-256).
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
+
+      # Plugin and library downloads sometimes fail for a moment on GitHub's runners ("Plugin ... was not found").
+      # Resolve them first, with retries, so a passing glitch does not fail the run.
+      - name: Download build dependencies
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew --no-daemon --quiet help; then exit 0; fi
+            echo "Dependency download failed (attempt $attempt), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
 
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest

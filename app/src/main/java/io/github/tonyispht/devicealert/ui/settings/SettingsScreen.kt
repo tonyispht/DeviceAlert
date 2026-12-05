@@ -297,15 +297,13 @@ fun SettingsScreen(
                 }
             }
             val hideRules by viewModel.hideRules.collectAsStateWithLifecycle()
+            TitleWithTip(stringResource(R.string.settings_hide_rules_title, hideRules.rules.size), stringResource(R.string.settings_hide_rules_text))
+            HideRuleForm(onAdd = viewModel::addHideRule)
             if (!hideRules.isEmpty()) {
-                TitleWithTip(stringResource(R.string.settings_hide_rules_title, hideRules.rules.size), stringResource(R.string.settings_hide_rules_text))
                 hideRules.rules.forEach { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            stringResource(
-                                if (r.kind == io.github.tonyispht.devicealert.core.HideKind.NAME) R.string.settings_hide_rule_name else R.string.settings_hide_rule_type,
-                                r.value,
-                            ),
+                            r.describe(),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                             maxLines = 2,
@@ -477,5 +475,44 @@ private fun NumberSetting(title: Int, help: Int?, error: Int, current: Int, fiel
 private fun openUrl(context: android.content.Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** Pick how to match (name is / starts with / contains / type / category), type the text or pick a category, and add. */
+@Composable
+private fun HideRuleForm(onAdd: (io.github.tonyispht.devicealert.core.HideRule) -> Unit) {
+    var kind by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(io.github.tonyispht.devicealert.core.HideKind.NAME_CONTAINS) }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.settings_hide_add), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            io.github.tonyispht.devicealert.core.HideKind.entries.forEach { k ->
+                androidx.compose.material3.FilterChip(selected = kind == k, onClick = { kind = k; text = "" }, label = { Text(k.label) })
+            }
+        }
+        if (kind == io.github.tonyispht.devicealert.core.HideKind.CATEGORY) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                io.github.tonyispht.devicealert.core.DeviceCategory.entries.filter { it != io.github.tonyispht.devicealert.core.DeviceCategory.OTHER }.forEach { c ->
+                    androidx.compose.material3.FilterChip(
+                        selected = false,
+                        onClick = { onAdd(io.github.tonyispht.devicealert.core.HideRule(kind, c.name)) },
+                        label = { Text(c.label) },
+                    )
+                }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(80) },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.settings_hide_add_hint)) },
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = { onAdd(io.github.tonyispht.devicealert.core.HideRule(kind, text)); text = "" }, enabled = text.isNotBlank()) {
+                    Text(stringResource(R.string.settings_hide_add_button))
+                }
+            }
+        }
     }
 }

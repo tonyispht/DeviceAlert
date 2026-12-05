@@ -179,6 +179,9 @@ object VehicleWifi {
         else -> "Name matches a known ${rule.kind.label.lowercase()}"
     }
 
+    /** Device type recorded in the collection for vehicle Wi-Fi networks. Groups as the Vehicles category. */
+    const val COLLECTION_TYPE = "Vehicle Wi-Fi"
+
     /** Short title for a match, such as "Audi · Car hotspot" or "Dash cam". */
     fun title(match: VehicleMatch): String = listOfNotNull(match.make, match.kind.label).joinToString(" · ")
 
@@ -264,3 +267,4 @@ class WifiNetworkBook(
         const val DEFAULT_FORGET_MILLIS = 3 * 60_000L
     }
 }
+

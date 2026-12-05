@@ -69,6 +69,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Reuse downloaded Gradle plugins and libraries between runs.
+          cache: gradle
 
       - name: Install Android SDK packages
         run: |
@@ -79,6 +81,17 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      # Plugin and library downloads sometimes fail for a moment on GitHub's runners ("Plugin ... was not found").
+      # Resolve them first, with retries, so a passing glitch does not fail the run.
+      - name: Download build dependencies
+        run: |
+          for attempt in 1 2 3 4; do
+            if ./gradlew --no-daemon --quiet help; then exit 0; fi
+            echo "Dependency download failed (attempt $attempt), retrying in 30 s"
+            sleep 30
+          done
+          exit 1
 
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest

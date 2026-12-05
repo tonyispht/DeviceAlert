@@ -64,7 +64,16 @@ class CollectionCollector(
     }
 
     /** One advertisement. Safe to call from a scan callback: no database access and little work. */
-    fun onAdvert(address: String, name: String?, rssi: Int, manufacturerHex: Map<Int, String>, serviceUuids: List<String>) {
+    fun onAdvert(
+        address: String,
+        name: String?,
+        rssi: Int,
+        manufacturerHex: Map<Int, String>,
+        serviceUuids: List<String>,
+        /** For devices not heard over Bluetooth (vehicle Wi-Fi): the type and title to record instead of the database's. */
+        typeOverride: String? = null,
+        titleOverride: String? = null,
+    ) {
         val now = wallClock()
         val last = lastSample[address]
         if (last != null && now - last < SAMPLE_EVERY_MILLIS) return
@@ -81,9 +90,9 @@ class CollectionCollector(
                 address = address,
                 name = name?.takeIf { it.isNotBlank() },
                 rssi = rssi,
-                title = id.title,
+                title = titleOverride ?: id.title,
                 vendor = id.vendor,
-                type = id.type,
+                type = typeOverride ?: id.type,
                 model = model,
                 addressKind = kind,
                 clueMfr = CollectionClues.encodeMfr(manufacturerHex),
@@ -129,6 +138,8 @@ class CollectionCollector(
     /** Works the type, vendor and category out again from the stored clues. Returns how many devices changed. */
     suspend fun reidentifyAll(): Int = repository.reidentify { r ->
         if (r.isGroup) return@reidentify null
+        // Vehicle Wi-Fi rows were not identified from Bluetooth; keep what the Wi-Fi match recorded.
+        if (r.type == io.github.tonyispht.devicealert.core.VehicleWifi.COLLECTION_TYPE) return@reidentify null
         val ad = AdvertisementInfo(
             r.address,
             r.name ?: r.readName,

@@ -110,6 +110,16 @@ class AppContainer(context: Context) {
         state = monitoringState,
     )
 
+    /** Records a vehicle Wi-Fi network in the collection, from the Cars scan or the monitoring service. */
+    fun logVehicle(network: io.github.tonyispht.devicealert.core.WifiNetwork) {
+        val m = network.match ?: return
+        collectionCollector.onAdvert(
+            network.bssid, network.ssid.ifEmpty { null }, network.rssi, emptyMap(), emptyList(),
+            typeOverride = io.github.tonyispht.devicealert.core.VehicleWifi.COLLECTION_TYPE,
+            titleOverride = io.github.tonyispht.devicealert.core.VehicleWifi.title(m),
+        )
+    }
+
     /** Set when a notification asks to open a stored detection; the UI navigates and clears it. */
     val openDetectionRequests: MutableStateFlow<Long?> = MutableStateFlow(null)
 
