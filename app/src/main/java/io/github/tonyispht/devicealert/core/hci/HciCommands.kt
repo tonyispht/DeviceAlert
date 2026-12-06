@@ -59,6 +59,12 @@ object HciCommands {
 
     fun readLocalFeatures(): ByteArray = build(HciOpcode.READ_LOCAL_FEATURES)
 
+    /** Realtek vendor command: the chip's ROM revision, which decides which firmware patch it needs. */
+    fun readRealtekRomVersion(): ByteArray = build(RealtekFirmware.OP_READ_ROM_VERSION)
+
+    /** Realtek vendor command: one piece of firmware (see [RealtekFirmware.pieces]). */
+    fun realtekDownload(piece: ByteArray): ByteArray = build(RealtekFirmware.OP_DOWNLOAD, piece)
+
     /** The default event mask plus the LE Meta event (bit 61), which carries the advertising reports. */
     fun setEventMask(): ByteArray =
         build(HciOpcode.SET_EVENT_MASK, bytes(0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 0x00, 0x20))

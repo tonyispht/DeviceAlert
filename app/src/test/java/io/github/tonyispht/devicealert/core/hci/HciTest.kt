@@ -291,3 +291,163 @@ class HciScanSessionTest {
         assertEquals(1, heard.size)
     }
 }
+
+private fun assetBytes(name: String): ByteArray {
+    val candidates = listOf("src/main/assets/rtl_bt/$name", "app/src/main/assets/rtl_bt/$name")
+    return candidates.map { java.io.File(it) }.first { it.exists() }.readBytes()
+}
+
+class RealtekFirmwareTest {
+    private val firmware = assetBytes("rtl8761bu_fw.bin")
+    private val config = assetBytes("rtl8761bu_config.bin")
+
+    @Test fun imageForFirstRomRevisionIsItsPatchWithVersionAndConfig() {
+        val image = RealtekFirmware.buildImage(firmware, config, 0) as RealtekFirmware.Image.Ok
+        assertEquals(14_048 + config.size, image.bytes.size)
+        assertEquals(0xDFC6D922L, image.firmwareVersion)
+        // The patch's last four bytes become the file's version, little endian.
+        assertArrayEquals(b(0x22, 0xD9, 0xC6, 0xDF), image.bytes.copyOfRange(14_044, 14_048))
+        // The first bytes are the patch as stored in the file, and the config follows it.
+        assertArrayEquals(firmware.copyOfRange(48, 48 + 40), image.bytes.copyOfRange(0, 40))
+        assertArrayEquals(config, image.bytes.copyOfRange(14_048, image.bytes.size))
+    }
+
+    @Test fun imageForSecondRomRevisionUsesTheOtherPatch() {
+        val image = RealtekFirmware.buildImage(firmware, config, 1) as RealtekFirmware.Image.Ok
+        assertEquals(30_204 + config.size, image.bytes.size)
+        assertArrayEquals(firmware.copyOfRange(14_208, 14_208 + 40), image.bytes.copyOfRange(0, 40))
+    }
+
+    @Test fun unknownRomRevisionIsRefused() {
+        assertTrue(RealtekFirmware.buildImage(firmware, config, 7) is RealtekFirmware.Image.Bad)
+    }
+
+    @Test fun otherFileFormatsAndTruncatedFilesAreRefused() {
+        assertTrue(RealtekFirmware.buildImage(ByteArray(4), null, 0) is RealtekFirmware.Image.Bad)
+        assertTrue(RealtekFirmware.buildImage("RTBTCore".toByteArray() + ByteArray(40), null, 0) is RealtekFirmware.Image.Bad)
+        assertTrue(RealtekFirmware.buildImage(firmware.copyOfRange(0, 100), null, 0) is RealtekFirmware.Image.Bad)
+    }
+
+    @Test fun piecesAreNumberedAndTheLastOneIsFlagged() {
+        val image = RealtekFirmware.buildImage(firmware, config, 1) as RealtekFirmware.Image.Ok
+        val pieces = RealtekFirmware.pieces(image.bytes)
+        assertEquals(image.bytes.size / 252 + 1, pieces.size)
+        for (i in 0 until pieces.size - 1) {
+            assertEquals(i, pieces[i][0].toInt() and 0xFF)
+            assertEquals(253, pieces[i].size)
+        }
+        assertEquals((pieces.size - 1) or 0x80, pieces.last()[0].toInt() and 0xFF)
+        val joined = pieces.fold(ByteArray(0)) { acc, p -> acc + p.copyOfRange(1, p.size) }
+        assertArrayEquals(image.bytes, joined)
+    }
+
+    @Test fun pieceNumbersWrapPastSevenFPastTheFirstPass() {
+        val pieces = RealtekFirmware.pieces(ByteArray(130 * 252 + 10))
+        assertEquals(0x7F, pieces[127][0].toInt() and 0xFF)
+        assertEquals(1, pieces[128][0].toInt() and 0xFF)
+        assertEquals(2, pieces[129][0].toInt() and 0xFF)
+        assertEquals(3 or 0x80, pieces[130][0].toInt() and 0xFF)
+    }
+
+    @Test fun onlyTheKnownRomStateNeedsFirmware() {
+        assertNotNull(RealtekFirmware.chipNeedingFirmware(0x005D, 0x8761, 0x000B))
+        assertNull(RealtekFirmware.chipNeedingFirmware(0x005D, 0xABCD, 0x000B)) // already patched
+        assertNull(RealtekFirmware.chipNeedingFirmware(0x000A, 0x8761, 0x000B)) // not Realtek
+        assertTrue(RealtekFirmware.isRomWithoutFirmware(0x005D, 0x8761, 0x000A))
+    }
+}
+
+class RealtekSetupTest {
+    private class FakeClock : Clock { var now = 0L; override fun nowMillis() = now }
+
+    /** A Realtek RTL8761 that scans nothing until it has been sent its firmware, then reports a patched version. */
+    private class RealtekController(val clock: FakeClock, val hciRevision: Int = 0x0B, val rom: Int = 1) : HciTransport {
+        val sent = ArrayList<Int>()
+        val pieces = ArrayList<ByteArray>()
+        var patched = false
+        private val queue = ArrayDeque<ByteArray>()
+
+        override fun sendCommand(packet: ByteArray): Boolean {
+            val opcode = (packet[0].toInt() and 0xFF) or ((packet[1].toInt() and 0xFF) shl 8)
+            sent.add(opcode)
+            val ret: ByteArray = when (opcode) {
+                HciOpcode.READ_LOCAL_VERSION ->
+                    if (patched) b(0, 10, hciRevision, 0, 0x0A, 0x5D, 0x00, 0xB9, 0x9A)
+                    else b(0, 10, hciRevision, 0, 0x0A, 0x5D, 0x00, 0x61, 0x87)
+                HciOpcode.READ_LOCAL_FEATURES -> b(0, 0, 0, 0, 0, 0x40, 0, 0, 0)
+                RealtekFirmware.OP_READ_ROM_VERSION -> b(0, rom)
+                RealtekFirmware.OP_DOWNLOAD -> {
+                    val piece = packet.copyOfRange(3, packet.size)
+                    pieces.add(piece)
+                    if ((piece[0].toInt() and 0x80) != 0) patched = true
+                    b(0, piece[0].toInt() and 0xFF)
+                }
+                else -> b(0)
+            }
+            queue.add(b(0x0E, 3 + ret.size, 1, opcode and 0xFF, (opcode shr 8) and 0xFF) + ret)
+            return true
+        }
+
+        override fun read(timeoutMillis: Int): ByteArray? {
+            if (queue.isNotEmpty()) return queue.removeFirst()
+            clock.now += timeoutMillis
+            return null
+        }
+    }
+
+    private val source = FirmwareSource { path ->
+        when (path) {
+            "rtl_bt/rtl8761bu_fw.bin" -> assetBytes("rtl8761bu_fw.bin")
+            "rtl_bt/rtl8761bu_config.bin" -> assetBytes("rtl8761bu_config.bin")
+            else -> null
+        }
+    }
+
+    @Test fun adapterInRomStateGetsItsFirmwareThenScans() {
+        val clock = FakeClock()
+        val c = RealtekController(clock)
+        val s = HciScanSession(c, clock, source) { }
+        val r = s.start(HciScanConfig.forMode(ScanModeSetting.BALANCED)) { false } as SessionStart.Ready
+        assertEquals("firmware loaded", r.info.firmwareNote)
+        assertEquals(0x9AB9, r.info.lmpSubversion)
+        assertTrue(r.extended)
+        assertEquals(2, c.sent.count { it == HciOpcode.RESET })
+        assertEquals(2, c.sent.count { it == HciOpcode.READ_LOCAL_VERSION })
+        val image = RealtekFirmware.buildImage(assetBytes("rtl8761bu_fw.bin"), assetBytes("rtl8761bu_config.bin"), 1) as RealtekFirmware.Image.Ok
+        assertEquals(RealtekFirmware.pieces(image.bytes).size, c.pieces.size)
+        // Everything the firmware needed was sent before scanning was switched on.
+        assertTrue(c.sent.indexOf(RealtekFirmware.OP_DOWNLOAD) < c.sent.indexOf(HciOpcode.LE_SET_EXT_SCAN_ENABLE))
+        assertTrue(r.info.technical().contains("0x9AB9"))
+    }
+
+    @Test fun withoutFirmwareFilesSetupFailsWithAClearReason() {
+        val clock = FakeClock()
+        val s = HciScanSession(RealtekController(clock), clock, FirmwareSource { null }) { }
+        val r = s.start(HciScanConfig.forMode(ScanModeSetting.BALANCED)) { false } as SessionStart.Failed
+        assertTrue(r.reason.contains("firmware"))
+    }
+
+    @Test fun noFirmwareSourceAtAllFailsClearly() {
+        val clock = FakeClock()
+        val s = HciScanSession(RealtekController(clock), clock) { }
+        val r = s.start(HciScanConfig.forMode(ScanModeSetting.BALANCED)) { false }
+        assertTrue(r is SessionStart.Failed)
+    }
+
+    @Test fun unknownChipRevisionIsReportedInsteadOfScanningSilently() {
+        val clock = FakeClock()
+        val s = HciScanSession(RealtekController(clock, hciRevision = 0x0A), clock, source) { }
+        val r = s.start(HciScanConfig.forMode(ScanModeSetting.BALANCED)) { false } as SessionStart.Failed
+        assertTrue(r.reason.contains("0x000A"))
+    }
+
+    @Test fun eventAndReportCountersCount() {
+        val clock = FakeClock()
+        val c = RealtekController(clock)
+        val s = HciScanSession(c, clock, source) { }
+        s.start(HciScanConfig.forMode(ScanModeSetting.BALANCED)) { false }
+        assertTrue(s.eventCount > 0)
+        assertEquals(0L, s.reportCount)
+    }
+}
+

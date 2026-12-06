@@ -16,8 +16,15 @@ class ControllerInfo(
     val manufacturerId: Int,
     val lmpSubversion: Int,
     val leSupported: Boolean?,
+    val hciRevision: Int = 0,
+    /** Set when the app sent firmware to the adapter during setup. */
+    val firmwareNote: String? = null,
 ) {
     fun describe(): String = "Bluetooth ${versionName(hciVersion)}, ${manufacturerName(manufacturerId)}"
+
+    /** The raw version numbers, for Diagnostics: they show whether an adapter is in a ROM state or running firmware. */
+    fun technical(): String =
+        "HCI %d rev 0x%04X, LMP 0x%04X".format(hciVersion, hciRevision, lmpSubversion) + (firmwareNote?.let { ", $it" } ?: "")
 
     companion object {
         fun versionName(hciVersion: Int): String = when (hciVersion) {
@@ -59,8 +66,19 @@ sealed interface SessionStart {
 class HciScanSession(
     private val transport: HciTransport,
     private val clock: Clock,
+    /** Firmware files for adapters that start without any (Realtek). Null: none can be loaded. */
+    private val firmware: FirmwareSource? = null,
     private val reportSink: (AdvReport) -> Unit,
 ) {
+    /** How many HCI events the adapter has sent, and how many advertising reports were in them (before merging). */
+    @Volatile
+    var eventCount = 0L
+        private set
+
+    @Volatile
+    var reportCount = 0L
+        private set
+
     private val framer = HciEventFramer()
     private var scanningExtended = false
     private var scanningOn = false
@@ -75,6 +93,8 @@ class HciScanSession(
     }
 
     private class Base(val info: ControllerInfo?, val error: String?)
+
+    private class Version(val hciVersion: Int, val hciRevision: Int, val manufacturer: Int, val lmpSubversion: Int)
 
     fun start(config: HciScanConfig, shouldStop: () -> Boolean): SessionStart {
         var base = baseSetup(shouldStop)
@@ -135,12 +155,27 @@ class HciScanSession(
         if (!reset.ok) return Base(null, "HCI Reset failed: ${describe(reset)}")
         if (shouldStop()) return Base(null, "stopped")
 
-        val version = command(HciOpcode.READ_LOCAL_VERSION, HciCommands.readLocalVersion(), COMMAND_TIMEOUT)
-        if (!version.ok || version.returnParams.size < 9) return Base(null, "Reading the adapter version failed: ${describe(version)}")
-        val v = version.returnParams
-        val hciVersion = v[1].toInt() and 0xFF
-        val manufacturer = (v[5].toInt() and 0xFF) or ((v[6].toInt() and 0xFF) shl 8)
-        val lmpSub = (v[7].toInt() and 0xFF) or ((v[8].toInt() and 0xFF) shl 8)
+        var version = readVersion() ?: return Base(null, "Reading the adapter version failed.")
+        var firmwareNote: String? = null
+
+        if (RealtekFirmware.isRomWithoutFirmware(version.manufacturer, version.lmpSubversion, version.hciRevision)) {
+            return Base(
+                null,
+                "This Realtek adapter (revision 0x%04X) needs firmware this app does not include.".format(version.hciRevision),
+            )
+        }
+        val chip = RealtekFirmware.chipNeedingFirmware(version.manufacturer, version.lmpSubversion, version.hciRevision)
+        if (chip != null) {
+            val source = firmware ?: return Base(null, "This Realtek adapter needs firmware, and none is available here.")
+            val failure = loadRealtekFirmware(chip, source, shouldStop)
+            if (failure != null) return Base(null, failure)
+            // The patched controller starts again from a reset and now reports its new version.
+            val again = command(HciOpcode.RESET, HciCommands.reset(), RESET_TIMEOUT)
+            if (!again.ok) return Base(null, "HCI Reset after loading firmware failed: ${describe(again)}")
+            version = readVersion() ?: return Base(null, "Reading the adapter version after loading firmware failed.")
+            firmwareNote = "firmware loaded"
+        }
+        if (shouldStop()) return Base(null, "stopped")
 
         val features = command(HciOpcode.READ_LOCAL_FEATURES, HciCommands.readLocalFeatures(), COMMAND_TIMEOUT)
         val le: Boolean? = if (features.ok && features.returnParams.size >= 6) {
@@ -156,7 +191,43 @@ class HciScanSession(
             val r = command(opcode, packet, COMMAND_TIMEOUT)
             if (!r.ok) return Base(null, "Setting the event mask failed: ${describe(r)}")
         }
-        return Base(ControllerInfo(hciVersion, manufacturer, lmpSub, le), null)
+        return Base(
+            ControllerInfo(version.hciVersion, version.manufacturer, version.lmpSubversion, le, version.hciRevision, firmwareNote),
+            null,
+        )
+    }
+
+    private fun readVersion(): Version? {
+        val reply = command(HciOpcode.READ_LOCAL_VERSION, HciCommands.readLocalVersion(), COMMAND_TIMEOUT)
+        if (!reply.ok || reply.returnParams.size < 9) return null
+        val v = reply.returnParams
+        return Version(
+            hciVersion = v[1].toInt() and 0xFF,
+            hciRevision = (v[2].toInt() and 0xFF) or ((v[3].toInt() and 0xFF) shl 8),
+            manufacturer = (v[5].toInt() and 0xFF) or ((v[6].toInt() and 0xFF) shl 8),
+            lmpSubversion = (v[7].toInt() and 0xFF) or ((v[8].toInt() and 0xFF) shl 8),
+        )
+    }
+
+    /** Sends the firmware patch to a Realtek adapter. Returns null on success, otherwise a sentence saying what failed. */
+    private fun loadRealtekFirmware(chip: RealtekChip, source: FirmwareSource, shouldStop: () -> Boolean): String? {
+        val rom = command(RealtekFirmware.OP_READ_ROM_VERSION, HciCommands.readRealtekRomVersion(), COMMAND_TIMEOUT)
+        if (!rom.ok || rom.returnParams.size < 2) return "Reading the ${chip.name} chip revision failed: ${describe(rom)}"
+        val romVersion = rom.returnParams[1].toInt() and 0xFF
+
+        val file = source.read(chip.firmwarePath) ?: return "The ${chip.name} firmware file is missing from the app."
+        val config = chip.configPath?.let { source.read(it) }
+        val image = when (val built = RealtekFirmware.buildImage(file, config, romVersion)) {
+            is RealtekFirmware.Image.Ok -> built
+            is RealtekFirmware.Image.Bad -> return "Cannot use the ${chip.name} firmware: ${built.reason}."
+        }
+        val pieces = RealtekFirmware.pieces(image.bytes)
+        for ((i, piece) in pieces.withIndex()) {
+            if (shouldStop()) return "stopped"
+            val r = command(RealtekFirmware.OP_DOWNLOAD, HciCommands.realtekDownload(piece), DOWNLOAD_TIMEOUT)
+            if (!r.ok) return "Sending firmware to the ${chip.name} failed at piece ${i + 1} of ${pieces.size}: ${describe(r)}"
+        }
+        return null
     }
 
     private fun command(opcode: Int, packet: ByteArray, timeoutMillis: Int): Reply {
@@ -179,11 +250,14 @@ class HciScanSession(
 
     private fun readEvents(timeoutMillis: Int): List<HciEvent> {
         val bytes = transport.read(timeoutMillis) ?: return emptyList()
-        return framer.feed(bytes).map { HciEvents.parse(it) }
+        val events = framer.feed(bytes).map { HciEvents.parse(it) }
+        eventCount += events.size
+        return events
     }
 
     private fun handle(event: HciEvent) {
         if (event !is HciEvent.AdvReports) return
+        reportCount += event.reports.size
         for (report in event.reports) {
             val whole = assemble(report) ?: continue
             reportSink(whole)
@@ -216,6 +290,7 @@ class HciScanSession(
         const val HCI_5_0 = 9
         const val RESET_TIMEOUT = 5_000
         const val COMMAND_TIMEOUT = 2_000
+        const val DOWNLOAD_TIMEOUT = 3_000
         const val WAIT_SLICE = 200
         const val MAX_FRAGMENTED = 1_650
         const val MAX_FRAGMENT_SETS = 64

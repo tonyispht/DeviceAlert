@@ -18,6 +18,7 @@ import io.github.tonyispht.devicealert.core.AppSettings
 import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.core.hci.AdvertMerger
 import io.github.tonyispht.devicealert.core.hci.AdvertPacket
+import io.github.tonyispht.devicealert.core.hci.FirmwareSource
 import io.github.tonyispht.devicealert.core.hci.HciScanConfig
 import io.github.tonyispht.devicealert.core.hci.HciScanSession
 import io.github.tonyispht.devicealert.core.hci.HciTransport
@@ -51,6 +52,11 @@ data class ExternalAdapterState(
     val controller: String? = null,
     /** "extended" or "legacy" scanning. */
     val mode: String? = null,
+    /** The adapter's raw version numbers and whether the app sent it firmware, for finding out why nothing is heard. */
+    val technical: String? = null,
+    /** HCI events the adapter has sent, and advertising reports inside them. Events without reports mean it is alive but hears nothing. */
+    val events: Long = 0,
+    val reports: Long = 0,
     /** The reason for ERROR, or a hint. */
     val detail: String? = null,
     val packets: Long = 0,
@@ -251,6 +257,7 @@ class ExternalAdapter(
                 detail = detail,
                 controller = if (status == ExternalAdapterStatus.SCANNING) it.controller else null,
                 mode = if (status == ExternalAdapterStatus.SCANNING) it.mode else null,
+                technical = if (status == ExternalAdapterStatus.SCANNING) it.technical else null,
             )
         }
         if (before.status != status) log("external adapter: $status" + (detail?.let { " ($it)" } ?: ""))
@@ -317,7 +324,10 @@ class ExternalAdapter(
             val merger = AdvertMerger()
             var count = 0L
             var lastPublish = 0L
-            val session = HciScanSession(transport, MonotonicClock) { report ->
+            val firmware = FirmwareSource { path ->
+                runCatching { app.assets.open(path).use { it.readBytes() } }.getOrNull()
+            }
+            val session = HciScanSession(transport, MonotonicClock, firmware) { report ->
                 val packet = merger.onReport(report, MonotonicClock.nowMillis())
                 if (packet != null) {
                     _packets.tryEmit(packet)
@@ -338,8 +348,11 @@ class ExternalAdapter(
                         _state.update {
                             it.copy(
                                 controller = started.info.describe(),
+                                technical = started.info.technical(),
                                 mode = if (started.extended) "extended" else "legacy",
                                 packets = 0,
+                                events = 0,
+                                reports = 0,
                             )
                         }
                     }
@@ -361,7 +374,12 @@ class ExternalAdapter(
                     if (now - lastPublish >= PUBLISH_MILLIS) {
                         lastPublish = now
                         _state.update {
-                            it.copy(packets = count, lastPacketWallMillis = if (count > it.packets) System.currentTimeMillis() else it.lastPacketWallMillis)
+                            it.copy(
+                                packets = count,
+                                events = session.eventCount,
+                                reports = session.reportCount,
+                                lastPacketWallMillis = if (count > it.packets) System.currentTimeMillis() else it.lastPacketWallMillis,
+                            )
                         }
                     }
                 }

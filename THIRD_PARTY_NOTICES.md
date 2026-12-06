@@ -1,5 +1,16 @@
 # Third-party notices
 
+## Realtek Bluetooth firmware (RTL8761BU)
+
+`app/src/main/assets/rtl_bt/rtl8761bu_fw.bin` and `rtl8761bu_config.bin` are firmware files for Realtek RTL8761BU Bluetooth adapters (for example the TP-Link UB500). The app sends them to such an adapter when it is plugged in; the adapter does not keep them. They come from the linux-firmware project (https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git, `rtl_bt/`), copyright Realtek Semiconductor Corporation. The linux-firmware WHENCE file lists them as "Redistributable. See LICENCE.rtlwifi_firmware.txt for details."
+
+SHA-256 of the bundled files:
+
+```
+1d7a9597349ad89344fa16c1913d3e39e9a12e966e417ca16871bc79bbe59edb  rtl8761bu_fw.bin
+6c28a3f07c6a30ed208c4b64862a23f02b7d93543ea980edd24df16bab45095f  rtl8761bu_config.bin
+```
+
 The device database in `app/src/main/assets/devicedb/` is built from the sources below (see docs/DEVICE_DATABASE.md).
 
 ## IEEE Registration Authority OUI registry

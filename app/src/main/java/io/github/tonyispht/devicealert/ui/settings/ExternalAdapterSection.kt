@@ -80,6 +80,10 @@ fun ExternalAdapterSection() {
             )
             state.deviceLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             state.controller?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            state.technical?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (state.status == ExternalAdapterStatus.SCANNING) {
+                Text("Adapter events ${state.events}, advertising reports ${state.reports}", style = MaterialTheme.typography.bodySmall)
+            }
             state.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         FlowRow(
