@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluetooth adapters: wireless controller class, RF controller subclass, Bluetooth protocol. -->
+    <usb-device class="224" subclass="1" protocol="1" />
+</resources>

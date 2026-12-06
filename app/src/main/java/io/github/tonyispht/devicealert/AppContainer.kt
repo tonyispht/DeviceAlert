@@ -94,6 +94,9 @@ class AppContainer(context: Context) {
     }
     val eventLog: EventLogStore = EventLogStore(context)
 
+    /** Scans through a USB Bluetooth adapter when one is plugged in and the Settings switch is on. */
+    val externalAdapter = io.github.tonyispht.devicealert.scan.ExternalAdapter(context, appScope, settingsRepository) { eventLog.add(it) }
+
     /** The single limiter every BLE scan start (monitoring and Scan nearby) must go through. */
     val scanRateLimiter: ScanRateLimiter = ScanRateLimiter(MonotonicClock)
 

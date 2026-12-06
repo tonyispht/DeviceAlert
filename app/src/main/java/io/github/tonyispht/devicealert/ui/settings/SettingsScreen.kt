@@ -368,6 +368,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_classic_switch), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = settings.classicDiscovery, onCheckedChange = null)
             }
+            ExternalAdapterSection()
             NumberSetting(
                 title = R.string.settings_snooze_title,
                 help = null,

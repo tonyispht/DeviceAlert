@@ -57,9 +57,83 @@ class NearbyScanner(
     private val found = HashMap<String, NearbyDevice>()
     private var callback: ScanCallback? = null
     private var pruneJob: Job? = null
+    private var externalJob: Job? = null
+    private var externalStateJob: Job? = null
+
+    private fun externalAdapter(): ExternalAdapter? =
+        (context.applicationContext as? io.github.tonyispht.devicealert.DeviceAlertApp)?.container?.externalAdapter
+
+    private fun externalScanning(): Boolean = externalAdapter()?.state?.value?.status == ExternalAdapterStatus.SCANNING
+
+    /** Also listens to the USB adapter, if the Settings switch is on and one is plugged in. */
+    private fun startExternal() {
+        if (externalJob != null) return
+        val adapter = externalAdapter() ?: return
+        adapter.acquire(ExternalAdapter.OWNER_NEARBY)
+        externalJob = scope.launch { adapter.packets.collect { ingest(it) } }
+        externalStateJob = scope.launch {
+            adapter.state.collect { st ->
+                if (callback != null) return@collect
+                if (st.status == ExternalAdapterStatus.SCANNING) {
+                    _status.value = NearbyStatus.SCANNING
+                    startPruning()
+                } else if (_status.value == NearbyStatus.SCANNING) {
+                    _status.value = NearbyStatus.IDLE
+                }
+            }
+        }
+    }
+
+    private fun stopExternal() {
+        externalJob?.cancel()
+        externalStateJob?.cancel()
+        externalJob = null
+        externalStateJob = null
+        externalAdapter()?.release(ExternalAdapter.OWNER_NEARBY)
+    }
+
+    private fun startPruning() {
+        if (pruneJob != null) return
+        pruneJob = scope.launch {
+            while (isActive) {
+                delay(PRUNE_PERIOD_MILLIS)
+                val cutoff = clock.nowMillis() - STALE_AFTER_MILLIS
+                found.entries.removeAll { it.value.lastSeenMillis < cutoff }
+                publish()
+            }
+        }
+    }
+
+    /** Adds what the USB adapter heard; merges with what the phone's own scanner heard from the same address. */
+    private fun ingest(p: io.github.tonyispht.devicealert.core.hci.AdvertPacket) {
+        val previous = found[p.address]
+        val mfg = HashMap<Int, String>(previous?.manufacturerHex.orEmpty())
+        mfg.putAll(p.manufacturerHex)
+        val uuids = LinkedHashSet<String>(previous?.serviceUuids.orEmpty())
+        uuids.addAll(p.serviceUuids)
+        val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
+        svcData.putAll(p.serviceDataHex)
+        val now = clock.nowMillis()
+        found[p.address] = NearbyDevice(
+            address = p.address,
+            name = p.name ?: previous?.name,
+            rssi = p.rssi,
+            lastSeenMillis = now,
+            firstSeenMillis = previous?.firstSeenMillis ?: now,
+            manufacturerHex = mfg,
+            serviceUuids = uuids.toList(),
+            serviceDataHex = svcData,
+            txPower = p.txPower ?: previous?.txPower,
+            flags = p.flags ?: previous?.flags,
+            rawHex = p.rawHex ?: previous?.rawHex,
+            connectable = p.connectable || previous?.connectable == true,
+        )
+        publish()
+    }
 
     @SuppressLint("MissingPermission")
     fun start() {
+        startExternal()
         if (callback != null) return
         val blocker = when {
             !ScanSupport.hasScanPermission(context) || !ScanSupport.hasFineLocation(context) -> NearbyStatus.PERMISSION_MISSING
@@ -68,7 +142,7 @@ class NearbyScanner(
             else -> null
         }
         if (blocker != null) {
-            _status.value = blocker
+            _status.value = if (externalScanning()) NearbyStatus.SCANNING else blocker
             return
         }
         if (!rateLimiter.tryAcquire()) {
@@ -134,18 +208,12 @@ class NearbyScanner(
         }
         callback = cb
         _status.value = NearbyStatus.SCANNING
-        pruneJob = scope.launch {
-            while (isActive) {
-                delay(PRUNE_PERIOD_MILLIS)
-                val cutoff = clock.nowMillis() - STALE_AFTER_MILLIS
-                found.entries.removeAll { it.value.lastSeenMillis < cutoff }
-                publish()
-            }
-        }
+        startPruning()
     }
 
     @SuppressLint("MissingPermission")
     fun stop() {
+        stopExternal()
         pruneJob?.cancel()
         pruneJob = null
         val cb = callback

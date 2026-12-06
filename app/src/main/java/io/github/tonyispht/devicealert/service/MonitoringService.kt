@@ -139,6 +139,7 @@ class MonitoringService : Service() {
         unregisterReceivers()
         classic.shutdown()
         controller.shutdown()
+        container.externalAdapter.release(io.github.tonyispht.devicealert.scan.ExternalAdapter.OWNER_SERVICE)
         wifiScanner.stop()
         container.monitoringState.update {
             it.copy(serviceRunning = false, scanner = ScannerStatus.STOPPED, devices = emptyList())
@@ -183,6 +184,9 @@ class MonitoringService : Service() {
         screenOn.value = getSystemService(PowerManager::class.java).isInteractive
         registerReceivers()
         controller.start()
+        // An external USB adapter hears every advertisement, with the screen on or off; its packets go the same way.
+        container.externalAdapter.acquire(io.github.tonyispht.devicealert.scan.ExternalAdapter.OWNER_SERVICE)
+        scope.launch { container.externalAdapter.packets.collect { onObservation(it.toObservation()) } }
         scope.launch { container.ignoredDeviceRepository.ignored.collect { ignored = it; processor.mine = it } }
         scope.launch { container.hiddenDeviceRepository.hidden.collect { hidden = it } }
         scope.launch { container.hiddenDeviceRepository.rules.collect { hideRules = it } }

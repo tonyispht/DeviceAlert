@@ -4,6 +4,10 @@
     <uses-feature
         android:name="android.hardware.bluetooth_le"
         android:required="true" />
+    <!-- Optional: scan through a USB Bluetooth adapter (Settings, off by default). -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
 
     <!-- Scan for Bluetooth LE devices. Deliberately NOT marked neverForLocation: that flag can make Android
          filter out some BLE beacons, so location permission is requested instead. -->
@@ -26,6 +30,8 @@
     <!-- Lets the app show the system prompt to exempt it from battery optimization. The user can decline. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Keeps the CPU running while the monitoring service reads a USB Bluetooth adapter with the screen off (switch in Settings). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Android 17 lets an app with the exact alarm permission keep playing USAGE_ALARM audio in the background.
          USE_EXACT_ALARM is granted automatically and cannot be revoked. See docs/ANDROID17_AUDIO.md. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -66,6 +72,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Lets Android offer DeviceAlert when a USB Bluetooth adapter is plugged in, and remember the permission. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_device_filter" />
         </activity>
 
         <activity

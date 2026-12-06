@@ -58,4 +58,8 @@ data class AppSettings(
     val vehicleWifi: Boolean = false,
     /** Scanner list as one small-text line per device instead of several lines. Off by default. */
     val singleLineList: Boolean = false,
+    /** Also scan through a USB Bluetooth adapter when one is plugged in. Off by default. */
+    val externalAdapter: Boolean = false,
+    /** Keep the phone awake while the monitoring service scans through the adapter, so it keeps working with the screen off. */
+    val externalAdapterWakeLock: Boolean = true,
 )

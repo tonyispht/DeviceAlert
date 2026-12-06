@@ -57,7 +57,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
             vehicleWifi = p[Keys.VEHICLE_WIFI] ?: defaults.vehicleWifi,
             singleLineList = p[Keys.SINGLE_LINE] ?: defaults.singleLineList,
+            externalAdapter = p[Keys.EXTERNAL_ADAPTER] ?: defaults.externalAdapter,
+            externalAdapterWakeLock = p[Keys.EXTERNAL_ADAPTER_WAKE] ?: defaults.externalAdapterWakeLock,
         )
+    }
+
+    suspend fun setExternalAdapter(value: Boolean) {
+        store.edit { it[Keys.EXTERNAL_ADAPTER] = value }
+    }
+
+    suspend fun setExternalAdapterWakeLock(value: Boolean) {
+        store.edit { it[Keys.EXTERNAL_ADAPTER_WAKE] = value }
     }
 
     suspend fun setCollectionCap(value: Int) {
@@ -158,6 +168,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private object Keys {
+        val EXTERNAL_ADAPTER = booleanPreferencesKey("external_adapter")
+        val EXTERNAL_ADAPTER_WAKE = booleanPreferencesKey("external_adapter_wake_lock")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val VEHICLE_WIFI = booleanPreferencesKey("vehicle_wifi")
         val SINGLE_LINE = booleanPreferencesKey("single_line_list")
