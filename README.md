@@ -2,7 +2,7 @@
 
 An Android app that watches for nearby Bluetooth devices, and optionally vehicle Wi-Fi networks, and alerts you when one you care about shows up. It also shows everything around you in a live scanner list and keeps a private collection of every device it has seen.
 
-> **Status: in active use, released through GitHub Releases** (see the version on the [latest release](https://github.com/tonyispht/DeviceAlert/releases/latest)). Core monitoring, alerts and boot resume have been confirmed on the owner's phone. Many newer features are marked untested on hardware in [docs/TESTING.md](docs/TESTING.md); progress notes are in [docs/PROGRESS.md](docs/PROGRESS.md).
+> **Status: in active use, released through GitHub Releases** (see the version on the [latest release](https://github.com/tonyispht/DeviceAlert/releases/latest)). Core monitoring, alerts and boot resume have been confirmed on the owner's phone. Everything up to 0.27.2 has been tested on the owner's phone; the 0.28.0 features (signal analysis, radar, guard, new decoders) are marked untested on hardware in [docs/TESTING.md](docs/TESTING.md); progress notes are in [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Features
 

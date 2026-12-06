@@ -92,6 +92,9 @@ import kotlinx.coroutines.delay
 class NearbyUiState {
     var picked by mutableStateOf<NearbyDevice?>(null)
     var locating by mutableStateOf<NearbyDevice?>(null)
+    var analyzing by mutableStateOf<NearbyDevice?>(null)
+    var radar by mutableStateOf(false)
+    var guard by mutableStateOf(false)
     var removing by mutableStateOf<WatchEntry?>(null)
 }
 
@@ -109,9 +112,32 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
     val categoryCounts by viewModel.categoryCounts.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val groupApple by viewModel.groupApple.collectAsStateWithLifecycle()
+    val groupRotating by viewModel.groupRotating.collectAsStateWithLifecycle()
     val singleLine by viewModel.singleLine.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
     val chipText = MaterialTheme.typography.labelMedium
+    val exportContext = LocalContext.current
+    val exportScope = androidx.compose.runtime.rememberCoroutineScope()
+    fun share(json: Boolean) {
+        val now = io.github.tonyispht.devicealert.core.MonotonicClock.nowMillis()
+        val log = (exportContext.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp).container.signalLog
+        val rows = viewModel.devices.value.map { d ->
+            io.github.tonyispht.devicealert.core.signal.ExportRow(
+                d.address, d.name, d.rssi,
+                io.github.tonyispht.devicealert.core.signal.Distance.feet(log.smooth(d.address) ?: d.rssi.toDouble(), d.txPower),
+                d.txPower, d.manufacturerHex.keys.sorted(), d.serviceUuids,
+                (now - d.firstSeenMillis) / 1000, (now - d.lastSeenMillis) / 1000,
+            )
+        }
+        val text = if (json) io.github.tonyispht.devicealert.core.signal.SightingExport.toJson(rows, java.time.Instant.now().toString())
+        else io.github.tonyispht.devicealert.core.signal.SightingExport.toCsv(rows)
+        exportScope.launch {
+            io.github.tonyispht.devicealert.ui.common.ShareFile.shareFile(
+                exportContext, if (json) "nearby-devices.json" else "nearby-devices.csv", if (json) "application/json" else "text/csv",
+                text, "Nearby devices", "Share nearby devices",
+            )
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (!paused && status == NearbyStatus.SCANNING) PulseDot(Neon.Green, 7.dp)
@@ -140,6 +166,9 @@ fun NearbyControls(viewModel: NearbyViewModel, count: Int) {
                 FilterChip(selected = sortMode == NearbySortMode.NAME, onClick = { viewModel.setSortMode(NearbySortMode.NAME) }, label = { Text(stringResource(R.string.nearby_sort_name), style = chipText) })
                 FilterChip(selected = hideUnnamed, onClick = { viewModel.setHideUnnamed(!hideUnnamed) }, label = { Text(stringResource(R.string.nearby_hide_unnamed), style = chipText) })
                 FilterChip(selected = groupApple, onClick = { viewModel.setGroupApple(!groupApple) }, label = { Text(stringResource(R.string.nearby_group_apple), style = chipText) })
+                FilterChip(selected = false, onClick = { share(true) }, label = { Text("Share JSON", style = chipText) })
+                FilterChip(selected = false, onClick = { share(false) }, label = { Text("Share CSV", style = chipText) })
+                FilterChip(selected = groupRotating, onClick = { viewModel.setGroupRotating(!groupRotating) }, label = { Text("Group rotating", style = chipText) })
                 FilterChip(selected = category == null, onClick = { viewModel.setCategory(null) }, label = { Text(stringResource(R.string.nearby_all_types), style = chipText) })
                 DeviceCategory.entries.filter { categoryCounts.containsKey(it) || it == category }.forEach { c ->
                     FilterChip(
@@ -317,6 +346,7 @@ fun NearbyDialogs(
                 onAddRule = { rule -> ui.picked = null; onPick(MatchType.DEVICE_RULE, rule.encode(), custom?.name ?: rule.value) },
                 now = now,
                 onLocate = { actions.stopRing(); ui.picked = null; ui.locating = device },
+                onAnalyze = { ui.picked = null; ui.analyzing = device },
                 actions = actions,
                 canRing = actions.canRing(device, identity),
                 onAddAddress = { ui.picked = null; onPick(MatchType.MAC, device.address, custom?.name ?: device.name ?: identity.title ?: "") },
@@ -376,6 +406,7 @@ private fun DeviceSheet(
     onAddRule: (DeviceRule) -> Unit,
     now: Long,
     onLocate: () -> Unit,
+    onAnalyze: () -> Unit = {},
     onAddAddress: () -> Unit,
     onAddName: (String) -> Unit,
     onRemove: (WatchEntry) -> Unit,
@@ -458,6 +489,15 @@ private fun DeviceSheet(
                     drawRect(Neon.Line.copy(alpha = 0.35f))
                     drawRect(heat, size = Size(size.width * strength, size.height))
                 }
+                val container = (LocalContext.current.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp).container
+                val smooth = container.signalLog.smooth(device.address) ?: device.rssi.toDouble()
+                val feet = io.github.tonyispht.devicealert.core.signal.Distance.feet(smooth, device.txPower)
+                val level = container.trendBook.level(device.address)
+                Text(
+                    "About " + io.github.tonyispht.devicealert.core.signal.Distance.formatBand(feet) + " · " +
+                        io.github.tonyispht.devicealert.core.signal.TrendBook.arrows(level) + " " + io.github.tonyispht.devicealert.core.signal.TrendBook.words(level),
+                    style = MaterialTheme.typography.labelMedium, color = Neon.Cyan,
+                )
                 Text(
                     if (inRange) stringResource(R.string.nearby_sheet_times, ago(now, device.firstSeenMillis), ago(now, device.lastSeenMillis))
                     else stringResource(R.string.nearby_sheet_gone, ago(now, device.lastSeenMillis)),
@@ -533,6 +573,8 @@ private fun DeviceSheet(
                 InfoTip(stringResource(R.string.nearby_ring_note), title = stringResource(R.string.locate_ring))
             }
         }
+        if (device.connectable) LiveDataPanel(device.address)
+        OutlinedButton(onClick = onAnalyze, modifier = Modifier.fillMaxWidth()) { Text("ANALYSIS: SIGNAL, PACKETS AND BYTES", maxLines = 1, overflow = TextOverflow.Ellipsis) }
         actions.note(device.address)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Neon.Cyan) }
 
         if (matches.isEmpty()) {
@@ -545,6 +587,20 @@ private fun DeviceSheet(
             val ruleTitle = identity.title
             val ruleVendor = identity.vendor
             val ruleCategory = DeviceCategory.of(identity.type)
+            val companies = device.manufacturerHex.keys.sorted()
+            if (companies.isNotEmpty() || device.serviceUuids.isNotEmpty()) {
+                Text("Watch by what it advertises", style = MaterialTheme.typography.titleSmall)
+                companies.take(3).forEach { co ->
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, "%04x".format(co), co, special = DeviceRule.COMPANY)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Any device with company id 0x%04X".format(co), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                device.serviceUuids.take(3).forEach { u ->
+                    OutlinedButton(onClick = { onAddRule(DeviceRule(false, u.lowercase(), null, special = DeviceRule.UUID)) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Any device with service $u", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             if (ruleTitle != null || ruleVendor != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nearby_rule_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -648,7 +704,7 @@ internal fun statusText(status: NearbyStatus): Int = when (status) {
 @Composable
 private fun DeviceDataPanels(device: NearbyDevice, actions: DeviceActions) {
     val context = LocalContext.current
-    val readings = remember(device.manufacturerHex, device.serviceDataHex) { AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex) }
+    val readings = remember(device.manufacturerHex, device.serviceDataHex, device.name) { AdvDecoder.decode(device.manufacturerHex, device.serviceDataHex, device.name) }
     var showRaw by rememberSaveable(device.address) { mutableStateOf(false) }
     val gatt = actions.result(device.address)
     val reading = actions.isReading(device.address)

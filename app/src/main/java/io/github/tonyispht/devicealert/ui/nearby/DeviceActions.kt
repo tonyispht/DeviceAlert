@@ -105,6 +105,11 @@ class DeviceActions(
     fun canRing(device: NearbyDevice, identity: DeviceIdentity?): Boolean =
         RingSupport.likely(device, identity, noRing[device.address] == true)
 
+    private fun game(kind: io.github.tonyispht.devicealert.core.GameAction) {
+        val repo = (context.applicationContext as? io.github.tonyispht.devicealert.DeviceAlertApp)?.container?.gameRepository ?: return
+        scope.launch { repo.record(io.github.tonyispht.devicealert.core.GameEvent.Action(kind)) }
+    }
+
     fun read(device: NearbyDevice) {
         val address = device.address
         if (address in readingNow) return
@@ -119,6 +124,7 @@ class DeviceActions(
                     val name = result.items.firstOrNull { it.characteristic == "2a00" }?.value
                     val model = result.items.firstOrNull { it.characteristic == "2a24" }?.value
                     nearby.saveRead(address, name, model)
+                    game(io.github.tonyispht.devicealert.core.GameAction.CONNECT)
                     notes.remove(address)
                     readReady = device
                 }
@@ -145,7 +151,7 @@ class DeviceActions(
                 }
                 notes[address] = "Connecting…"
                 when (val r = session.start(address)) {
-                    is RingResult.Ringing -> { ringing = address; notes[address] = "Ringing. Tap again to stop." }
+                    is RingResult.Ringing -> { ringing = address; notes[address] = "Ringing. Tap again to stop."; game(io.github.tonyispht.devicealert.core.GameAction.RING) }
                     is RingResult.Unsupported -> { noRing[address] = true; notes[address] = r.reason }
                     is RingResult.Failed -> notes[address] = r.reason
                 }

@@ -62,6 +62,7 @@ class NearbyViewModel(
     fun teach(pattern: io.github.tonyispht.devicealert.core.RulePattern, type: String, model: String) {
         val t = io.github.tonyispht.devicealert.core.UserRules.clean(type)
         if (t.isEmpty()) return
+        onGameAction(io.github.tonyispht.devicealert.core.GameAction.LEARN)
         viewModelScope.launch {
             userRules.add(io.github.tonyispht.devicealert.core.UserRule(pattern.kind, pattern.pattern, t, io.github.tonyispht.devicealert.core.UserRules.clean(model)))
         }
@@ -167,6 +168,14 @@ class NearbyViewModel(
     private val _groupApple = MutableStateFlow(true)
     val groupApple: StateFlow<Boolean> = _groupApple
 
+    private val _groupRotating = MutableStateFlow(true)
+    val groupRotating: StateFlow<Boolean> = _groupRotating
+
+    fun setGroupRotating(value: Boolean) {
+        _groupRotating.value = value
+        if (!_paused.value) refresh()
+    }
+
     private val _linked = MutableStateFlow<Map<String, List<NearbyDevice>>>(emptyMap())
 
     /** For each shown row, the other rows it is probably the same Apple device as. A guess. */
@@ -235,7 +244,7 @@ class NearbyViewModel(
                 for (d in scanner.devices.value) {
                     if (d.manufacturerHex.isEmpty() && d.serviceDataHex.isEmpty()) continue
                     val values = io.github.tonyispht.devicealert.core.SensorHistory.extract(
-                        io.github.tonyispht.devicealert.core.devicedb.AdvDecoder.decode(d.manufacturerHex, d.serviceDataHex),
+                        io.github.tonyispht.devicealert.core.devicedb.AdvDecoder.decode(d.manufacturerHex, d.serviceDataHex, d.name),
                     )
                     if (values.isEmpty()) continue
                     for ((k, v) in values) latestSensor[d.address + "|" + k.name] = v to d.lastSeenMillis
@@ -316,6 +325,13 @@ class NearbyViewModel(
         }
     }
 
+    /** Set by the screen that owns this model so game progress can be recorded. */
+    var gameSink: ((io.github.tonyispht.devicealert.core.GameAction) -> Unit)? = null
+    private fun onGameAction(a: io.github.tonyispht.devicealert.core.GameAction) { gameSink?.invoke(a) }
+
+    /** Receives the list on every refresh; the Guard uses it. Set by the screen that owns this model. */
+    var guardSink: ((List<io.github.tonyispht.devicealert.core.guard.GuardDevice>) -> Unit)? = null
+
     private fun refresh() {
         val known = names.value
         fun shownName(d: NearbyDevice) = known.find(d.address, d.name)?.name ?: d.name
@@ -338,14 +354,45 @@ class NearbyViewModel(
             lastGroups = emptyMap()
             _linked.value = emptyMap()
         }
+        if (_groupRotating.value) {
+            // Devices that change their address but advertise the same things count as one: keep the strongest, link the rest.
+            val byPrint = visible.groupBy { fingerprintOf(it) }.filterKeys { it.startsWith("fp:") }.filterValues { it.size > 1 }
+            if (byPrint.isNotEmpty()) {
+                val extra = HashMap<String, List<NearbyDevice>>()
+                val drop = HashSet<String>()
+                for (members in byPrint.values) {
+                    val keep = members.maxBy { it.rssi }
+                    val others = members.filter { it.address != keep.address }
+                    extra[keep.address] = others
+                    others.forEach { drop += it.address }
+                }
+                visible = visible.filter { it.address !in drop }
+                _linked.value = _linked.value + extra
+            }
+        }
         _devices.value = NearbyOrder.sort(
             visible, _sortMode.value, { it.rssi }, { it.firstSeenMillis }, { shownName(it) }, { it.address },
         )
     }
 
     /** Feeds the tracker check and the device collection from the unfiltered scan results. */
+    private fun fingerprintOf(d: NearbyDevice): String =
+        io.github.tonyispht.devicealert.core.signal.Fingerprint.key(d.address, d.name, d.manufacturerHex.keys, d.serviceUuids)
+
     private fun trackNearby(all: List<NearbyDevice>) {
         val now = MonotonicClock.nowMillis()
+        guardSink?.invoke(
+            all.filter { it.rssi >= -95 }.map {
+                val fp = fingerprintOf(it)
+                io.github.tonyispht.devicealert.core.guard.GuardDevice(
+                    key = fp,
+                    label = (names.value.find(it.address, it.name)?.name ?: it.name) ?: identify(it).title ?: it.address,
+                    rssi = it.rssi,
+                    tracker = TrackerWatch.isTracker(identify(it)),
+                    fixed = !io.github.tonyispht.devicealert.core.signal.Fingerprint.looksRotating(it.address),
+                )
+            },
+        )
         for (d in all) {
             if (d.manufacturerHex.isEmpty() && d.serviceUuids.isEmpty()) continue
             if (TrackerWatch.isTracker(identify(d))) trackerWatch.onSighting(d.address, d.rssi, d.lastSeenMillis)

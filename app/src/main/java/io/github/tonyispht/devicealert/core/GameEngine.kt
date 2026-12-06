@@ -27,6 +27,14 @@ data class PlayerState(
     val dayMonitorXp: Int = 0,
     /** Monitored minutes not yet worth XP. */
     val minuteRemainder: Int = 0,
+    /** Things done with a device, counted for goals. Each is also worth a little XP, with a daily limit. */
+    val locates: Long = 0L,
+    val connects: Long = 0L,
+    val rings: Long = 0L,
+    val learned: Long = 0L,
+    val analyses: Long = 0L,
+    val guardAlerts: Long = 0L,
+    val dayActionRewards: Int = 0,
 )
 
 /** What the UI shows: the stored state plus the switch that hides the game. Progress counts either way. */
@@ -47,7 +55,12 @@ sealed interface GameEvent {
 
     /** The app was opened. Keeps the daily streak going. */
     object AppOpened : GameEvent
+
+    /** Something done with a device: located, connected to, rung, taught, analysed, or a guard alert. */
+    data class Action(val kind: GameAction) : GameEvent
 }
+
+enum class GameAction { LOCATE, CONNECT, RING, LEARN, ANALYZE, GUARD_ALERT }
 
 data class GameResult(
     val state: PlayerState,
@@ -90,6 +103,8 @@ object GameEngine {
     const val DAILY_BONUS_XP = 20
     const val STREAK_BONUS_XP = 5
     const val STREAK_BONUS_MAX_STEPS = 6
+    const val XP_PER_ACTION = 3
+    const val ACTION_REWARDS_PER_DAY = 15
     const val MAX_LEVEL = 100
     const val MAX_NAME = 20
 
@@ -172,6 +187,7 @@ object GameEngine {
                 dayDiscoveryRewards = 0,
                 dayAlertRewards = 0,
                 dayMonitorXp = 0,
+                dayActionRewards = 0,
             )
             gained += DAILY_BONUS_XP + STREAK_BONUS_XP * minOf(streak - 1, STREAK_BONUS_MAX_STEPS)
         }
@@ -203,6 +219,20 @@ object GameEngine {
                 }
             }
             GameEvent.AppOpened -> Unit
+            is GameEvent.Action -> {
+                s = when (event.kind) {
+                    GameAction.LOCATE -> s.copy(locates = s.locates + 1)
+                    GameAction.CONNECT -> s.copy(connects = s.connects + 1)
+                    GameAction.RING -> s.copy(rings = s.rings + 1)
+                    GameAction.LEARN -> s.copy(learned = s.learned + 1)
+                    GameAction.ANALYZE -> s.copy(analyses = s.analyses + 1)
+                    GameAction.GUARD_ALERT -> s.copy(guardAlerts = s.guardAlerts + 1)
+                }
+                if (s.dayActionRewards < ACTION_REWARDS_PER_DAY) {
+                    s = s.copy(dayActionRewards = s.dayActionRewards + 1)
+                    gained += XP_PER_ACTION
+                }
+            }
         }
 
         s = s.copy(xp = s.xp + gained)
@@ -221,5 +251,12 @@ object GameEngine {
         Achievement("regular", "Regular", "Reach a 7-day streak.") { it.bestStreak >= 7 },
         Achievement("dedicated", "Dedicated", "Reach a 30-day streak.") { it.bestStreak >= 30 },
         Achievement("veteran", "Veteran", "Reach level 10.") { levelForXp(it.xp) >= 10 },
+        Achievement("hot_and_cold", "Hot and cold", "Locate a device.") { it.locates >= 1 },
+        Achievement("tracker", "Tracker", "Locate 25 devices.") { it.locates >= 25 },
+        Achievement("ring_ring", "Ring ring", "Make a device ring.") { it.rings >= 1 },
+        Achievement("handshake", "Handshake", "Connect to 10 devices.") { it.connects >= 10 },
+        Achievement("teacher", "Teacher", "Teach the app 5 device types.") { it.learned >= 5 },
+        Achievement("analyst", "Analyst", "Open the analysis of 10 devices.") { it.analyses >= 10 },
+        Achievement("night_watch", "Night watch", "Get an alert from the Guard.") { it.guardAlerts >= 1 },
     )
 }

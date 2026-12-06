@@ -183,6 +183,22 @@ fun HomeScreen(
         }
     }
 
+    if (ui.radar) {
+        BackHandler { ui.radar = false }
+        io.github.tonyispht.devicealert.ui.nearby.RadarScreen(nearby, onOpenAnalysis = { ui.radar = false; ui.analyzing = it }, onClose = { ui.radar = false })
+        return
+    }
+    if (ui.guard) {
+        BackHandler { ui.guard = false }
+        io.github.tonyispht.devicealert.ui.guard.GuardScreen(onClose = { ui.guard = false })
+        return
+    }
+    val analyzeTarget = ui.analyzing
+    if (analyzeTarget != null) {
+        BackHandler { ui.analyzing = null }
+        io.github.tonyispht.devicealert.ui.nearby.AnalysisScreen(device = analyzeTarget, onClose = { ui.analyzing = null })
+        return
+    }
     val locateTarget = ui.locating
     if (locateTarget != null) {
         BackHandler { ui.locating = null }
@@ -218,6 +234,12 @@ fun HomeScreen(
                         NavTile(R.string.nav_tile_collection, onOpenCollection, Modifier.weight(1f))
                         if (state.settings.vehicleWifi) NavTile(R.string.nav_tile_vehicles, onOpenVehicles, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_settings, onOpenSettings, Modifier.weight(1f))
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
                     }
                 }
                 if (showPlayerCard) item { playerCard() }

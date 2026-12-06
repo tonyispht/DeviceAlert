@@ -531,7 +531,7 @@ class AdvDecoderTest {
     @Test fun iBeaconAndAirPodsBattery() {
         val ib = dec(m = mapOf(0x004C to "0215" + "00112233445566778899aabbccddeeff" + "0001" + "0002" + "c5"))
         assertEquals("1 / 2", value(ib, "Major / minor"))
-        assertEquals("-59 dBm at 1 m", value(ib, "Calibrated power"))
+        assertEquals("-59 dBm at 3.3 ft", value(ib, "Calibrated power"))
         val pods = dec(m = mapOf(0x004C to "071901" + "0220" + "75" + "9a" + "09" + "0000"))
         assertEquals("90 %", value(pods, "Pod A"))
         assertEquals("100 %", value(pods, "Pod B"))

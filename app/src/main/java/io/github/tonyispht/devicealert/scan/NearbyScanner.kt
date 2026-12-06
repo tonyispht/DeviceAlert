@@ -63,6 +63,15 @@ class NearbyScanner(
     private fun externalAdapter(): ExternalAdapter? =
         (context.applicationContext as? io.github.tonyispht.devicealert.DeviceAlertApp)?.container?.externalAdapter
 
+    private fun container() = (context.applicationContext as? io.github.tonyispht.devicealert.DeviceAlertApp)?.container
+
+    private fun logSignal(address: String, rssi: Int, source: String, rawHex: String?, tx: Int?) {
+        val c = container() ?: return
+        val now = clock.nowMillis()
+        c.signalLog.record(address, rssi, now, source, rawHex, tx)
+        c.signalLog.smooth(address)?.let { c.trendBook.update(address, it, now, true) }
+    }
+
     private fun externalScanning(): Boolean = externalAdapter()?.state?.value?.status == ExternalAdapterStatus.SCANNING
 
     /** Also listens to the USB adapter, if the Settings switch is on and one is plugged in. */
@@ -114,6 +123,7 @@ class NearbyScanner(
         val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
         svcData.putAll(p.serviceDataHex)
         val now = clock.nowMillis()
+        logSignal(p.address, p.rssi, io.github.tonyispht.devicealert.core.signal.SignalSource.USB, p.rawHex, p.txPower)
         found[p.address] = NearbyDevice(
             address = p.address,
             name = p.name ?: previous?.name,
@@ -171,6 +181,7 @@ class NearbyScanner(
                 record?.serviceData?.keys?.forEach { uuids += shortUuid(it.uuid.toString()) }
                 val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
                 record?.serviceData?.forEach { (k, v) -> svcData[shortUuid(k.uuid.toString())] = v.joinToString("") { "%02x".format(it) } }
+                logSignal(address, obs.rssi, io.github.tonyispht.devicealert.core.signal.SignalSource.PHONE, record?.bytes?.joinToString("") { "%02x".format(it) }, record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE })
                 found[address] = NearbyDevice(
                     address = address,
                     name = obs.scanRecordName ?: obs.cachedName,

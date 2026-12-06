@@ -14,8 +14,10 @@ object AdvDecoder {
     private const val GOVEE = 0xEC88
     private const val RUUVI = 0x0499
 
-    fun decode(manufacturerHex: Map<Int, String>, serviceDataHex: Map<String, String>): List<Reading> {
+    fun decode(manufacturerHex: Map<Int, String>, serviceDataHex: Map<String, String>, name: String? = null): List<Reading> {
         val out = ArrayList<Reading>()
+        out += inkbird(manufacturerHex, name)
+        out += thermoPro(manufacturerHex, name)
         manufacturerHex[GOVEE]?.let { out += govee(bytes(it)) }
         manufacturerHex[RUUVI]?.let { out += ruuvi(bytes(it)) }
         manufacturerHex[APPLE]?.let { out += apple(bytes(it)) }
@@ -28,6 +30,7 @@ object AdvDecoder {
                 "fffa" -> out += remoteId(b)
                 "fcd2" -> out += bthome(b)
                 "fff6" -> out += matter(b)
+                "fdcd" -> out += qingping(b)
             }
         }
         return out
@@ -71,6 +74,19 @@ object AdvDecoder {
                 0x2D -> { if (!need(1)) break; out += Reading("Window", if (u8(b, i) == 0) "closed" else "open"); i += 1 }
                 0x21 -> { if (!need(1)) break; out += Reading("Motion", if (u8(b, i) == 0) "clear" else "detected"); i += 1 }
                 0x0F -> { if (!need(1)) break; out += Reading("Switch", if (u8(b, i) == 0) "off" else "on"); i += 1 }
+                0x08 -> { if (!need(2)) break; out += Reading("Dew point", climateText(s16le(b, i) * 0.01)); i += 2 }
+                0x0D -> { if (!need(2)) break; out += Reading("PM2.5", u16le(b, i).toString() + " µg/m³"); i += 2 }
+                0x0E -> { if (!need(2)) break; out += Reading("PM10", u16le(b, i).toString() + " µg/m³"); i += 2 }
+                0x12 -> { if (!need(2)) break; out += Reading("CO2", u16le(b, i).toString() + " ppm"); i += 2 }
+                0x13 -> { if (!need(2)) break; out += Reading("TVOC", u16le(b, i).toString() + " µg/m³"); i += 2 }
+                0x14 -> { if (!need(2)) break; out += Reading("Moisture", f1(u16le(b, i) * 0.01) + " %"); i += 2 }
+                0x2F -> { if (!need(1)) break; out += Reading("Moisture", "${u8(b, i)} %"); i += 1 }
+                0x44 -> { if (!need(2)) break; out += Reading("Wind speed", f1(u16le(b, i) * 0.01 * 2.236936) + " mph"); i += 2 }
+                0x5E -> { if (!need(2)) break; out += Reading("Wind direction", f1(u16le(b, i) * 0.01) + " °"); i += 2 }
+                0x46 -> { if (!need(1)) break; out += Reading("UV index", f1(u8(b, i) * 0.1)); i += 1 }
+                0x57 -> { if (!need(1)) break; out += Reading("Temperature", climateText(s8(b, i).toDouble())); i += 1 }
+                0x5F -> { if (!need(2)) break; out += Reading("Rain", f1(u16le(b, i) * 0.1 / 25.4) + " in"); i += 2 }
+                in 0x10..0x2C, 0x3A -> { if (!need(1)) break; i += 1 } // on/off style sensors this app does not name yet
                 else -> break
             }
         }
@@ -126,10 +142,10 @@ object AdvDecoder {
                     val rawSpeed = u8(m, 3)
                     if (rawSpeed != 255) {
                         val speed = if (u8(m, 1) and 1 == 0) rawSpeed * 0.25 else rawSpeed * 0.75 + 255 * 0.25
-                        out += Reading("Drone speed", f1(speed) + " m/s")
+                        out += Reading("Drone speed", f1(io.github.tonyispht.devicealert.core.signal.Distance.metersPerSecondToMph(speed)) + " mph")
                     }
                     val alt = (u8(m, 15) or (u8(m, 16) shl 8)) * 0.5 - 1000
-                    if (alt > -999) out += Reading("Drone altitude", f1(alt) + " m")
+                    if (alt > -999) out += Reading("Drone altitude", f1(io.github.tonyispht.devicealert.core.signal.Distance.metersToFeet(alt)) + " ft")
                 }
                 4 -> {
                     val lat = s32le(m, 2) * 1e-7
@@ -219,7 +235,7 @@ object AdvDecoder {
             return listOf(
                 Reading("iBeacon UUID", uuid),
                 Reading("Major / minor", "${u16be(b, 18)} / ${u16be(b, 20)}"),
-                Reading("Calibrated power", "${s8(b, 22)} dBm at 1 m"),
+                Reading("Calibrated power", "${s8(b, 22)} dBm at 3.3 ft"),
             )
         }
         if (b.size >= 8 && u8(b, 0) == 0x07 && u8(b, 2) == 0x01) {
@@ -258,6 +274,45 @@ object AdvDecoder {
             if (c.isNotEmpty()) out += c.dropLast(1) + Reading("Battery", u8(b, 12).toString() + " %") + Reading("Battery voltage", u16le(b, 10).toString() + " mV") + c.last()
         }
         return out
+    }
+
+    // Inkbird IBS-TH ("sps" with humidity, "tps" probe): the temperature sits in the company id field.
+    private fun inkbird(m: Map<Int, String>, name: String?): List<Reading> {
+        val n = name?.lowercase() ?: return emptyList()
+        if ((n != "sps" && n != "tps") || m.isEmpty()) return emptyList()
+        val (cid, hex) = m.entries.last().let { it.key to bytes(it.value) }
+        if (hex.size < 6) return emptyList()
+        val t = (if (cid >= 0x8000) cid - 0x10000 else cid) / 100.0
+        val c = climate(t, if (n == "sps") u16le(hex, 0) / 100.0 else null, "Inkbird")
+        return if (c.isEmpty()) c else c.dropLast(1) + Reading("Battery", u8(hex, 5).coerceAtMost(100).toString() + " %") + c.last()
+    }
+
+    // ThermoPro TP35x thermometers: temperature and humidity after the company id, which is really data.
+    private fun thermoPro(m: Map<Int, String>, name: String?): List<Reading> {
+        if (name == null || !name.startsWith("TP35") || m.isEmpty()) return emptyList()
+        val (cid, hex) = m.entries.last().let { it.key to bytes(it.value) }
+        val full = byteArrayOf((cid and 0xFF).toByte(), ((cid ushr 8) and 0xFF).toByte()) + hex
+        if (full.size < 4) return emptyList()
+        return climate(s16le(full, 1) / 10.0, u8(full, 3).toDouble(), "ThermoPro")
+    }
+
+    // Qingping sensors (service data 0xFDCD): a header, then type-length-value records.
+    private fun qingping(b: ByteArray): List<Reading> {
+        var i = 8
+        var temp: Double? = null
+        var hum: Double? = null
+        var battery: Int? = null
+        while (i + 2 <= b.size) {
+            val type = u8(b, i)
+            val len = u8(b, i + 1)
+            if (i + 2 + len > b.size) break
+            if (type == 1 && len == 4) { temp = s16le(b, i + 2) / 10.0; hum = u16le(b, i + 4) / 10.0 }
+            if (type == 2 && len == 1) battery = u8(b, i + 2)
+            i += 2 + len
+        }
+        val t = temp ?: return emptyList()
+        val c = climate(t, hum, "Qingping")
+        return if (c.isEmpty() || battery == null) c else c.dropLast(1) + Reading("Battery", "$battery %") + c.last()
     }
 
     private val urlExpansions = listOf(".com/", ".org/", ".edu/", ".net/", ".info/", ".biz/", ".gov/", ".com", ".org", ".edu", ".net", ".info", ".biz", ".gov")

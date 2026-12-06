@@ -105,6 +105,12 @@ fun CollectionScreen(
         onPauseOrDispose { nearby.stop() }
     }
 
+    val analyzeTarget = ui.analyzing
+    if (analyzeTarget != null) {
+        BackHandler { ui.analyzing = null }
+        io.github.tonyispht.devicealert.ui.nearby.AnalysisScreen(device = analyzeTarget, onClose = { ui.analyzing = null })
+        return
+    }
     val locateTarget = ui.locating
     if (locateTarget != null) {
         BackHandler { ui.locating = null }

@@ -163,8 +163,8 @@ class RemoteIdAndSuggestionTest {
         val l = AdvDecoder.decode(emptyMap(), mapOf("fffa" to hex(byteArrayOf(0x0D, 2) + location())))
         assertEquals("airborne", l.first { it.label == "Remote ID status" }.value)
         assertEquals("37.42200, -122.08400", l.first { it.label == "Drone position" }.value)
-        assertEquals("10.0 m/s", l.first { it.label == "Drone speed" }.value)
-        assertEquals("100.0 m", l.first { it.label == "Drone altitude" }.value)
+        assertEquals("22.4 mph", l.first { it.label == "Drone speed" }.value)
+        assertEquals("328.1 ft", l.first { it.label == "Drone altitude" }.value)
     }
 
     @Test fun remoteIdDecodesAMessagePack() {

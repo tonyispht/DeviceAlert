@@ -115,6 +115,9 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
     var here by remember { mutableStateOf<TrackPoint?>(null) }
     var walkNote by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    androidx.compose.runtime.LaunchedEffect(target.address) {
+        (context.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp).container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(io.github.tonyispht.devicealert.core.GameAction.LOCATE))
+    }
     val ring = remember { RingSession(context) }
     var ringing by remember { mutableStateOf(false) }
     var ringBusy by remember { mutableStateOf(false) }
@@ -433,7 +436,7 @@ fun LocateScreen(viewModel: NearbyViewModel, target: NearbyDevice, onClose: () -
                 Text(
                     walkNote ?: if (best2 != null && h2 != null) {
                         val (m, bearing) = TrackMap.distanceAndBearing(h2, best2)
-                        "Strongest spot so far: ${m.toInt()} m ${TrackMap.compassName(bearing)} of you (${best2.rssi.toInt()} dBm). North is up."
+                        "Strongest spot so far: ${io.github.tonyispht.devicealert.core.signal.Distance.format(io.github.tonyispht.devicealert.core.signal.Distance.metersToFeet(m))} ${TrackMap.compassName(bearing)} of you (${best2.rssi.toInt()} dBm). North is up."
                     } else stringResource(R.string.locate_walk_wait),
                     style = MaterialTheme.typography.bodySmall, color = Neon.Green, modifier = Modifier.fillMaxWidth(),
                 )

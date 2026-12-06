@@ -178,3 +178,16 @@ Owner report: after adding a device once, Add flashed and went straight back to 
 - Backup lines `H` (hidden devices) and `X` (hide rules); tested in `BackupHiddenTest`.
 - CI and Release: `setup-java` Gradle cache, a dependency step with retries, and Gradle repository retries in `gradle.properties`.
 - README rewritten for the current app. Tests P36-1 to P36-6, all Not tested.
+
+## Signal analysis, radar, guard and more (0.28.0)
+
+- Distances are in feet everywhere (`core/signal/Distance.kt`): log-distance path loss with n = 2.2 from Specter, reference -59 dBm or tx power - 41, shown with a plus or minus 6 dB band. Remote ID altitude and speed show in ft and mph; iBeacon calibration says 3.3 ft.
+- `core/signal/`: `SignalLog` (per-device samples, intervals, packet times, per-receiver lanes, raw packets, filled by `NearbyScanner` for the phone and the USB adapter), `SignalStatsCalc` (mean, spread, median interval, link-quality score and grade), `TrendBook` (approaching or receding with hysteresis), `AdvRecords` (advertisement parser and byte behavior), `Radar`, `Fingerprint` and `SightingExport`.
+- UI: `AnalysisScreen` (from the device sheet), `RadarScreen` and `GuardScreen` (Home tiles), `LiveDataPanel` (GATT notifications through `GattNotifier`), a Group rotating filter and Share JSON or CSV chips.
+- Guard (`core/guard/`): learns a baseline, then flags newcomers, trackers and devices seen in several places. It runs only while the app is open and scanning, and uses Wi-Fi networks as the place signature. Alerts use the normal alert path. State is in SharedPreferences (`GuardStore`).
+- Watch rules: wildcard names (`*`, `?`), `COMPANY:` and `UUID:` rules (no database change).
+- Decoders: Inkbird, ThermoPro, Qingping and more BTHome objects; wider GATT values; drone and action camera Wi-Fi names.
+- Profile: counters and seven new achievements; small XP for actions with a daily cap.
+- Left out on purpose: the terminal-only effects of Specter (boot sequence, data rain, glitch text), the carrier and silhouette plots, themes and an always-on sighting log (the export is opt-in).
+- Tests P37-1 to P37-22, all Not tested. Everything through P36 was confirmed on 0.27.2 by the owner and is marked Pass.
+

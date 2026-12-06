@@ -16,6 +16,8 @@ enum class VehicleKind(val label: String) {
     DASHCAM("Dash cam"),
     PHONE_ADAPTER("CarPlay / Android Auto adapter"),
     PLUG_IN_HOTSPOT("Plug-in car hotspot"),
+    DRONE("Drone"),
+    ACTION_CAM("Action camera"),
 }
 
 enum class VehicleConfidence(val label: String) {
@@ -57,6 +59,9 @@ object VehicleWifi {
 
     /** First match wins, so the more specific rules come first. */
     private val nameRules: List<NameRule> = listOf(
+        // Drones and action cameras make their own network for the phone app.
+        NameRule("^(dji[ _-]|mavic|phantom ?[0-9]|tello[ _-]|bebop|anafi|autel|skydio|potensic|holy ?stone|hubsan|syma|eachine|fimi)", null, VehicleKind.DRONE, VehicleConfidence.LIKELY),
+        NameRule("^(gopro|hero ?[0-9]|insta360|sjcam|akaso|yi[ _-]?(action|4k)|osmo)", null, VehicleKind.ACTION_CAM, VehicleConfidence.LIKELY),
         // Wireless CarPlay / Android Auto adapters and the head units that pair with them.
         NameRule("^(autokit|carlinkit|cpc200|ottocast|otto ?aibox|aawireless|aa ?wireless|carbridge)", null, VehicleKind.PHONE_ADAPTER, VehicleConfidence.LIKELY),
         NameRule("car ?play|android ?auto", null, VehicleKind.PHONE_ADAPTER, VehicleConfidence.LIKELY),

@@ -125,6 +125,13 @@ class GameRepository(
         dayAlertRewards = this[Keys.DAY_ALERT_REWARDS] ?: 0,
         dayMonitorXp = this[Keys.DAY_MONITOR_XP] ?: 0,
         minuteRemainder = this[Keys.MINUTE_REMAINDER] ?: 0,
+        locates = this[Keys.LOCATES] ?: 0L,
+        connects = this[Keys.CONNECTS] ?: 0L,
+        rings = this[Keys.RINGS] ?: 0L,
+        learned = this[Keys.LEARNED] ?: 0L,
+        analyses = this[Keys.ANALYSES] ?: 0L,
+        guardAlerts = this[Keys.GUARD_ALERTS] ?: 0L,
+        dayActionRewards = this[Keys.DAY_ACTION_REWARDS] ?: 0,
     )
 
     private fun MutablePreferences.write(s: PlayerState) {
@@ -144,6 +151,13 @@ class GameRepository(
         this[Keys.DAY_ALERT_REWARDS] = s.dayAlertRewards
         this[Keys.DAY_MONITOR_XP] = s.dayMonitorXp
         this[Keys.MINUTE_REMAINDER] = s.minuteRemainder
+        this[Keys.LOCATES] = s.locates
+        this[Keys.CONNECTS] = s.connects
+        this[Keys.RINGS] = s.rings
+        this[Keys.LEARNED] = s.learned
+        this[Keys.ANALYSES] = s.analyses
+        this[Keys.GUARD_ALERTS] = s.guardAlerts
+        this[Keys.DAY_ACTION_REWARDS] = s.dayActionRewards
     }
 
     private object Keys {
@@ -164,5 +178,12 @@ class GameRepository(
         val DAY_ALERT_REWARDS = intPreferencesKey("day_alert_rewards")
         val DAY_MONITOR_XP = intPreferencesKey("day_monitor_xp")
         val MINUTE_REMAINDER = intPreferencesKey("minute_remainder")
+        val LOCATES = longPreferencesKey("locates")
+        val CONNECTS = longPreferencesKey("connects")
+        val RINGS = longPreferencesKey("rings")
+        val LEARNED = longPreferencesKey("learned")
+        val ANALYSES = longPreferencesKey("analyses")
+        val GUARD_ALERTS = longPreferencesKey("guard_alerts")
+        val DAY_ACTION_REWARDS = intPreferencesKey("day_action_rewards")
     }
 }

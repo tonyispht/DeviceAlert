@@ -23,6 +23,8 @@ object DeviceMatcher {
             }
             MatchType.DEVICE_RULE -> {
                 val rule = DeviceRule.parse(entry.matchValue) ?: return false
+                if (rule.special == DeviceRule.COMPANY) return rule.companyId != null && observation.manufacturerHex.containsKey(rule.companyId)
+                if (rule.special == DeviceRule.UUID) return observation.serviceUuids.any { it.equals(rule.value, ignoreCase = true) }
                 if (rule.byCategory) return DeviceCategory.of(observation.identityType)?.name == rule.value
                 val actual = if (rule.byVendor) observation.identityVendor else observation.identityTitle
                 actual != null && actual.equals(rule.value, ignoreCase = true)
@@ -52,7 +54,20 @@ object DeviceMatcher {
     }
 
     private fun nameMatches(entry: WatchEntry, name: String): Boolean = when {
+        // A name with * or ? is a pattern: * is any run of characters, ? is one. It must match the whole name.
+        '*' in entry.matchValue || '?' in entry.matchValue -> globToRegex(entry.matchValue, entry.nameIgnoreCase).matches(name)
         entry.nameContains -> name.contains(entry.matchValue, ignoreCase = entry.nameIgnoreCase)
         else -> name.equals(entry.matchValue, ignoreCase = entry.nameIgnoreCase)
+    }
+
+    /** Turns a pattern with * and ? into a regex that must match the whole text. */
+    fun globToRegex(glob: String, ignoreCase: Boolean): Regex {
+        val sb = StringBuilder()
+        for (c in glob) when (c) {
+            '*' -> sb.append(".*")
+            '?' -> sb.append('.')
+            else -> sb.append(Regex.escape(c.toString()))
+        }
+        return if (ignoreCase) Regex(sb.toString(), RegexOption.IGNORE_CASE) else Regex(sb.toString())
     }
 }

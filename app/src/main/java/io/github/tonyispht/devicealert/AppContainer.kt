@@ -53,6 +53,10 @@ class AppContainer(context: Context) {
     val gameRepository = io.github.tonyispht.devicealert.data.GameRepository(context, appScope)
     val monitoringState: MonitoringState = MonitoringState()
 
+    /** Recent signal readings and packets for every device the Scan nearby screen hears. Memory only. */
+    val signalLog = io.github.tonyispht.devicealert.core.signal.SignalLog()
+    val trendBook = io.github.tonyispht.devicealert.core.signal.TrendBook()
+
     /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */
     val deviceIdentifier: DeviceIdentifier by lazy { DeviceDbLoader.load(context) }
 
@@ -121,6 +125,15 @@ class AppContainer(context: Context) {
         notifications = AlertNotifications(context),
         snoozes = snoozeBook,
         state = monitoringState,
+    )
+
+    /** Learns what is normally around, then flags newcomers, trackers and followers. See the Guard screen. */
+    val guardController = io.github.tonyispht.devicealert.core.guard.GuardController(
+        context = context,
+        scope = mainScope,
+        clock = MonotonicClock,
+        raise = { alertCoordinator.onDetection(it) },
+        onAlert = { appScope.launch { gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(io.github.tonyispht.devicealert.core.GameAction.GUARD_ALERT)) } },
     )
 
     /** Records a vehicle Wi-Fi network in the collection, from the Cars scan or the monitoring service. */

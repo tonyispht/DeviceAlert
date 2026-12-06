@@ -43,6 +43,7 @@ import io.github.tonyispht.devicealert.ui.watchlist.WatchListViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE }
 
@@ -133,6 +134,10 @@ fun AppRoot() {
             )
         }
     })
+    androidx.compose.runtime.SideEffect {
+        nearbyVm.guardSink = container.guardController::offer
+        nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
+    }
 
     // One vehicle Wi-Fi scanner shared by Home (car rows in the main list) and the Cars screen.
     val vehiclesVm = viewModel<io.github.tonyispht.devicealert.ui.vehicles.VehiclesViewModel>(factory = viewModelFactory {

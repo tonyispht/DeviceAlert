@@ -37,7 +37,7 @@ data class WatchEntry(
      * broader scan, which only works reliably with the screen on.
      */
     val needsSoftwareMatching: Boolean
-        get() = matchType == MatchType.MAC_PREFIX || matchType == MatchType.DEVICE_RULE || (matchType == MatchType.NAME && (nameContains || nameIgnoreCase))
+        get() = matchType == MatchType.MAC_PREFIX || matchType == MatchType.DEVICE_RULE || (matchType == MatchType.NAME && (nameContains || nameIgnoreCase || '*' in matchValue || '?' in matchValue))
 }
 
 /** What the scanner saw in one advertisement. Addresses are expected in any MAC form. */
