@@ -91,6 +91,9 @@ fun HomeScreen(
     onOpenVehicles: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
+    /** The level card from the player profile. Not drawn unless [showPlayerCard] is true. */
+    showPlayerCard: Boolean = false,
+    playerCard: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -217,6 +220,7 @@ fun HomeScreen(
                         NavTile(R.string.nav_tile_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }
+                if (showPlayerCard) item { playerCard() }
                 item { StatusCard(state, onToggle = { if (state.snapshot.serviceRunning) viewModel.stop() else viewModel.start() }) }
                 if (!state.snapshot.serviceRunning) {
                     if (!state.canStart) item { Text(stringResource(R.string.home_start_blocked), style = MaterialTheme.typography.bodySmall) }

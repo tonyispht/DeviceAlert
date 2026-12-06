@@ -50,6 +50,7 @@ class AppContainer(context: Context) {
     val resolvedNameRepository = io.github.tonyispht.devicealert.data.ResolvedNameRepository(database.resolvedNameDao())
     val sensorRepository = io.github.tonyispht.devicealert.data.SensorRepository(database.sensorDao())
     val userRuleRepository = io.github.tonyispht.devicealert.data.UserRuleRepository(context)
+    val gameRepository = io.github.tonyispht.devicealert.data.GameRepository(context, appScope)
     val monitoringState: MonitoringState = MonitoringState()
 
     /** Bundled vendor and device-type database. Loaded on first use; the first call is started in the background. */
@@ -91,6 +92,15 @@ class AppContainer(context: Context) {
                 runCatching { deviceIdentifier.setUserRules(rules.map { it.toFingerprint() }) }
             }
         }
+        // Player profile: progress is counted here, not in a screen, so it works with the app closed and the game hidden.
+        io.github.tonyispht.devicealert.data.GameTracker(
+            game = gameRepository,
+            scope = appScope,
+            history = historyRepository.entries,
+            newDevices = collectionCollector.newDevices,
+            seen = seenDeviceRepository,
+            monitoring = monitoringState.snapshot.map { it.serviceRunning },
+        ).start()
     }
     val eventLog: EventLogStore = EventLogStore(context)
 

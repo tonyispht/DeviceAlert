@@ -44,7 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE }
 
 private const val NEW_ENTRY = 0L
 
@@ -77,6 +77,25 @@ fun AppRoot() {
 
     // Optional daily check for a new release, only when the user turned it on.
     LaunchedEffect(Unit) { AutoUpdateCheck.runIfDue(container, appContext) }
+
+    // Player profile. Progress is counted in AppContainer; this only draws it and shows level-up messages.
+    // It starts hidden so a hidden game never flashes on screen while the stored choice loads.
+    val gameProfile by container.gameRepository.profile.collectAsState(
+        initial = io.github.tonyispht.devicealert.core.PlayerProfile(visible = false),
+    )
+    val gameVisible by androidx.compose.runtime.rememberUpdatedState(gameProfile.visible)
+    LaunchedEffect(Unit) { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.AppOpened) }
+    LaunchedEffect(Unit) {
+        container.gameRepository.levelUps.collect { level ->
+            if (gameVisible) {
+                android.widget.Toast.makeText(
+                    appContext,
+                    "Level $level: " + io.github.tonyispht.devicealert.core.GameEngine.title(level),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     BackHandler(enabled = route != Route.HOME) {
         route = when (route) {
@@ -166,6 +185,10 @@ fun AppRoot() {
                 onOpenSensors = { route = Route.SENSORS },
                 onOpenCollection = { route = Route.COLLECTION },
                 onOpenVehicles = { route = Route.VEHICLES },
+                showPlayerCard = gameProfile.visible,
+                playerCard = {
+                    io.github.tonyispht.devicealert.ui.profile.PlayerCard(gameProfile, onClick = { route = Route.PROFILE })
+                },
             )
         }
         Route.COLLECTION -> {
@@ -261,6 +284,13 @@ fun AppRoot() {
                 onOpenDiagnostics = { route = Route.DIAGNOSTICS },
                 onOpenUpdates = { route = Route.UPDATES },
                 databaseInfo = container.deviceIdentifier.meta,
+                gameSection = {
+                    io.github.tonyispht.devicealert.ui.profile.GameSettingsSection(
+                        profile = gameProfile,
+                        onVisibleChange = container.gameRepository::setVisible,
+                        onOpenProfile = { route = Route.PROFILE },
+                    )
+                },
             )
         }
         Route.HISTORY -> {
@@ -283,6 +313,16 @@ fun AppRoot() {
             })
             UpdateScreen(viewModel = vm, message = container.updateMessage, onBack = { route = Route.SETTINGS })
         }
+        Route.PROFILE -> io.github.tonyispht.devicealert.ui.profile.ProfileScreen(
+            profile = gameProfile,
+            onBack = { route = Route.HOME },
+            onRename = container.gameRepository::setName,
+            onHide = {
+                container.gameRepository.setVisible(false)
+                route = Route.HOME
+            },
+            onReset = container.gameRepository::reset,
+        )
         Route.DIAGNOSTICS -> DiagnosticsScreen(
             state = container.monitoringState,
             eventLog = container.eventLog,

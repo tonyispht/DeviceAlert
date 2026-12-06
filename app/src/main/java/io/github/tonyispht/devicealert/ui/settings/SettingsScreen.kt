@@ -56,6 +56,8 @@ fun SettingsScreen(
     onOpenDiagnostics: () -> Unit,
     onOpenUpdates: () -> Unit,
     databaseInfo: Map<String, String> = emptyMap(),
+    /** The "Game" block (show or hide the game). Supplied by the caller so this screen knows nothing about the game. */
+    gameSection: @Composable () -> Unit = {},
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -83,6 +85,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
+            gameSection()
             TitleWithTip(stringResource(R.string.settings_categories_title), stringResource(R.string.settings_categories_note))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 io.github.tonyispht.devicealert.core.DeviceCategory.entries.forEach { c ->
