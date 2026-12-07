@@ -337,6 +337,12 @@ All distances are in feet and speeds in mph.
 | CL-7 | Stops with the scan | With the Classic check on and monitoring off, close the app and wait 3 minutes. | No further Classic discovery or Wi-Fi scan requests. | Not tested |
 | CL-8 | Group following | With Guard on, carry two unfamiliar Bluetooth devices through 3 places for 20+ minutes. | One "devices moving with you" alert. | Not tested |
 
+## Glowing buttons (0.30.0)
+
+| # | Test | Steps | Expected | Result |
+|---|------|-------|----------|--------|
+| GL-1 | Button glow | On Home, bring a weather sensor, a car hotspot and a cluster of devices nearby, then take them away. | Sensors, Cars and Clusters pulse while found and stop afterwards (about 1, 3 and 1.5 minutes). | Not tested |
+
 ## Log template
 
 ```

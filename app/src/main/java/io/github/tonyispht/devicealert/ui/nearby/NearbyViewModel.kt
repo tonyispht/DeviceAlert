@@ -214,6 +214,9 @@ class NearbyViewModel(
     /** Newest sensor value per device and kind, and when it was heard (monotonic), for the alert rules. */
     private val latestSensor = HashMap<String, Pair<Double, Long>>()
     private val ruleFiredAt = HashMap<Long, Long>()
+    private val _sensorsNearby = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** True while a weather sensor is being heard, so the Sensors button can glow. */
+    val sensorsNearby: StateFlow<Boolean> get() = _sensorsNearby
     private val sensorRules: StateFlow<List<io.github.tonyispht.devicealert.core.SensorRule>> =
         sensors.rules.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -238,7 +241,10 @@ class NearbyViewModel(
             var trimmed = false
             while (true) {
                 delay(5_000)
-                if (scanner.status.value != NearbyStatus.SCANNING) continue
+                if (scanner.status.value != NearbyStatus.SCANNING) {
+                    _sensorsNearby.value = false
+                    continue
+                }
                 val mono = MonotonicClock.nowMillis()
                 val wall = System.currentTimeMillis()
                 for (d in scanner.devices.value) {
@@ -250,6 +256,7 @@ class NearbyViewModel(
                     for ((k, v) in values) latestSensor[d.address + "|" + k.name] = v to d.lastSeenMillis
                     runCatching { sensors.record(d.address, values, wall) }
                 }
+                _sensorsNearby.value = io.github.tonyispht.devicealert.core.SensorHistory.anyLive(latestSensor, mono)
                 if (!trimmed) { trimmed = true; runCatching { sensors.trim(wall) } }
                 evaluateSensorRules(mono)
             }

@@ -51,6 +51,13 @@ object SensorHistory {
         return (0 until max).map { points[Math.round(it * step).toInt().coerceAtMost(points.size - 1)] }
     }
 
+    /**
+     * True when a weather value was heard in the last [MIN_INTERVAL_MILLIS]. Keys are "address|KIND". A battery level
+     * on its own does not count: many devices that are not sensors send one.
+     */
+    fun anyLive(latest: Map<String, Pair<Double, Long>>, nowMillis: Long): Boolean =
+        latest.any { (key, value) -> !key.endsWith("|" + SensorKind.BATTERY.name) && nowMillis - value.second < MIN_INTERVAL_MILLIS }
+
     fun celsiusToFahrenheit(c: Double) = c * 9 / 5 + 32
 }
 

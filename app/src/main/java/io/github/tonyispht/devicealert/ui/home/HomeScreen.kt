@@ -1,6 +1,13 @@
 package io.github.tonyispht.devicealert.ui.home
 
 import android.Manifest
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -119,6 +126,7 @@ fun HomeScreen(
         wifiNetworks.filter { it.match != null }
     } else emptyList()
     val ui = rememberNearbyUiState()
+    val sensorsNearby by nearby.sensorsNearby.collectAsStateWithLifecycle()
     val clusters by (context.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp)
         .container.clusterController.state.collectAsStateWithLifecycle()
     val actions = rememberDeviceActions(nearby)
@@ -128,6 +136,7 @@ fun HomeScreen(
             value = MonotonicClock.nowMillis()
         }
     }
+    val carNearby = carsOn && wifiNetworks.any { it.match != null && now - it.lastSeenMillis < io.github.tonyispht.devicealert.core.WifiNetworkBook.DEFAULT_FORGET_MILLIS }
 
     // The nearby scan runs whenever this screen is visible, unless the user paused it.
     LifecycleResumeEffect(Unit) {
@@ -237,9 +246,9 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_watch, onOpenWatchList, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_history, onOpenHistory, Modifier.weight(1f))
-                        NavTile(R.string.nav_tile_sensors, onOpenSensors, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_sensors, onOpenSensors, Modifier.weight(1f), glow = Neon.Green.takeIf { sensorsNearby })
                         NavTile(R.string.nav_tile_collection, onOpenCollection, Modifier.weight(1f))
-                        if (state.settings.vehicleWifi) NavTile(R.string.nav_tile_vehicles, onOpenVehicles, Modifier.weight(1f))
+                        if (state.settings.vehicleWifi) NavTile(R.string.nav_tile_vehicles, onOpenVehicles, Modifier.weight(1f), glow = Neon.Magenta.takeIf { carNearby })
                         NavTile(R.string.nav_tile_settings, onOpenSettings, Modifier.weight(1f))
                     }
                 }
@@ -247,7 +256,11 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
-                        NavTile(R.string.nav_tile_clusters, { ui.clusters = true }, Modifier.weight(1f))
+                        NavTile(
+                            R.string.nav_tile_clusters, { ui.clusters = true }, Modifier.weight(1f),
+                            // Red for a safety cluster, which is listed first; otherwise the colour of its group.
+                            glow = clusters.hits.firstOrNull()?.let { io.github.tonyispht.devicealert.ui.cluster.clusterColor(it.def.group) },
+                        )
                     }
                 }
                 items(clusters.hits.take(3), key = { "cluster-" + it.def.id }) { hit ->
@@ -372,9 +385,16 @@ private fun ClockAndBattery() {
 }
 
 @Composable
-private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    NeonPanel(modifier = modifier.clickable(onClick = onClick), accent = Neon.Cyan) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier, glow: Color? = null) {
+    // 0 when nothing is found; otherwise it breathes between a faint and a bright glow.
+    val pulse = if (glow == null) 0f else {
+        val transition = rememberInfiniteTransition(label = "tile")
+        val a by transition.animateFloat(0.15f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "glow")
+        a
+    }
+    NeonPanel(modifier = modifier.clickable(onClick = onClick), accent = glow ?: Neon.Cyan) {
+        val light = glow?.let { Modifier.background(it.copy(alpha = 0.45f * pulse)).border(2.dp, it.copy(alpha = pulse)) } ?: Modifier
+        Box(Modifier.fillMaxWidth().then(light).padding(horizontal = 2.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
             Text(
                 stringResource(label).uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
