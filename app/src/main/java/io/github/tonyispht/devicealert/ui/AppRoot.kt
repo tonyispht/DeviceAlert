@@ -45,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE, MAP }
 
 private const val NEW_ENTRY = 0L
 
@@ -61,6 +61,13 @@ fun AppRoot() {
     var prefillLabel by rememberSaveable { mutableStateOf("") }
     var detailsId by rememberSaveable { mutableLongStateOf(0L) }
     var collectionAddress by rememberSaveable { mutableStateOf("") }
+    var mapAddress by rememberSaveable { mutableStateOf("") }
+    var mapBack by rememberSaveable { mutableStateOf(Route.HOME) }
+    fun openMap(address: String, from: Route) {
+        mapAddress = address
+        mapBack = from
+        route = Route.MAP
+    }
     // A new number for every time the form is opened. The form's ViewModel is kept per key; without this, reopening
     // Add (or editing the same entry again) reused the finished ViewModel, which was still marked "saved" and
     // closed the form again at once.
@@ -109,6 +116,7 @@ fun AppRoot() {
             Route.DETAILS -> Route.HISTORY
             Route.UPDATES -> Route.SETTINGS
             Route.COLLECTION_DETAIL -> Route.COLLECTION
+            Route.MAP -> mapBack
             else -> Route.HOME
         }
     }
@@ -143,6 +151,8 @@ fun AppRoot() {
             list.forEach { d ->
                 container.clusterController.offerBluetooth(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
                 container.guardController.offer(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
+                // The list holds devices for a while after they go quiet; only note a position for one heard just now.
+                if (MonotonicClock.nowMillis() - d.lastSeenMillis < 5_000L) container.spotLogger.offer(d.address, d.name, d.rssi)
             }
         }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
@@ -199,6 +209,7 @@ fun AppRoot() {
                 onOpenSensors = { route = Route.SENSORS },
                 onOpenCollection = { route = Route.COLLECTION },
                 onOpenVehicles = { route = Route.VEHICLES },
+                onOpenMap = { openMap("", Route.HOME) },
                 showPlayerCard = gameProfile.visible,
                 playerCard = {
                     io.github.tonyispht.devicealert.ui.profile.PlayerCard(gameProfile, onClick = { route = Route.PROFILE })
@@ -236,7 +247,7 @@ fun AppRoot() {
                     }
                 },
             )
-            io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
+            io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION }, onShowMap = { openMap(address, Route.COLLECTION_DETAIL) })
         }
         Route.VEHICLES -> {
             io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(
@@ -330,6 +341,7 @@ fun AppRoot() {
                         container.mainScope.launch { vm.message = io.github.tonyispht.devicealert.alert.AlertActions.perform(container, row, action) }
                     }
                 },
+                onShowMap = { openMap(it, Route.DETAILS) },
                 onSnooze = { row -> container.alertCoordinator.snooze(row.address) { vm.message = "Snoozed." } },
             )
         }
@@ -339,6 +351,11 @@ fun AppRoot() {
             })
             UpdateScreen(viewModel = vm, message = container.updateMessage, onBack = { route = Route.SETTINGS })
         }
+        Route.MAP -> io.github.tonyispht.devicealert.ui.map.MapScreen(
+            address = mapAddress.ifEmpty { null },
+            onDevice = { mapAddress = it.orEmpty() },
+            onClose = { route = mapBack },
+        )
         Route.PROFILE -> io.github.tonyispht.devicealert.ui.profile.ProfileScreen(
             profile = gameProfile,
             onBack = { route = Route.HOME },

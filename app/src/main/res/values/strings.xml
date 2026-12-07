@@ -553,6 +553,7 @@
     <string name="nav_tile_settings">Settings</string>
     <string name="nav_tile_radar">Radar</string>
     <string name="nav_tile_guard">Guard</string>
+    <string name="nav_tile_map">Map</string>
     <string name="nav_tile_clusters">Clusters</string>
     <string name="nav_tile_vehicles">Cars</string>
 </resources>

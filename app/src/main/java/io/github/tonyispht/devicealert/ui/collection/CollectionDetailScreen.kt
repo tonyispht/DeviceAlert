@@ -49,7 +49,7 @@ private fun formatTime(millis: Long): String = DateFormat.getDateTimeInstance(Da
 /** One device of the collection: what is known about it, your name and notes, and the days it was seen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CollectionDetailScreen(viewModel: CollectionDetailViewModel, onBack: () -> Unit) {
+fun CollectionDetailScreen(viewModel: CollectionDetailViewModel, onBack: () -> Unit, onShowMap: () -> Unit = {}) {
     val record by viewModel.record.collectAsStateWithLifecycle()
     val days by viewModel.days.collectAsStateWithLifecycle()
     val names by viewModel.names.collectAsStateWithLifecycle()
@@ -133,6 +133,7 @@ fun CollectionDetailScreen(viewModel: CollectionDetailViewModel, onBack: () -> U
                     singleLine = true,
                 )
                 OutlinedButton(onClick = { viewModel.saveName(name) }) { Text(stringResource(R.string.collection_detail_save_name)) }
+                OutlinedButton(onClick = onShowMap) { Text("Show on map") }
             }
 
             SectionLabel(stringResource(R.string.collection_detail_notes))

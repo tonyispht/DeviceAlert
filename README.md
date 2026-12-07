@@ -28,7 +28,7 @@ An Android app that watches for nearby Bluetooth devices, and optionally vehicle
 - Collection of every device seen, with days seen, notes, favorites, stats and CSV export. There is also detection history, sensor graphs with alert rules, diagnostics and a redacted event log.
 - Backup and restore in one file: watch list, names, my devices, hidden devices and hide rules, sensor rules, the collection, settings, guard places and cluster choices.
 
-No analytics, no ads, no Google Play Services. Everything stays on the phone. The only network use is the optional update check and the optional device-rule download (see below).
+No analytics, no ads, no Google Play Services. Everything stays on the phone. The only network use is the optional update check, the optional device-rule download, and the optional street background on the map (see below).
 
 ## Permissions
 
@@ -38,15 +38,22 @@ Each is requested step by step from the Home checklist, with an explanation.
 |---|---|
 | `BLUETOOTH_SCAN` | Scan for nearby Bluetooth LE devices. Not marked `neverForLocation`, because that flag can hide some BLE beacons. |
 | `BLUETOOTH_CONNECT` | Read cached device names. Optional. |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Needed by Android for scanning without `neverForLocation`. The app does not read or store your location. Location services (the system switch) must also be on. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Needed by Android for scanning without `neverForLocation`. Your location is only read and stored if you turn on Record on the Map screen. Location services (the system switch) must also be on. |
 | `ACCESS_BACKGROUND_LOCATION` | Optional. May be needed for scanning with the screen off on some phones; not yet verified (see `docs/TESTING.md`, P3-3). |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Optional vehicle Wi-Fi list (Settings, off by default): read the names of nearby Wi-Fi networks and ask Android for a fresh scan. No network is joined. Android also requires precise location for Wi-Fi scan results. |
 | `POST_NOTIFICATIONS` | Show the monitoring status notification. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Run the scanner in the background. |
+| `FOREGROUND_SERVICE_LOCATION` | Optional map: lets monitoring note positions while the app is closed, only while Record is on. |
 | `USE_FULL_SCREEN_INTENT`, `SYSTEM_ALERT_WINDOW` | Optional. Let the neon red alert flash wake the screen over the lock screen and appear while the phone is in use. Granted from Settings, not at install. |
-| `INTERNET` | Only for checking and downloading updates from this project's public GitHub releases over HTTPS. Nothing about you or your devices is sent. Automatic checks are off by default. |
+| `INTERNET` | Checking and downloading updates from this project's public GitHub releases over HTTPS, the optional device-rule download, and map tiles while Streets is on. Automatic checks are off by default. |
 | `REQUEST_INSTALL_PACKAGES` | Lets the app hand a downloaded update to Android's installer. Android still asks you to confirm, and only accepts an APK signed with the same key. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Lets the app show the system prompt for a battery exemption. Optional; you can decline. |
+
+## Map
+
+Home > Map shows where devices were heard. **Record** (off by default) notes the phone's GPS position while it is scanning: monitoring on, or the main list open. A dot is where your phone was, not the device's exact position. Positions stay on the phone, are not part of backup files, and are removed with old collection entries or by "Delete locations".
+
+**Streets** (off by default) draws OpenStreetMap behind the dots. It downloads the map squares you are looking at from `tile.openstreetmap.org`, which tells that server roughly what area you are viewing. Map data (c) OpenStreetMap contributors.
 
 ## Device database
 

@@ -62,4 +62,8 @@ data class AppSettings(
     val externalAdapter: Boolean = false,
     /** Keep the phone awake while the monitoring service scans through the adapter, so it keeps working with the screen off. */
     val externalAdapterWakeLock: Boolean = true,
+    /** Note where the phone was when it heard each device (Map screen). Off by default; uses GPS while scanning. */
+    val locationLog: Boolean = false,
+    /** Draw OpenStreetMap streets behind the map. Off by default; downloads the area on screen from the internet. */
+    val mapStreets: Boolean = false,
 )

@@ -7,8 +7,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, DeviceDayEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 7, exportSchema = true)
+@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, DeviceDayEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class, SpotEntity::class], version = 8, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun spotDao(): SpotDao
     abstract fun watchEntryDao(): WatchEntryDao
     abstract fun detectionDao(): DetectionDao
     abstract fun seenDeviceDao(): SeenDeviceDao
@@ -140,9 +141,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Where devices were heard, for the map. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `device_spots` (`address` TEXT NOT NULL, `cellLat` INTEGER NOT NULL, " +
+                        "`cellLon` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `rssi` INTEGER NOT NULL, " +
+                        "`name` TEXT, `firstMillis` INTEGER NOT NULL, `lastMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`address`, `cellLat`, `cellLon`))",
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "devicealert.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build()
     }
 }

@@ -73,6 +73,8 @@ class MonitoringService : Service() {
     private var settings = AppSettings()
     private var started = false
     private var guardOn = false
+    private var locationType = false
+    private var locationWanted = false
     private var receiversRegistered = false
     private var lastLoggedStatus: ScannerStatus? = null
     private var lastLoggedError: String? = null
@@ -162,6 +164,9 @@ class MonitoringService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
             )
             container.monitoringState.update { it.copy(serviceRunning = true) }
+            // That call dropped the location type; put it back. Also a retry if it was refused earlier.
+            locationType = false
+            updateForegroundType(locationWanted)
             true
         } catch (e: Exception) {
             // SecurityException (permission revoked) or ForegroundServiceStartNotAllowedException (system restart
@@ -227,6 +232,7 @@ class MonitoringService : Service() {
         // A car is watched by its network's address; other kinds of entry are for Bluetooth only.
         wifiProcessor.setEntries(storedEntries.filter { it.enabled && it.matchType == io.github.tonyispht.devicealert.core.MatchType.MAC })
         updateWifi(newSettings.vehicleWifi)
+        updateForegroundType(newSettings.locationLog)
         container.monitoringState.update { it.copy(enabledEntryCount = entries.count { e -> e.enabled }) }
         controller.setPlan(
             ScanPlanner.plan(
@@ -241,6 +247,21 @@ class MonitoringService : Service() {
             isScreenOn = screen,
         )
         publish()
+    }
+
+    /** Recording positions in the background needs the service to say it uses location. */
+    private fun updateForegroundType(location: Boolean) {
+        locationWanted = location
+        if (location == locationType) return
+        val type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+            (if (location) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+        try {
+            ServiceCompat.startForeground(this, ServiceNotifications.ID_MONITORING, notifications.buildMonitoring(container.monitoringState.snapshot.value), type)
+            locationType = location
+        } catch (e: Exception) {
+            // Refused after a restart in the background without "Allow all the time" location. Scanning carries on.
+            container.eventLog.add("location while closed not allowed: ${e.javaClass.simpleName}")
+        }
     }
 
     private fun updateWifi(wanted: Boolean) {
@@ -262,6 +283,11 @@ class MonitoringService : Service() {
 
     private fun onWifi(sightings: List<io.github.tonyispht.devicealert.core.WifiSighting>) {
         val list = wifiBook.update(sightings)
+        // Old cached results would be pinned to wherever the phone is now.
+        val cars = list.filter { it.match != null }.mapTo(HashSet()) { it.bssid.uppercase() }
+        for (s in sightings) {
+            if (s.ageMillis < 10_000L && s.bssid.uppercase() in cars) container.spotLogger.offer(s.bssid, s.ssid.ifEmpty { null }, s.rssi)
+        }
         val heard = sightings.mapTo(HashSet()) { it.bssid.uppercase() }
         list.filter { it.match != null && it.bssid in heard }.forEach { container.logVehicle(it) }
         for (s in sightings) {
@@ -285,6 +311,7 @@ class MonitoringService : Service() {
             observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
             observation.manufacturerHex, observation.serviceUuids,
         )
+        container.spotLogger.offer(observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi)
         if (settings.trackerAlerts) checkTracker(observation)
         playNewDeviceSound(observation)
         val detection = processor.process(observation) ?: return

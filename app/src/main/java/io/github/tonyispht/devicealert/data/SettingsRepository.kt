@@ -59,6 +59,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             singleLineList = p[Keys.SINGLE_LINE] ?: defaults.singleLineList,
             externalAdapter = p[Keys.EXTERNAL_ADAPTER] ?: defaults.externalAdapter,
             externalAdapterWakeLock = p[Keys.EXTERNAL_ADAPTER_WAKE] ?: defaults.externalAdapterWakeLock,
+            locationLog = p[Keys.LOCATION_LOG] ?: defaults.locationLog,
+            mapStreets = p[Keys.MAP_STREETS] ?: defaults.mapStreets,
         )
     }
 
@@ -88,6 +90,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         setSingleLineList(s.singleLineList)
         setExternalAdapter(s.externalAdapter)
         setExternalAdapterWakeLock(s.externalAdapterWakeLock)
+        setLocationLog(s.locationLog)
+        setMapStreets(s.mapStreets)
+    }
+
+    suspend fun setLocationLog(value: Boolean) {
+        store.edit { it[Keys.LOCATION_LOG] = value }
+    }
+
+    suspend fun setMapStreets(value: Boolean) {
+        store.edit { it[Keys.MAP_STREETS] = value }
     }
 
     suspend fun setExternalAdapter(value: Boolean) {
@@ -196,6 +208,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private object Keys {
+        val LOCATION_LOG = booleanPreferencesKey("location_log")
+        val MAP_STREETS = booleanPreferencesKey("map_streets")
         val EXTERNAL_ADAPTER = booleanPreferencesKey("external_adapter")
         val EXTERNAL_ADAPTER_WAKE = booleanPreferencesKey("external_adapter_wake_lock")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")

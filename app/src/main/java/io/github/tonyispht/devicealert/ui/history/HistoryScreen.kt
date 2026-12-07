@@ -115,6 +115,7 @@ fun DetectionDetailsScreen(
     onBack: () -> Unit,
     onAction: (DetectionEntity, AlertAction) -> Unit,
     onSnooze: (DetectionEntity) -> Unit,
+    onShowMap: (String) -> Unit,
 ) {
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -147,6 +148,9 @@ fun DetectionDetailsScreen(
                     why.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                     AlertActionPlan.forDetails(kind, d.entryId, d.keyList()).forEach { action ->
                         OutlinedButton(onClick = { onAction(d, action) }, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
+                    }
+                    d.keyList().firstNotNullOfOrNull { MacAddress.normalize(it) }?.let { mac ->
+                        OutlinedButton(onClick = { onShowMap(mac) }, modifier = Modifier.fillMaxWidth()) { Text("Show on map") }
                     }
                     if (kind != AlertKind.CLUSTER_QUIET) {
                         OutlinedButton(onClick = { onSnooze(d) }, modifier = Modifier.fillMaxWidth()) { Text("Snooze this") }

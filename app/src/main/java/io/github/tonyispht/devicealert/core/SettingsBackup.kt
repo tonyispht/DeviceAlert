@@ -27,6 +27,8 @@ object SettingsBackup {
         put("singleLineList", s.singleLineList.toString())
         put("externalAdapter", s.externalAdapter.toString())
         put("externalAdapterWakeLock", s.externalAdapterWakeLock.toString())
+        put("locationLog", s.locationLog.toString())
+        put("mapStreets", s.mapStreets.toString())
     }
 
     /** [base] with whatever [map] holds. Missing or unreadable values keep what [base] has. */
@@ -58,6 +60,8 @@ object SettingsBackup {
             singleLineList = bool("singleLineList", base.singleLineList),
             externalAdapter = bool("externalAdapter", base.externalAdapter),
             externalAdapterWakeLock = bool("externalAdapterWakeLock", base.externalAdapterWakeLock),
+            locationLog = bool("locationLog", base.locationLog),
+            mapStreets = bool("mapStreets", base.mapStreets),
         )
     }
 }

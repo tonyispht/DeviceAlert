@@ -42,6 +42,7 @@ class AppContainer(context: Context) {
     /** Main-thread scope for audio and notifications. */
     val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    val spotDao = database.spotDao()
     val watchListRepository: WatchListRepository = WatchListRepository(database.watchEntryDao())
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
@@ -167,9 +168,28 @@ class AppContainer(context: Context) {
         record = { alertCoordinator.record(it) },
     )
 
+    /** Notes where devices are heard, for the map, while that switch is on. */
+    val spotLogger = io.github.tonyispht.devicealert.location.SpotLogger(
+        context, mainScope, spotDao, settingsRepository.settings.map { it.locationLog }, MonotonicClock,
+    )
+
+    init {
+        appScope.launch {
+            runCatching {
+                val now = System.currentTimeMillis()
+                val days = settingsRepository.settings.first().collectionMaxAgeDays
+                if (days > 0) spotDao.deleteOlderThan(now - days * 86_400_000L)
+                spotDao.deleteOrphans(now - 86_400_000L)
+            }
+        }
+    }
+
     /** Records a vehicle Wi-Fi network in the collection, from the Cars scan or the monitoring service. */
     fun logVehicle(network: io.github.tonyispht.devicealert.core.WifiNetwork) {
         val m = network.match ?: return
+        if (MonotonicClock.nowMillis() - network.lastSeenMillis < 10_000L) {
+            mainScope.launch { spotLogger.offer(network.bssid, network.ssid.ifEmpty { null }, network.rssi) }
+        }
         collectionCollector.onAdvert(
             network.bssid, network.ssid.ifEmpty { null }, network.rssi, emptyMap(), emptyList(),
             typeOverride = io.github.tonyispht.devicealert.core.VehicleWifi.COLLECTION_TYPE,

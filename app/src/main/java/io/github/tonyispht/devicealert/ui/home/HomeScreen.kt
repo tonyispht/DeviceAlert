@@ -96,6 +96,7 @@ fun HomeScreen(
     onOpenSensors: () -> Unit = {},
     onOpenCollection: () -> Unit = {},
     onOpenVehicles: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     /** The level card from the player profile. Not drawn unless [showPlayerCard] is true. */
@@ -270,6 +271,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_map, onOpenMap, Modifier.weight(1f))
                         NavTile(
                             R.string.nav_tile_clusters, { ui.clusters = true }, Modifier.weight(1f),
                             // Red for a safety cluster, which is listed first; otherwise the colour of its group.
