@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,14 +33,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Manual dependency injection: one place that builds long-lived objects. */
 class AppContainer(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val database: AppDatabase = AppDatabase.create(context)
 
     /** For background work that must outlive a screen or the service, such as persisting a setting. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Main-thread scope for audio and notifications. */
-    private val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val mainScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    val spotDao = database.spotDao()
     val watchListRepository: WatchListRepository = WatchListRepository(database.watchEntryDao())
     val historyRepository: HistoryRepository = HistoryRepository(database.detectionDao())
     val settingsRepository: SettingsRepository = SettingsRepository(context)
@@ -114,7 +117,17 @@ class AppContainer(context: Context) {
     /** The single limiter every BLE scan start (monitoring and Scan nearby) must go through. */
     val scanRateLimiter: ScanRateLimiter = ScanRateLimiter(MonotonicClock)
 
-    val snoozeBook: SnoozeBook = SnoozeBook(MonotonicClock)
+    private val snoozePrefs = context.applicationContext.getSharedPreferences("snooze", Context.MODE_PRIVATE)
+
+    /** Wall-clock time and stored, so a snooze survives Android restarting the app or the phone. */
+    val snoozeBook: SnoozeBook = SnoozeBook(
+        clock = { System.currentTimeMillis() },
+        initial = snoozePrefs.getStringSet("until", emptySet()).orEmpty().mapNotNull { line ->
+            val p = line.split("\t")
+            p.getOrNull(1)?.toLongOrNull()?.let { p[0] to it }
+        }.toMap(),
+        onChange = { map -> snoozePrefs.edit().putStringSet("until", map.mapTo(HashSet()) { "${it.key}\t${it.value}" }).apply() },
+    )
     val alertPlayer: AlertPlayer = AlertPlayer(context, mainScope)
     val alertCoordinator: AlertCoordinator = AlertCoordinator(
         context = context,
@@ -132,6 +145,11 @@ class AppContainer(context: Context) {
         context = context,
         scope = mainScope,
         clock = MonotonicClock,
+        identifier = { deviceIdentifier },
+        mine = ignoredDeviceRepository.ignored,
+        hidden = hiddenDeviceRepository.hidden,
+        names = deviceNameRepository.names,
+        trackerAlerts = settingsRepository.settings.map { it.trackerAlerts },
         raise = { alertCoordinator.onDetection(it) },
         onAlert = { appScope.launch { gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(io.github.tonyispht.devicealert.core.GameAction.GUARD_ALERT)) } },
     )
@@ -147,11 +165,31 @@ class AppContainer(context: Context) {
         hideRules = hiddenDeviceRepository.rules,
         vehicleWifiOn = settingsRepository.settings.map { it.vehicleWifi },
         raise = { alertCoordinator.onDetection(it) },
+        record = { alertCoordinator.record(it) },
     )
+
+    /** Notes where devices are heard, for the map, while that switch is on. */
+    val spotLogger = io.github.tonyispht.devicealert.location.SpotLogger(
+        context, mainScope, spotDao, settingsRepository.settings.map { it.locationLog }, MonotonicClock,
+    )
+
+    init {
+        appScope.launch {
+            runCatching {
+                val now = System.currentTimeMillis()
+                val days = settingsRepository.settings.first().collectionMaxAgeDays
+                if (days > 0) spotDao.deleteOlderThan(now - days * 86_400_000L)
+                spotDao.deleteOrphans(now - 86_400_000L)
+            }
+        }
+    }
 
     /** Records a vehicle Wi-Fi network in the collection, from the Cars scan or the monitoring service. */
     fun logVehicle(network: io.github.tonyispht.devicealert.core.WifiNetwork) {
         val m = network.match ?: return
+        if (MonotonicClock.nowMillis() - network.lastSeenMillis < 10_000L) {
+            mainScope.launch { spotLogger.offer(network.bssid, network.ssid.ifEmpty { null }, network.rssi) }
+        }
         collectionCollector.onAdvert(
             network.bssid, network.ssid.ifEmpty { null }, network.rssi, emptyMap(), emptyList(),
             typeOverride = io.github.tonyispht.devicealert.core.VehicleWifi.COLLECTION_TYPE,
@@ -161,6 +199,35 @@ class AppContainer(context: Context) {
 
     /** Set when a notification asks to open a stored detection; the UI navigates and clears it. */
     val openDetectionRequests: MutableStateFlow<Long?> = MutableStateFlow(null)
+
+    /** Set when an alert asks to Locate an address; Home opens Locate and clears it. */
+    val locateRequests: MutableStateFlow<String?> = MutableStateFlow(null)
+
+    /** Settings, guard places and cluster choices for the backup file. */
+    suspend fun backupExtras(): io.github.tonyispht.devicealert.core.BackupExtras {
+        val settings = io.github.tonyispht.devicealert.core.SettingsBackup.toMap(settingsRepository.settings.first())
+        return kotlinx.coroutines.withContext(Dispatchers.Main) {
+            val (enabled, config, places) = guardController.backup()
+            io.github.tonyispht.devicealert.core.BackupExtras(settings, enabled, config, places, clusterController.backup())
+        }
+    }
+
+    suspend fun restoreExtras(extras: io.github.tonyispht.devicealert.core.BackupExtras) {
+        if (extras.settings.isNotEmpty()) {
+            val current = settingsRepository.settings.first()
+            // A custom sound is only a pointer to a file on the phone: keep it only if the app can still open it.
+            val map = extras.settings.filterNot { it.key == "soundUri" && !canOpenSound(it.value) }
+            settingsRepository.restore(io.github.tonyispht.devicealert.core.SettingsBackup.apply(current, map))
+        }
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
+            if (extras.guardEnabled != null || extras.places.isNotEmpty()) guardController.restore(extras.guardEnabled, extras.guardConfig, extras.places)
+            if (extras.clusters.isNotEmpty()) clusterController.restore(extras.clusters)
+        }
+    }
+
+    fun canOpenSound(uri: String): Boolean = runCatching {
+        appContext.contentResolver.openAssetFileDescriptor(android.net.Uri.parse(uri), "r")?.use { true } ?: false
+    }.getOrDefault(false)
 
     /** A newer release found by an update check, shown on Home and on the Updates screen. */
     val availableUpdate: MutableStateFlow<UpdateInfo?> = MutableStateFlow(null)

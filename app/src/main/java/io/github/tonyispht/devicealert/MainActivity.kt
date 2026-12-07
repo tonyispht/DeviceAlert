@@ -56,8 +56,20 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    companion object {
+        const val ACTION_LOCATE = "io.github.tonyispht.devicealert.action.LOCATE"
+        const val EXTRA_LOCATE = "io.github.tonyispht.devicealert.extra.LOCATE"
+    }
+
     /** A tap on an alert notification carries the stored detection id. */
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == ACTION_LOCATE) {
+            val container = (application as DeviceAlertApp).container
+            val address = intent.getStringExtra(EXTRA_LOCATE) ?: return
+            container.alertCoordinator.dismiss(address)
+            container.locateRequests.value = address
+            return
+        }
         val id = intent?.getLongExtra(AlertNotifications.EXTRA_DETECTION_ID, 0L) ?: 0L
         if (id > 0L) {
             (application as DeviceAlertApp).container.openDetectionRequests.value = id

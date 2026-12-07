@@ -11,10 +11,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.DeviceAlertApp
 import io.github.tonyispht.devicealert.core.guard.GuardConfig
+import io.github.tonyispht.devicealert.core.guard.GuardEngine
 import io.github.tonyispht.devicealert.core.guard.GuardKind
 import io.github.tonyispht.devicealert.core.guard.GuardPhase
 import io.github.tonyispht.devicealert.ui.common.NeonPanel
@@ -49,25 +54,43 @@ fun GuardScreen(onClose: () -> Unit) {
                 Text(
                     when (ui.phase) {
                         GuardPhase.OFF -> "Off"
-                        GuardPhase.LEARNING -> "Learning what is normally around you (${cfg.learnSeconds / 60} min). Stay put."
-                        GuardPhase.GUARDING -> "Guarding"
+                        GuardPhase.LEARNING -> "Learning \"${ui.learningName}\" (${cfg.learnSeconds / 60} min). Stay put."
+                        GuardPhase.GUARDING -> ui.here?.let { if (it.saved) "Guarding · at ${it.name}" else "Guarding · somewhere new" } ?: "Guarding · place unknown"
                     },
                     color = Neon.Cyan, style = MaterialTheme.typography.titleSmall,
                 )
-                Text("${ui.baselineSize} usual devices · ${ui.places} places · ${ui.tracked} being watched", color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                Text("${ui.places.size} learned places · ${ui.tracked} devices being watched", color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
                 ui.note?.let { Text(it, color = Neon.Magenta, style = MaterialTheme.typography.bodySmall) }
                 Text(
-                    "The guard works while the app is open on the home screen and scanning. Wi-Fi networks nearby tell it which place you are in. Nothing leaves your phone.",
+                    "Works while the app is open, and in the background while monitoring is running. With the screen off Android only lets it hear the big makers (Apple, Samsung, Microsoft, Google) and your watched devices. Newcomer warnings are only given at places you have taught it. Nothing leaves your phone.",
                     color = Neon.TextDim, style = MaterialTheme.typography.bodySmall,
                 )
             }
+        }
+        Text("PLACES", style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
+        ui.places.forEach { place ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(place.name + if (ui.here?.id == place.id) "  (here)" else "", style = MaterialTheme.typography.bodyMedium)
+                    Text("${place.usual.size} usual devices · ${place.wifi.size} Wi-Fi", color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)
+                }
+                OutlinedButton(onClick = { guard.learn(place.name) }, enabled = ui.enabled) { Text("RELEARN") }
+                OutlinedButton(onClick = { guard.removePlace(place.id) }) { Text("X") }
+            }
+        }
+        var newName by remember { mutableStateOf("") }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = newName, onValueChange = { newName = it.take(GuardEngine.MAX_NAME) },
+                label = { Text("Name this place (Work, Truck…)") }, singleLine = true, modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = { guard.learn(newName); newName = "" }, enabled = ui.enabled && newName.isNotBlank()) { Text("LEARN") }
         }
         Toggle("Alert on devices not seen while learning", cfg.baselineAlert) { guard.setConfig(cfg.copy(baselineAlert = it)) }
         Toggle("Alert on devices that follow me between places", cfg.follow) { guard.setConfig(cfg.copy(follow = it)) }
         Stepper("Places before 'following'", cfg.followPlaces, 2, 8) { guard.setConfig(cfg.copy(followPlaces = it)) }
         Stepper("Minutes before 'following'", cfg.followMinutes, 5, 120, step = 5) { guard.setConfig(cfg.copy(followMinutes = it)) }
         Stepper("Learning minutes", cfg.learnSeconds / 60, 1, 30) { guard.setConfig(cfg.copy(learnSeconds = it * 60)) }
-        OutlinedButton(onClick = { guard.relearn() }, modifier = Modifier.fillMaxWidth()) { Text("LEARN THIS PLACE AGAIN") }
 
         Text("ALERTS", style = MaterialTheme.typography.labelMedium, color = Neon.Cyan)
         if (ui.log.isEmpty()) Text("Nothing yet.", color = Neon.TextDim)

@@ -328,7 +328,12 @@ class NearbyViewModel(
                 matchType = io.github.tonyispht.devicealert.core.MatchType.MAC,
                 matchValue = rule.address,
             )
-            onSensorAlert(io.github.tonyispht.devicealert.core.Detection(entry, rule.address, rule.deviceLabel, 0))
+            onSensorAlert(
+                io.github.tonyispht.devicealert.core.Detection(
+                    entry, rule.address, rule.deviceLabel, 0, io.github.tonyispht.devicealert.core.AlertKind.SENSOR,
+                    listOf("Your sensor alert fired: " + io.github.tonyispht.devicealert.core.SensorRules.describe(rule, latest)),
+                ),
+            )
         }
     }
 
@@ -336,8 +341,7 @@ class NearbyViewModel(
     var gameSink: ((io.github.tonyispht.devicealert.core.GameAction) -> Unit)? = null
     private fun onGameAction(a: io.github.tonyispht.devicealert.core.GameAction) { gameSink?.invoke(a) }
 
-    /** Receives the list on every refresh; the Guard uses it. Set by the screen that owns this model. */
-    var guardSink: ((List<io.github.tonyispht.devicealert.core.guard.GuardDevice>) -> Unit)? = null
+    /** Receives the unfiltered list on every refresh; Clusters and the Guard use it. Set by the screen that owns this model. */
     var clusterSink: ((List<NearbyDevice>) -> Unit)? = null
 
     private fun refresh() {
@@ -390,18 +394,6 @@ class NearbyViewModel(
     private fun trackNearby(all: List<NearbyDevice>) {
         val now = MonotonicClock.nowMillis()
         clusterSink?.invoke(all)
-        guardSink?.invoke(
-            all.filter { it.rssi >= -95 }.map {
-                val fp = fingerprintOf(it)
-                io.github.tonyispht.devicealert.core.guard.GuardDevice(
-                    key = fp,
-                    label = (names.value.find(it.address, it.name)?.name ?: it.name) ?: identify(it).title ?: it.address,
-                    rssi = it.rssi,
-                    tracker = TrackerWatch.isTracker(identify(it)),
-                    fixed = !io.github.tonyispht.devicealert.core.signal.Fingerprint.looksRotating(it.address),
-                )
-            },
-        )
         for (d in all) {
             if (d.manufacturerHex.isEmpty() && d.serviceUuids.isEmpty()) continue
             if (TrackerWatch.isTracker(identify(d))) trackerWatch.onSighting(d.address, d.rssi, d.lastSeenMillis)

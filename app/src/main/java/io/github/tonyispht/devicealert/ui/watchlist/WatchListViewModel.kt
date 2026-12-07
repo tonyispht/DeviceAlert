@@ -27,6 +27,9 @@ class WatchListViewModel(
     private val sensors: io.github.tonyispht.devicealert.data.SensorRepository,
     private val seenDevices: io.github.tonyispht.devicealert.data.SeenDeviceRepository,
     private val hiddenDevices: io.github.tonyispht.devicealert.data.HiddenDeviceRepository? = null,
+    private val readExtras: suspend () -> io.github.tonyispht.devicealert.core.BackupExtras = { io.github.tonyispht.devicealert.core.BackupExtras() },
+    private val writeExtras: suspend (io.github.tonyispht.devicealert.core.BackupExtras) -> Unit = {},
+    private val canOpenSound: (String) -> Boolean = { true },
 ) : ViewModel() {
 
     /** Backup text for the share sheet: watch list, device names and the device collection together. */
@@ -41,8 +44,9 @@ class WatchListViewModel(
         val days = seenDevices.daysSnapshot()
         val hidden = hiddenDevices?.hidden?.first() ?: io.github.tonyispht.devicealert.core.IgnoredDevices()
         val hideRules = hiddenDevices?.rules?.first() ?: io.github.tonyispht.devicealert.core.HideRules()
+        val extras = readExtras()
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            Backup.format(entries, names, ignored, readNames, readModels, rules, collection, days, hidden, hideRules)
+            Backup.format(entries, names, ignored, readNames, readModels, rules, collection, days, hidden, hideRules, extras)
         }
     }
 
@@ -77,8 +81,10 @@ class WatchListViewModel(
                 val data = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Backup.parse(text) }
                 if (data != null) {
                     val plan = Backup.plan(data, repository.entries.first())
+                    // Settings first, so the collection limits from the backup apply to what is restored.
+                    runCatching { writeExtras(plan.extras) }
                     restoredDevices = runCatching { seenDevices.restore(plan.collection, plan.collectionDays, System.currentTimeMillis()) }.getOrDefault(0)
-                    plan.entries.forEach { repository.save(it) }
+                    plan.entries.forEach { e -> repository.save(e.copy(soundUri = e.soundUri?.takeIf(canOpenSound))) }
                     deviceNames.merge(plan.names)
                     ignoredDevices.merge(plan.ignored)
                     hiddenDevices?.merge(plan.hidden, plan.hideRules)

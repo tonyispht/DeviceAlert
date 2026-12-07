@@ -45,7 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE }
+private enum class Route { HOME, WATCH_LIST, FORM, SETTINGS, DIAGNOSTICS, HISTORY, DETAILS, UPDATES, SENSORS, COLLECTION, COLLECTION_DETAIL, VEHICLES, PROFILE, MAP }
 
 private const val NEW_ENTRY = 0L
 
@@ -61,6 +61,13 @@ fun AppRoot() {
     var prefillLabel by rememberSaveable { mutableStateOf("") }
     var detailsId by rememberSaveable { mutableLongStateOf(0L) }
     var collectionAddress by rememberSaveable { mutableStateOf("") }
+    var mapAddress by rememberSaveable { mutableStateOf("") }
+    var mapBack by rememberSaveable { mutableStateOf(Route.HOME) }
+    fun openMap(address: String, from: Route) {
+        mapAddress = address
+        mapBack = from
+        route = Route.MAP
+    }
     // A new number for every time the form is opened. The form's ViewModel is kept per key; without this, reopening
     // Add (or editing the same entry again) reused the finished ViewModel, which was still marked "saved" and
     // closed the form again at once.
@@ -75,6 +82,10 @@ fun AppRoot() {
             container.openDetectionRequests.value = null
         }
     }
+
+    // Locate on an alert goes to Home, which opens the Locate screen.
+    val locate by container.locateRequests.collectAsState()
+    LaunchedEffect(locate) { if (locate != null) route = Route.HOME }
 
     // Optional daily check for a new release, only when the user turned it on.
     LaunchedEffect(Unit) { AutoUpdateCheck.runIfDue(container, appContext) }
@@ -105,6 +116,7 @@ fun AppRoot() {
             Route.DETAILS -> Route.HISTORY
             Route.UPDATES -> Route.SETTINGS
             Route.COLLECTION_DETAIL -> Route.COLLECTION
+            Route.MAP -> mapBack
             else -> Route.HOME
         }
     }
@@ -135,10 +147,12 @@ fun AppRoot() {
         }
     })
     androidx.compose.runtime.SideEffect {
-        nearbyVm.guardSink = container.guardController::offer
         nearbyVm.clusterSink = { list ->
             list.forEach { d ->
                 container.clusterController.offerBluetooth(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
+                container.guardController.offer(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
+                // The list holds devices for a while after they go quiet; only note a position for one heard just now.
+                if (MonotonicClock.nowMillis() - d.lastSeenMillis < 5_000L) container.spotLogger.offer(d.address, d.name, d.rssi)
             }
         }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
@@ -195,6 +209,7 @@ fun AppRoot() {
                 onOpenSensors = { route = Route.SENSORS },
                 onOpenCollection = { route = Route.COLLECTION },
                 onOpenVehicles = { route = Route.VEHICLES },
+                onOpenMap = { openMap("", Route.HOME) },
                 showPlayerCard = gameProfile.visible,
                 playerCard = {
                     io.github.tonyispht.devicealert.ui.profile.PlayerCard(gameProfile, onClick = { route = Route.PROFILE })
@@ -232,7 +247,7 @@ fun AppRoot() {
                     }
                 },
             )
-            io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION })
+            io.github.tonyispht.devicealert.ui.collection.CollectionDetailScreen(viewModel = vm, onBack = { route = Route.COLLECTION }, onShowMap = { openMap(address, Route.COLLECTION_DETAIL) })
         }
         Route.VEHICLES -> {
             io.github.tonyispht.devicealert.ui.vehicles.VehiclesScreen(
@@ -256,7 +271,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository, container.hiddenDeviceRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository, container.hiddenDeviceRepository, container::backupExtras, container::restoreExtras, container::canOpenSound) }
             })
             WatchListScreen(
                 viewModel = vm,
@@ -315,7 +330,20 @@ fun AppRoot() {
                 key = "details-$id",
                 factory = viewModelFactory { initializer { DetectionDetailsViewModel(container.historyRepository, id) } },
             )
-            DetectionDetailsScreen(viewModel = vm, onBack = { route = Route.HISTORY })
+            DetectionDetailsScreen(
+                viewModel = vm,
+                onBack = { route = Route.HISTORY },
+                onAction = { row, action ->
+                    if (action == io.github.tonyispht.devicealert.core.AlertAction.LOCATE) {
+                        container.alertCoordinator.silence()
+                        container.locateRequests.value = row.keyList().first { io.github.tonyispht.devicealert.core.MacAddress.normalize(it) != null }
+                    } else {
+                        container.mainScope.launch { vm.message = io.github.tonyispht.devicealert.alert.AlertActions.perform(container, row, action) }
+                    }
+                },
+                onShowMap = { openMap(it, Route.DETAILS) },
+                onSnooze = { row -> container.alertCoordinator.snooze(row.address) { vm.message = "Snoozed." } },
+            )
         }
         Route.UPDATES -> {
             val vm = viewModel<UpdateViewModel>(factory = viewModelFactory {
@@ -323,6 +351,11 @@ fun AppRoot() {
             })
             UpdateScreen(viewModel = vm, message = container.updateMessage, onBack = { route = Route.SETTINGS })
         }
+        Route.MAP -> io.github.tonyispht.devicealert.ui.map.MapScreen(
+            address = mapAddress.ifEmpty { null },
+            onDevice = { mapAddress = it.orEmpty() },
+            onClose = { route = mapBack },
+        )
         Route.PROFILE -> io.github.tonyispht.devicealert.ui.profile.ProfileScreen(
             profile = gameProfile,
             onBack = { route = Route.HOME },

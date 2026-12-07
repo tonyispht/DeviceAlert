@@ -206,6 +206,8 @@ data class WifiSighting(
     val ssid: String,
     val rssi: Int,
     val frequencyMhz: Int,
+    /** How old the reading was when handed over; Android also returns results from earlier scans. */
+    val ageMillis: Long = 0L,
 )
 
 /** An access point in the list, with what is known about it. */

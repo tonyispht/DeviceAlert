@@ -343,6 +343,32 @@ All distances are in feet and speeds in mph.
 |---|------|-------|----------|--------|
 | GL-1 | Button glow | On Home, bring a weather sensor, a car hotspot and a cluster of devices nearby, then take them away. | Sensors, Cars and Clusters pulse while found and stop afterwards (about 1, 3 and 1.5 minutes). | Not tested |
 
+## Guard in the background and alert reasons (0.31.0)
+
+| # | Test | Steps | Expected | Result |
+|---|------|-------|----------|--------|
+| G31-1 | Learn two places | Guard on at home; later name and learn a second place. | Both are listed, and the screen says which one you are at. | Not tested |
+| G31-2 | Background | Start monitoring, close the app, carry the phone between places for 30+ minutes. | Guard alerts can arrive with the app closed. | Not tested |
+| G31-3 | Tag at one place | With tracker alerts on, leave your own tag near at a learned place for an hour. | No tracker alert. | Not tested |
+| G31-4 | Tag that moves | Carry the tag (not marked as yours) between two places for 15+ minutes. | One tracker alert. | Not tested |
+| A31-1 | Buttons | Trigger a watch alert and a cluster alert. | Silence, Snooze and Locate / Not this. Each does what it says. | Not tested |
+| A31-2 | Why screen | Tap an alert. | Reasons are listed; the buttons work. | Not tested |
+| A31-3 | Snooze survives | Snooze a device, force stop, reopen, start monitoring. | Still snoozed. | Not tested |
+| A31-4 | Quiet cluster | Let a quiet cluster match, then open History. | It is listed, with no notification. | Not tested |
+| B31-1 | Backup | Change settings and places, back up, change them again, restore. | They come back. | Not tested |
+| U31-1 | Update | Update over 0.30.0. | Watch list and history are kept. | Not tested |
+
+## 0.32.0 - Map
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| M32-1 | Record on screen | Map > Record on, walk with the main list open, open Map. | Dots along the walk; scale bar in feet. | Not tested |
+| M32-2 | Record in background | Monitoring on, Record on, screen off, drive, open Map. | Spots for watched and big-maker devices along the way. | Not tested |
+| M32-3 | Streets | Turn Streets on, pan and zoom. | Streets line up with the dots; credit shown. | Not tested |
+| M32-4 | One device | Collection entry > Show on map; tap a dot > Open in Maps. | Its spots only; maps app opens there. | Not tested |
+| M32-5 | Off | Record off, walk. | No new dots, no location icon in the status bar. | Not tested |
+| M32-6 | Update | Update over 0.31.0 or 0.30.0. | Watch list and history are kept. | Not tested |
+
 ## Log template
 
 ```

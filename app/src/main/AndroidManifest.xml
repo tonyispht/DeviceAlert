@@ -27,6 +27,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Optional map (off by default): lets the monitoring service note positions while the app is closed. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Lets the app show the system prompt to exempt it from battery optimization. The user can decline. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -35,8 +37,9 @@
     <!-- Android 17 lets an app with the exact alarm permission keep playing USAGE_ALARM audio in the background.
          USE_EXACT_ALARM is granted automatically and cannot be revoked. See docs/ANDROID17_AUDIO.md. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Used only by the in-app update feature (app/.../update): HTTPS requests to this project's public GitHub
-         releases when the user checks for updates or turns automatic checks on. No analytics, no other servers. -->
+    <!-- INTERNET (below) is used by the in-app update feature (HTTPS to this project's public GitHub releases), the
+         optional device-rule download, and, only while the map's Streets switch is on, map tiles from
+         tile.openstreetmap.org. No analytics. -->
     <!-- Neon red alert flash: lets the alert wake the screen and show over the lock screen (full-screen intent),
          and lets the monitoring service open the flash while the phone is in use (display over other apps). Both optional. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -111,7 +114,7 @@
         <service
             android:name=".service.MonitoringService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|location" />
         <service
             android:name=".service.MonitoringTileService"
             android:exported="true"

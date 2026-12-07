@@ -20,6 +20,9 @@ class HistoryRepository(private val dao: DetectionDao) {
                 address = detection.address,
                 advertisedName = detection.advertisedName,
                 rssi = detection.rssi,
+                kind = detection.kind.name,
+                why = detection.why.joinToString("\n") { it.replace('\n', ' ') },
+                keys = detection.keys.joinToString("\n") { it.replace('\n', ' ') },
             ),
         )
         dao.trimToCount(MAX_ROWS)

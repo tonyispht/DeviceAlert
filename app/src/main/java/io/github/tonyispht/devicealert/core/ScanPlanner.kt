@@ -29,20 +29,21 @@ sealed interface ScanPlan {
  */
 object ScanPlanner {
 
-    /** [trackerWatch]: the opt-in unknown-tracker alert wants a broad scan while the screen is on, even with no entries. */
+    /** [guard]: the Guard needs to hear everything, or with the screen off at least the big makers. [trackerWatch]: the opt-in unknown-tracker alert wants a broad scan while the screen is on, even with no entries. */
     fun plan(
         entries: List<WatchEntry>,
         screenOn: Boolean,
         trackerWatch: Boolean = false,
         trackerScreenOff: Boolean = false,
         newDeviceSoundScreenOff: Boolean = false,
+        guard: Boolean = false,
     ): ScanPlan {
         val enabled = entries.filter { it.enabled }
-        if (trackerWatch && screenOn) return ScanPlan.Broad
+        if ((trackerWatch || guard) && screenOn) return ScanPlan.Broad
         val trackerFilters = if (trackerWatch && trackerScreenOff) TRACKER_FILTERS else emptyList()
         // Android does not deliver unfiltered scan results with the screen off, so the new-device sound listens through
         // hardware filters for the biggest phone and accessory makers instead.
-        val soundFilters = if (newDeviceSoundScreenOff && !screenOn) NEW_DEVICE_FILTERS else emptyList()
+        val soundFilters = if ((newDeviceSoundScreenOff || guard) && !screenOn) NEW_DEVICE_FILTERS else emptyList()
         if (enabled.isEmpty() && trackerFilters.isEmpty() && soundFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
 
         if (screenOn && enabled.any { it.matchType == MatchType.MAC || it.needsSoftwareMatching }) {

@@ -96,6 +96,7 @@ fun HomeScreen(
     onOpenSensors: () -> Unit = {},
     onOpenCollection: () -> Unit = {},
     onOpenVehicles: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     /** The level card from the player profile. Not drawn unless [showPlayerCard] is true. */
@@ -194,6 +195,20 @@ fun HomeScreen(
         }
     }
 
+    val app = context.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp
+    val locateRequest by app.container.locateRequests.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(locateRequest) {
+        val address = locateRequest ?: return@LaunchedEffect
+        ui.radar = false
+        ui.clusters = false
+        ui.guard = false
+        ui.analyzing = null
+        // Not heard yet is fine: Locate waits for it.
+        ui.locating = nearby.nearbyNow(address)
+            ?: io.github.tonyispht.devicealert.scan.NearbyDevice(address, null, -100, MonotonicClock.nowMillis())
+        app.container.locateRequests.value = null
+    }
+
     if (ui.radar) {
         BackHandler { ui.radar = false }
         io.github.tonyispht.devicealert.ui.nearby.RadarScreen(nearby, onOpenAnalysis = { ui.radar = false; ui.analyzing = it }, onClose = { ui.radar = false })
@@ -256,6 +271,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_map, onOpenMap, Modifier.weight(1f))
                         NavTile(
                             R.string.nav_tile_clusters, { ui.clusters = true }, Modifier.weight(1f),
                             // Red for a safety cluster, which is listed first; otherwise the colour of its group.
