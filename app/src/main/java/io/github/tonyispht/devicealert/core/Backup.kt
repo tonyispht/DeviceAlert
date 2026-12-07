@@ -1,5 +1,18 @@
 package io.github.tonyispht.devicealert.core
 
+import io.github.tonyispht.devicealert.core.guard.GuardConfig
+import io.github.tonyispht.devicealert.core.guard.PlaceCodec
+import io.github.tonyispht.devicealert.core.guard.SavedPlace
+
+/** Everything about how the app is set up that is not a list of devices. */
+data class BackupExtras(
+    val settings: Map<String, String> = emptyMap(),
+    val guardEnabled: Boolean? = null,
+    val guardConfig: GuardConfig? = null,
+    val places: List<SavedPlace> = emptyList(),
+    val clusters: Map<String, String> = emptyMap(),
+)
+
 data class BackupData(
     val entries: List<WatchEntry>,
     val names: DeviceNames,
@@ -14,6 +27,7 @@ data class BackupData(
     /** Devices hidden from the scanner list, and hide rules by name, type or category. */
     val hidden: IgnoredDevices = IgnoredDevices(),
     val hideRules: HideRules = HideRules(),
+    val extras: BackupExtras = BackupExtras(),
 )
 
 /** What a restore would do. Nothing is stored until the caller applies it. */
@@ -31,11 +45,12 @@ data class RestorePlan(
     /** Devices hidden from the scanner list, and hide rules by name, type or category. */
     val hidden: IgnoredDevices = IgnoredDevices(),
     val hideRules: HideRules = HideRules(),
+    val extras: BackupExtras = BackupExtras(),
 )
 
 /**
- * One text file with the watch list (all options) and the device names. The custom sound of an entry is not
- * included because a sound path only makes sense on the phone it came from.
+ * One text file with the watch list (all options), the device names and how the app is set up. A custom sound is stored
+ * as a pointer to a file on the phone, so on restore it is kept only if that file can still be opened.
  */
 object Backup {
     const val HEADER = "DeviceAlert backup v1"
@@ -55,6 +70,7 @@ object Backup {
         collectionDays: List<CollectionDay> = emptyList(),
         hidden: IgnoredDevices = IgnoredDevices(),
         hideRules: HideRules = HideRules(),
+        extras: BackupExtras = BackupExtras(),
     ): String = buildString {
         appendLine(HEADER)
         for (e in entries) {
@@ -63,6 +79,7 @@ object Backup {
                     "E", DeviceNames.clean(e.label), e.matchType.name, e.matchValue.replace(Regex("[\\t\\r\\n]+"), " "),
                     if (e.nameContains) "1" else "0", if (e.nameIgnoreCase) "1" else "0",
                     e.cooldownSeconds.toString(), e.minRssi?.toString().orEmpty(), if (e.enabled) "1" else "0",
+                    tidy(e.soundUri.orEmpty()),
                 ).joinToString("\t"),
             )
         }
@@ -80,6 +97,32 @@ object Backup {
         // Own prefixes: "I" and "R" are taken by "this is mine" devices and read names.
         hidden.entries.forEach { appendLine(listOf("H", it.address, tidy(it.label)).joinToString("\t")) }
         hideRules.rules.forEach { appendLine(listOf("X", it.kind.name, tidy(it.value)).joinToString("\t")) }
+        extras.settings.forEach { (k, v) -> appendLine(listOf("P", k, tidy(v)).joinToString("\t")) }
+        extras.guardEnabled?.let { appendLine("G\tenabled\t$it") }
+        extras.guardConfig?.let { c ->
+            appendLine("G\tlearnSeconds\t${c.learnSeconds}")
+            appendLine("G\tbaselineAlert\t${c.baselineAlert}")
+            appendLine("G\tfollow\t${c.follow}")
+            appendLine("G\tfollowPlaces\t${c.followPlaces}")
+            appendLine("G\tfollowMinutes\t${c.followMinutes}")
+        }
+        extras.places.forEach { appendLine("L\t" + PlaceCodec.encode(it)) }
+        // Values may use the unit separator, which [tidy] leaves alone.
+        extras.clusters.forEach { (k, v) -> appendLine(listOf("K", k, v).joinToString("\t")) }
+    }
+
+    private const val MAX_PLACES = 100
+
+    private fun guardConfig(map: Map<String, String>): GuardConfig? {
+        if (map.keys.none { it != "enabled" }) return null
+        val d = GuardConfig()
+        return GuardConfig(
+            learnSeconds = map["learnSeconds"]?.toIntOrNull()?.coerceIn(60, 1800) ?: d.learnSeconds,
+            baselineAlert = map["baselineAlert"]?.toBooleanStrictOrNull() ?: d.baselineAlert,
+            follow = map["follow"]?.toBooleanStrictOrNull() ?: d.follow,
+            followPlaces = map["followPlaces"]?.toIntOrNull()?.coerceIn(2, 8) ?: d.followPlaces,
+            followMinutes = map["followMinutes"]?.toIntOrNull()?.coerceIn(5, 120) ?: d.followMinutes,
+        )
     }
 
     fun parse(text: String): BackupData? {
@@ -94,6 +137,10 @@ object Backup {
         val collectionDays = mutableListOf<CollectionDay>()
         val hiddenLines = StringBuilder()
         val hideRuleLines = StringBuilder()
+        val settings = LinkedHashMap<String, String>()
+        val guard = LinkedHashMap<String, String>()
+        val places = mutableListOf<SavedPlace>()
+        val clusters = LinkedHashMap<String, String>()
         text.lineSequence().drop(1).forEach { line ->
             val p = line.split("\t")
             when (p.firstOrNull()) {
@@ -104,10 +151,15 @@ object Backup {
                         nameContains = p[4] == "1", nameIgnoreCase = p[5] == "1",
                         cooldownSeconds = p[6].toIntOrNull() ?: DEFAULT_COOLDOWN_SECONDS,
                         minRssi = p[7].toIntOrNull(), enabled = p[8] == "1",
+                        soundUri = p.getOrNull(9)?.ifBlank { null },
                     )
                 }
                 "A", "N" -> nameLines.appendLine(line)
                 "I" -> ignoredLines.appendLine(line)
+                "P" -> if (p.size >= 3) settings[p[1]] = p[2]
+                "G" -> if (p.size >= 3) guard[p[1]] = p[2]
+                "L" -> if (places.size < MAX_PLACES) PlaceCodec.decode(line.removePrefix("L\t"))?.let { places += it }
+                "K" -> if (p.size >= 3) clusters[p[1]] = p[2]
                 "H" -> if (p.size >= 2) hiddenLines.appendLine(listOf("I", p[1], p.getOrElse(2) { "" }).joinToString("\t"))
                 "X" -> if (p.size >= 3) hideRuleLines.appendLine(listOf("R", p[1], p[2]).joinToString("\t"))
                 "R" -> if (p.size >= 3 && p[1].isNotBlank() && p[2].isNotBlank()) readNames[p[1]] = p[2]
@@ -127,6 +179,7 @@ object Backup {
         return BackupData(
             entries, DeviceNames.parse(nameLines.toString()), IgnoredDevices.parse(ignoredLines.toString()), readNames, readModels, rules,
             collection, collectionDays, IgnoredDevices.parse(hiddenLines.toString()), HideRules.parse(hideRuleLines.toString()),
+            BackupExtras(settings, guard["enabled"]?.toBooleanStrictOrNull(), guardConfig(guard), places, clusters),
         )
     }
 
@@ -139,7 +192,7 @@ object Backup {
             val draft = WatchEntryDraft(
                 label = e.label, matchType = e.matchType, matchValue = e.matchValue,
                 nameContains = e.nameContains, nameIgnoreCase = e.nameIgnoreCase,
-                cooldownText = e.cooldownSeconds.toString(), minRssiText = e.minRssi?.toString().orEmpty(), enabled = e.enabled,
+                cooldownText = e.cooldownSeconds.toString(), minRssiText = e.minRssi?.toString().orEmpty(), enabled = e.enabled, soundUri = e.soundUri,
             )
             val pending = accepted.mapIndexed { i, a -> a.copy(id = -(i + 1).toLong()) }
             val r = WatchEntryValidator.validate(draft, existing + pending)
@@ -150,6 +203,6 @@ object Backup {
                 else -> invalid++
             }
         }
-        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules, data.collection, data.collectionDays, data.hidden, data.hideRules)
+        return RestorePlan(accepted, duplicates, invalid, data.names, data.ignored, data.readNames, data.readModels, data.sensorRules, data.collection, data.collectionDays, data.hidden, data.hideRules, data.extras)
     }
 }

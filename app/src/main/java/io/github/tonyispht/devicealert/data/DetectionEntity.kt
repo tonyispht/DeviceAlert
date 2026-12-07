@@ -13,4 +13,15 @@ data class DetectionEntity(
     val address: String,
     val advertisedName: String?,
     val rssi: Int,
-)
+    /** Name of an AlertKind; null on rows from older versions. */
+    val kind: String? = null,
+    /** Reasons, one per line. */
+    val why: String? = null,
+    /** Devices behind the alert, one per line. */
+    val keys: String? = null,
+) {
+    fun whyList(): List<String> = why?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+
+    /** Older rows have only the address. */
+    fun keyList(): List<String> = keys?.split('\n')?.filter { it.isNotBlank() } ?: listOf(address)
+}

@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, DeviceDayEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 6, exportSchema = true)
+@Database(entities = [WatchEntryEntity::class, DetectionEntity::class, SeenDeviceEntity::class, DeviceDayEntity::class, ResolvedNameEntity::class, ResolvedModelEntity::class, SensorReadingEntity::class, SensorRuleEntity::class], version = 7, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun watchEntryDao(): WatchEntryDao
     abstract fun detectionDao(): DetectionDao
@@ -131,9 +131,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Why an alert fired, so History can explain it. */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `detections` ADD COLUMN `kind` TEXT")
+                db.execSQL("ALTER TABLE `detections` ADD COLUMN `why` TEXT")
+                db.execSQL("ALTER TABLE `detections` ADD COLUMN `keys` TEXT")
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "devicealert.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
     }
 }

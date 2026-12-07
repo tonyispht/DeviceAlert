@@ -76,6 +76,10 @@ fun AppRoot() {
         }
     }
 
+    // Locate on an alert goes to Home, which opens the Locate screen.
+    val locate by container.locateRequests.collectAsState()
+    LaunchedEffect(locate) { if (locate != null) route = Route.HOME }
+
     // Optional daily check for a new release, only when the user turned it on.
     LaunchedEffect(Unit) { AutoUpdateCheck.runIfDue(container, appContext) }
 
@@ -135,10 +139,10 @@ fun AppRoot() {
         }
     })
     androidx.compose.runtime.SideEffect {
-        nearbyVm.guardSink = container.guardController::offer
         nearbyVm.clusterSink = { list ->
             list.forEach { d ->
                 container.clusterController.offerBluetooth(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
+                container.guardController.offer(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
             }
         }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
@@ -256,7 +260,7 @@ fun AppRoot() {
         }
         Route.WATCH_LIST -> {
             val vm = viewModel<WatchListViewModel>(factory = viewModelFactory {
-                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository, container.hiddenDeviceRepository) }
+                initializer { WatchListViewModel(container.watchListRepository, container.deviceNameRepository, container.ignoredDeviceRepository, container.resolvedNameRepository, container.sensorRepository, container.seenDeviceRepository, container.hiddenDeviceRepository, container::backupExtras, container::restoreExtras, container::canOpenSound) }
             })
             WatchListScreen(
                 viewModel = vm,
@@ -315,7 +319,19 @@ fun AppRoot() {
                 key = "details-$id",
                 factory = viewModelFactory { initializer { DetectionDetailsViewModel(container.historyRepository, id) } },
             )
-            DetectionDetailsScreen(viewModel = vm, onBack = { route = Route.HISTORY })
+            DetectionDetailsScreen(
+                viewModel = vm,
+                onBack = { route = Route.HISTORY },
+                onAction = { row, action ->
+                    if (action == io.github.tonyispht.devicealert.core.AlertAction.LOCATE) {
+                        container.alertCoordinator.silence()
+                        container.locateRequests.value = row.keyList().first { io.github.tonyispht.devicealert.core.MacAddress.normalize(it) != null }
+                    } else {
+                        container.mainScope.launch { vm.message = io.github.tonyispht.devicealert.alert.AlertActions.perform(container, row, action) }
+                    }
+                },
+                onSnooze = { row -> container.alertCoordinator.snooze(row.address) { vm.message = "Snoozed." } },
+            )
         }
         Route.UPDATES -> {
             val vm = viewModel<UpdateViewModel>(factory = viewModelFactory {

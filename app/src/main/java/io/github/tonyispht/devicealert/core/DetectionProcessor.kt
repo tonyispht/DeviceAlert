@@ -6,6 +6,11 @@ data class Detection(
     val address: String,
     val advertisedName: String?,
     val rssi: Int,
+    val kind: AlertKind = AlertKind.WATCH,
+    /** Plain-words reasons, shown on the "Why did this alert?" screen. */
+    val why: List<String> = emptyList(),
+    /** The devices behind the alert: addresses, or cluster evidence keys. */
+    val keys: List<String> = listOf(address),
 )
 
 /** A matched device that is currently in range, for display. */
@@ -74,6 +79,7 @@ class DetectionProcessor(
             address = address,
             advertisedName = observation.scanRecordName ?: observation.cachedName,
             rssi = observation.rssi,
+            why = watchReasons(entry, observation),
         )
     }
 

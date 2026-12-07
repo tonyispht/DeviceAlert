@@ -72,6 +72,17 @@ class AlertCoordinator(
         }
     }
 
+    /** Writes a quiet match to History without a notification or sound. */
+    fun record(detection: Detection) {
+        scope.launch { runCatching { history.add(detection, wallClock()) } }
+    }
+
+    /** Silences and removes the notification for [address]. */
+    fun dismiss(address: String) {
+        player.silence()
+        notifications.cancel(address)
+    }
+
     /** Stops the sound and drops queued sounds for all devices. */
     fun silence() = player.silence()
 

@@ -10,6 +10,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.tonyispht.devicealert.MainActivity
 import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.core.AlertAction
+import io.github.tonyispht.devicealert.core.AlertActionPlan
+import io.github.tonyispht.devicealert.core.AlertKind
 import io.github.tonyispht.devicealert.core.Detection
 import io.github.tonyispht.devicealert.flash.FlashLauncher
 import java.text.DateFormat
@@ -69,7 +72,12 @@ class AlertNotifications(private val context: Context) {
         val id = notificationId(detection.address)
         val name = detection.advertisedName ?: context.getString(R.string.home_unnamed)
         val time = DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(wallTimeMillis))
-        val summary = context.getString(R.string.alert_summary, name, detection.address, detection.rssi, time)
+        // Watch-list alerts name the device; the others say why, which is more use than an internal key.
+        val summary = if (detection.kind == AlertKind.WATCH || detection.kind == AlertKind.WIFI || detection.why.isEmpty()) {
+            context.getString(R.string.alert_summary, name, detection.address, detection.rssi, time)
+        } else {
+            detection.why.first() + " · " + time
+        }
         val big = if (alarmVolumeZero) summary + "\n" + context.getString(R.string.alert_volume_zero) else summary
 
         val open = PendingIntent.getActivity(
@@ -96,6 +104,31 @@ class AlertNotifications(private val context: Context) {
             .setContentIntent(open)
             .addAction(0, context.getString(R.string.alert_action_silence), actionIntent(AlertActionReceiver.ACTION_SILENCE, detection.address, id, 0))
             .addAction(0, context.getString(R.string.alert_action_snooze), actionIntent(AlertActionReceiver.ACTION_SNOOZE, detection.address, id, 1))
+        val choice = AlertActionPlan.forNotification(detection.kind, detection.entry.id, detection.keys)
+        if (choice != null && historyId > 0) {
+            val intent = if (choice == AlertAction.LOCATE) {
+                PendingIntent.getActivity(
+                    context,
+                    id,
+                    Intent(context, MainActivity::class.java)
+                        .setAction(MainActivity.ACTION_LOCATE) // keeps it apart from the tap-to-open intent
+                        .putExtra(MainActivity.EXTRA_LOCATE, detection.keys.first())
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            } else {
+                PendingIntent.getBroadcast(
+                    context,
+                    id,
+                    Intent(context, AlertActionReceiver::class.java)
+                        .setAction(AlertActionReceiver.ACTION_CHOICE)
+                        .putExtra(AlertActionReceiver.EXTRA_HISTORY_ID, historyId)
+                        .putExtra(AlertActionReceiver.EXTRA_CHOICE, choice.name),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
+            builder.addAction(0, choice.label, intent)
+        }
         // Wakes the screen and shows the red flash over the lock screen. Needs the full-screen permission (Settings).
         if (flashSeconds > 0 && FlashLauncher.fullScreenAllowed(context)) {
             builder.setFullScreenIntent(FlashLauncher.pendingIntent(context, detection.entry.label, flashSeconds), true)

@@ -31,7 +31,7 @@ class GameTracker(
                 game.seedIfNeeded(seen.count(), rows.size, rows.maxOfOrNull { it.id } ?: 0L)
             }
             launch { runCatching { newDevices.collect { game.record(GameEvent.Discoveries(it.size)) } } }
-            launch { runCatching { history.collect { rows -> game.record(GameEvent.Detections(rows.map { it.id })) } } }
+            launch { runCatching { history.collect { rows -> game.record(GameEvent.Detections(rows.filter { it.kind != io.github.tonyispht.devicealert.core.AlertKind.CLUSTER_QUIET.name }.map { it.id })) } } }
             launch {
                 monitoring.distinctUntilChanged().collectLatest { running ->
                     if (running) {

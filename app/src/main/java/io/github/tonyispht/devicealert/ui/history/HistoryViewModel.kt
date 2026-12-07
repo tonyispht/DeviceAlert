@@ -30,6 +30,9 @@ class DetectionDetailsViewModel(private val repository: HistoryRepository, priva
     var loaded by mutableStateOf(false)
         private set
 
+    /** What the last button did. */
+    var message by mutableStateOf<String?>(null)
+
     init {
         viewModelScope.launch {
             detection = repository.get(id)

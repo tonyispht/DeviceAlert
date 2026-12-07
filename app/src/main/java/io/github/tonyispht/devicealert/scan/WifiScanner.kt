@@ -103,7 +103,10 @@ class WifiScanner(context: Context, private val scope: CoroutineScope) {
         }
         return results.mapNotNull { r ->
             val bssid = r.BSSID ?: return@mapNotNull null
-            WifiSighting(bssid = bssid, ssid = ssidOf(r), rssi = r.level, frequencyMhz = r.frequency)
+            WifiSighting(
+                bssid = bssid, ssid = ssidOf(r), rssi = r.level, frequencyMhz = r.frequency,
+                ageMillis = (android.os.SystemClock.elapsedRealtime() - r.timestamp / 1000).coerceAtLeast(0L),
+            )
         }
     }
 

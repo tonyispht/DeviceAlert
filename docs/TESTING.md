@@ -343,6 +343,21 @@ All distances are in feet and speeds in mph.
 |---|------|-------|----------|--------|
 | GL-1 | Button glow | On Home, bring a weather sensor, a car hotspot and a cluster of devices nearby, then take them away. | Sensors, Cars and Clusters pulse while found and stop afterwards (about 1, 3 and 1.5 minutes). | Not tested |
 
+## Guard in the background and alert reasons (0.31.0)
+
+| # | Test | Steps | Expected | Result |
+|---|------|-------|----------|--------|
+| G31-1 | Learn two places | Guard on at home; later name and learn a second place. | Both are listed, and the screen says which one you are at. | Not tested |
+| G31-2 | Background | Start monitoring, close the app, carry the phone between places for 30+ minutes. | Guard alerts can arrive with the app closed. | Not tested |
+| G31-3 | Tag at one place | With tracker alerts on, leave your own tag near at a learned place for an hour. | No tracker alert. | Not tested |
+| G31-4 | Tag that moves | Carry the tag (not marked as yours) between two places for 15+ minutes. | One tracker alert. | Not tested |
+| A31-1 | Buttons | Trigger a watch alert and a cluster alert. | Silence, Snooze and Locate / Not this. Each does what it says. | Not tested |
+| A31-2 | Why screen | Tap an alert. | Reasons are listed; the buttons work. | Not tested |
+| A31-3 | Snooze survives | Snooze a device, force stop, reopen, start monitoring. | Still snoozed. | Not tested |
+| A31-4 | Quiet cluster | Let a quiet cluster match, then open History. | It is listed, with no notification. | Not tested |
+| B31-1 | Backup | Change settings and places, back up, change them again, restore. | They come back. | Not tested |
+| U31-1 | Update | Update over 0.30.0. | Watch list and history are kept. | Not tested |
+
 ## Log template
 
 ```

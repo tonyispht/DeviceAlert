@@ -34,7 +34,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -70,6 +72,7 @@ class MonitoringService : Service() {
     private var wifiRunning = false
     private var settings = AppSettings()
     private var started = false
+    private var guardOn = false
     private var receiversRegistered = false
     private var lastLoggedStatus: ScannerStatus? = null
     private var lastLoggedError: String? = null
@@ -197,7 +200,11 @@ class MonitoringService : Service() {
                 container.watchListRepository.entries,
                 container.settingsRepository.settings,
                 screenOn,
-            ) { entries, newSettings, screen -> Triple(entries, newSettings, screen) }
+                container.guardController.state.map { it.enabled }.distinctUntilChanged(),
+            ) { entries, newSettings, screen, guard ->
+                guardOn = guard
+                Triple(entries, newSettings, screen)
+            }
                 .debounce(EDIT_DEBOUNCE_MILLIS)
                 .collect { (entries, newSettings, screen) -> applyConfiguration(entries, newSettings, screen) }
         }
@@ -225,6 +232,7 @@ class MonitoringService : Service() {
             ScanPlanner.plan(
                 entries, screen, newSettings.trackerAlerts, newSettings.trackerScreenOff,
                 newDeviceSoundScreenOff = newSettings.newDeviceSound && newSettings.soundEnabled,
+                guard = guardOn,
             ),
             newSettings.scanMode, screen,
         )
@@ -260,7 +268,7 @@ class MonitoringService : Service() {
             val detection = wifiProcessor.process(
                 io.github.tonyispht.devicealert.core.Observation(s.bssid, s.ssid.ifEmpty { null }, null, s.rssi),
             ) ?: continue
-            onDetection(detection)
+            onDetection(detection.copy(kind = io.github.tonyispht.devicealert.core.AlertKind.WIFI))
         }
     }
 
@@ -270,6 +278,10 @@ class MonitoringService : Service() {
             observation.manufacturerHex, observation.serviceUuids,
         )
         container.clusterController.offerBluetooth(
+            observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
+            observation.manufacturerHex, observation.serviceUuids,
+        )
+        container.guardController.offer(
             observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
             observation.manufacturerHex, observation.serviceUuids,
         )
@@ -306,7 +318,8 @@ class MonitoringService : Service() {
             io.github.tonyispht.devicealert.core.devicedb.AdvertisementInfo(o.address, o.scanRecordName ?: o.cachedName, o.manufacturerHex, o.serviceUuids),
         )
         if (!io.github.tonyispht.devicealert.core.TrackerWatch.isTracker(identity)) return
-        if (!trackerWatch.onSighting(o.address, o.rssi, MonotonicClock.nowMillis())) return
+        val place = container.guardController.placeFix
+        if (!trackerWatch.onSighting(o.address, o.rssi, MonotonicClock.nowMillis(), place?.id, place?.saved == true, requireMovement = true)) return
         val entry = WatchEntry(
             id = io.github.tonyispht.devicealert.core.TrackerWatch.ALERT_LABEL_ENTRY_ID,
             label = getString(R.string.tracker_alert_label, identity.title ?: ""),
@@ -314,7 +327,13 @@ class MonitoringService : Service() {
             matchValue = "TRACKER",
             cooldownSeconds = 0,
         )
-        onDetection(Detection(entry, io.github.tonyispht.devicealert.core.MacAddress.normalize(o.address) ?: o.address, o.scanRecordName, o.rssi))
+        val address = io.github.tonyispht.devicealert.core.MacAddress.normalize(o.address) ?: o.address
+        val why = listOf(
+            "A tracker-type device (${identity.title ?: "tag"}) has stayed near you for 10 minutes or more",
+            if (place?.saved == true) "It was with you before you got to ${place.name}" else "You are not at a place the guard has learned, or it moved with you",
+            "Signal ${o.rssi} dBm",
+        )
+        onDetection(Detection(entry, address, o.scanRecordName, o.rssi, io.github.tonyispht.devicealert.core.AlertKind.TRACKER, why, listOf(address)))
     }
 
     private fun onDetection(detection: Detection) {

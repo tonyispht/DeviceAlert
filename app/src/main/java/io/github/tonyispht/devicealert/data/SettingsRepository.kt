@@ -62,6 +62,34 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         )
     }
 
+    /** Writes every setting a backup carries. Range checks are the same as for the single setters. */
+    suspend fun restore(s: AppSettings) {
+        setScanMode(s.scanMode)
+        setGoneSeconds(s.goneSeconds)
+        setSoundUri(s.soundUri)
+        setAlertSeconds(s.alertSeconds)
+        setSoundEnabled(s.soundEnabled)
+        setNewDeviceSound(s.newDeviceSound)
+        setAutoReadNames(s.autoReadNames)
+        setNewDeviceSoundKind(s.newDeviceSoundKind)
+        setVibrate(s.vibrate)
+        setSnoozeMinutes(s.snoozeMinutes)
+        setClassicDiscovery(s.classicDiscovery)
+        setScreenFlash(s.screenFlash)
+        setAutoUpdateCheck(s.autoUpdateCheck)
+        setUpdatePrereleases(s.updatePrereleases)
+        setTrackerAlerts(s.trackerAlerts)
+        setTrackerScreenOff(s.trackerScreenOff)
+        s.watchedCategories.forEach { setCategoryWatched(it, true) }
+        setCollectionCap(s.collectionCap)
+        setCollectionMaxAgeDays(s.collectionMaxAgeDays)
+        setKeepScreenOn(s.keepScreenOn)
+        setVehicleWifi(s.vehicleWifi)
+        setSingleLineList(s.singleLineList)
+        setExternalAdapter(s.externalAdapter)
+        setExternalAdapterWakeLock(s.externalAdapterWakeLock)
+    }
+
     suspend fun setExternalAdapter(value: Boolean) {
         store.edit { it[Keys.EXTERNAL_ADAPTER] = value }
     }

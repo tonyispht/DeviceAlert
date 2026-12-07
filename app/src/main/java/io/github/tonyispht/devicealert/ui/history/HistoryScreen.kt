@@ -30,6 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.core.AlertAction
+import io.github.tonyispht.devicealert.core.AlertActionPlan
+import io.github.tonyispht.devicealert.core.AlertKind
+import io.github.tonyispht.devicealert.core.MacAddress
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,6 +100,8 @@ private fun HistoryRow(d: DetectionEntity, onClick: () -> Unit) {
     NeonPanel(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(Modifier.padding(10.dp)) {
             Text(d.label, style = MaterialTheme.typography.titleMedium)
+            val kind = AlertKind.parse(d.kind)
+            if (kind != AlertKind.WATCH) Text(kind.title, style = MaterialTheme.typography.labelSmall)
             val name = d.advertisedName ?: stringResource(R.string.home_unnamed)
             Text(stringResource(R.string.alert_summary, name, d.address, d.rssi, formatTime(d.timeMillis)), style = MaterialTheme.typography.bodySmall)
         }
@@ -104,12 +110,17 @@ private fun HistoryRow(d: DetectionEntity, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetectionDetailsScreen(viewModel: DetectionDetailsViewModel, onBack: () -> Unit) {
+fun DetectionDetailsScreen(
+    viewModel: DetectionDetailsViewModel,
+    onBack: () -> Unit,
+    onAction: (DetectionEntity, AlertAction) -> Unit,
+    onSnooze: (DetectionEntity) -> Unit,
+) {
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             NeonTopBar(
-                title = { Text(stringResource(R.string.details_title)) },
+                title = { Text("Why did this alert?") },
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_back)) } },
             )
         },
@@ -125,10 +136,22 @@ fun DetectionDetailsScreen(viewModel: DetectionDetailsViewModel, onBack: () -> U
                 else -> {
                     Text(stringResource(R.string.details_label, d.label), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.details_name, d.advertisedName ?: stringResource(R.string.home_unnamed)))
-                    Text(stringResource(R.string.details_address, d.address))
+                    d.keyList().filter { MacAddress.normalize(it) != null }.forEach { Text(stringResource(R.string.details_address, it)) }
                     Text(stringResource(R.string.details_rssi, d.rssi))
                     Text(stringResource(R.string.details_time, formatTime(d.timeMillis)))
                     Text(stringResource(R.string.details_note), style = MaterialTheme.typography.bodySmall)
+                    val kind = AlertKind.parse(d.kind)
+                    Text(kind.title.uppercase(), style = MaterialTheme.typography.labelMedium)
+                    val why = d.whyList()
+                    if (why.isEmpty()) Text("No reasons were stored for this older alert.", style = MaterialTheme.typography.bodySmall)
+                    why.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
+                    AlertActionPlan.forDetails(kind, d.entryId, d.keyList()).forEach { action ->
+                        OutlinedButton(onClick = { onAction(d, action) }, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
+                    }
+                    if (kind != AlertKind.CLUSTER_QUIET) {
+                        OutlinedButton(onClick = { onSnooze(d) }, modifier = Modifier.fillMaxWidth()) { Text("Snooze this") }
+                    }
+                    viewModel.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }

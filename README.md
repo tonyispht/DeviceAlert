@@ -26,7 +26,7 @@ An Android app that watches for nearby Bluetooth devices, and optionally vehicle
 
 **Records**
 - Collection of every device seen, with days seen, notes, favorites, stats and CSV export. There is also detection history, sensor graphs with alert rules, diagnostics and a redacted event log.
-- Backup and restore in one file: watch list, names, my devices, hidden devices and hide rules, sensor rules, and the collection.
+- Backup and restore in one file: watch list, names, my devices, hidden devices and hide rules, sensor rules, the collection, settings, guard places and cluster choices.
 
 No analytics, no ads, no Google Play Services. Everything stays on the phone. The only network use is the optional update check and the optional device-rule download (see below).
 
