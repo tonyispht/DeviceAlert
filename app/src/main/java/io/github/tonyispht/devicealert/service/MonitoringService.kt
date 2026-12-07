@@ -269,6 +269,10 @@ class MonitoringService : Service() {
             observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
             observation.manufacturerHex, observation.serviceUuids,
         )
+        container.clusterController.offerBluetooth(
+            observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
+            observation.manufacturerHex, observation.serviceUuids,
+        )
         if (settings.trackerAlerts) checkTracker(observation)
         playNewDeviceSound(observation)
         val detection = processor.process(observation) ?: return

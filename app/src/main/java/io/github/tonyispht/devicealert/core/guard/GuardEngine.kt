@@ -10,7 +10,7 @@ data class GuardDevice(
     val fixed: Boolean = true,
 )
 
-enum class GuardKind { NEWCOMER, FOLLOWING, TRACKER }
+enum class GuardKind { NEWCOMER, FOLLOWING, TRACKER, GROUP }
 
 data class GuardAlert(val kind: GuardKind, val key: String, val label: String, val detail: String)
 
@@ -45,6 +45,7 @@ class GuardEngine(var config: GuardConfig = GuardConfig(), baseline: Set<String>
     private var currentPlace = -1
     private var startedAt = -1L
     private var learning = baseline.isEmpty()
+    private var alertedGroup = false
 
     val baseline: Set<String> get() = known.toSet()
     val placeCount: Int get() = places.size
@@ -64,6 +65,7 @@ class GuardEngine(var config: GuardConfig = GuardConfig(), baseline: Set<String>
         }
         tracks.clear()
         places.clear()
+        alertedGroup = false
         currentPlace = -1
     }
 
@@ -106,6 +108,20 @@ class GuardEngine(var config: GuardConfig = GuardConfig(), baseline: Set<String>
             ) {
                 t.alertedFollow = true
                 out += GuardAlert(GuardKind.FOLLOWING, d.key, d.label, "Seen in ${t.places.size} different places over ${(nowMillis - t.firstSeen) / 60000} min")
+            }
+        }
+        // Several devices that are not part of the usual surroundings and travel with you together.
+        if (config.follow && !alertedGroup) {
+            val together = near.filter { d ->
+                val t = tracks[d.key] ?: return@filter false
+                !d.tracker && d.key !in known && t.places.size >= config.followPlaces && nowMillis - t.firstSeen >= config.followMinutes * 60_000L
+            }
+            if (together.size >= 2) {
+                alertedGroup = true
+                out += GuardAlert(
+                    GuardKind.GROUP, "group", "${together.size} devices moving with you",
+                    together.joinToString(", ") { it.label }.take(120),
+                )
             }
         }
         return out

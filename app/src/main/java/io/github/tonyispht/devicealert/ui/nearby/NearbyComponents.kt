@@ -95,6 +95,7 @@ class NearbyUiState {
     var analyzing by mutableStateOf<NearbyDevice?>(null)
     var radar by mutableStateOf(false)
     var guard by mutableStateOf(false)
+    var clusters by mutableStateOf(false)
     var removing by mutableStateOf<WatchEntry?>(null)
 }
 

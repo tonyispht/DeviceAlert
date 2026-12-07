@@ -136,6 +136,11 @@ fun AppRoot() {
     })
     androidx.compose.runtime.SideEffect {
         nearbyVm.guardSink = container.guardController::offer
+        nearbyVm.clusterSink = { list ->
+            list.forEach { d ->
+                container.clusterController.offerBluetooth(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
+            }
+        }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
     }
 

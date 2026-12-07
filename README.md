@@ -21,6 +21,9 @@ An Android app that watches for nearby Bluetooth devices, and optionally vehicle
 - Lists nearby Wi-Fi networks that look like car hotspots, dash cams, CarPlay / Android Auto adapters and plug-in car hotspots, on a Cars screen and at the top of the Home list.
 - While monitoring, vehicle networks are saved to the collection, and a car you choose to watch raises an alert when it comes back (background Wi-Fi results are slow; see Known limits).
 
+**Clusters**
+- Reads the mix of Bluetooth devices and Wi-Fi networks nearby and suggests what it is (shop, office, hacking kit, police nearby, drone flying and more), with the evidence. Guesses, never proof.
+
 **Records**
 - Collection of every device seen, with days seen, notes, favorites, stats and CSV export. There is also detection history, sensor graphs with alert rules, diagnostics and a redacted event log.
 - Backup and restore in one file: watch list, names, my devices, hidden devices and hide rules, sensor rules, and the collection.

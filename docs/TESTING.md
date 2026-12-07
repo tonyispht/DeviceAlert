@@ -324,6 +324,19 @@ All distances are in feet and speeds in mph.
 | P37-21 | Share JSON and CSV | Home > Filters > Share JSON, then Share CSV. | The share sheet opens with a file listing the nearby devices with distance in feet; names starting with = open as text in a spreadsheet. | Not tested |
 | P37-22 | Upgrade | Install 0.28.0 over 0.27.2. | Watch list, settings, collection and profile are kept. | Not tested |
 
+## Clusters (0.29.0)
+
+| # | Test | Steps | Expected | Result |
+|---|------|-------|----------|--------|
+| CL-1 | Screen and Home banner | Home > Clusters. | The screen opens with the switch on and 22 cluster types listed. Back returns to Home. | Not tested |
+| CL-2 | Hacking kit | Put a Flipper Zero (Bluetooth on) and any ESP32 device close by with the Home screen open. | Within about 15 s: "Possible: Possible hacking kit" on Home and a notification. Neither device alone does it. | Not tested |
+| CL-3 | A shop | Stand near the checkout in a shop with card readers. | Note what is listed as evidence, whether or not a cluster appears. | Not tested |
+| CL-4 | Wi-Fi evidence | Near a printer with Wi-Fi Direct on, open Clusters next to a matching second clue. | The printer network is listed as evidence. | Not tested |
+| CL-5 | Not this | Tap NOT THIS on a piece of evidence, then close and reopen the app. | That device stays ignored; "Count all devices again" brings it back. | Not tested |
+| CL-6 | Classic check | Switch on the Classic Bluetooth check near an HC-05 or HC-06 module (within a few feet). | "Possible: Bare serial module close by". Bluetooth audio stays usable. | Not tested |
+| CL-7 | Stops with the scan | With the Classic check on and monitoring off, close the app and wait 3 minutes. | No further Classic discovery or Wi-Fi scan requests. | Not tested |
+| CL-8 | Group following | With Guard on, carry two unfamiliar Bluetooth devices through 3 places for 20+ minutes. | One "devices moving with you" alert. | Not tested |
+
 ## Log template
 
 ```

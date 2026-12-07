@@ -47,6 +47,26 @@ class GuardEngineTest {
         assertEquals(3, g.placeCount)
     }
 
+    private fun travel(g: GuardEngine, devices: List<GuardDevice>): List<GuardAlert> {
+        g.start(0)
+        var t = 0L
+        val alerts = ArrayList<GuardAlert>()
+        for (ap in listOf(setOf("a1", "a2"), setOf("b1", "b2"), setOf("c1", "c2"))) repeat(5) { t += 30_000; alerts += g.sample(t, devices, ap) }
+        return alerts
+    }
+
+    private val travelConfig = GuardConfig(learnSeconds = 30, baselineAlert = false, followPlaces = 3, followMinutes = 5)
+
+    @Test fun twoStrangersMovingTogetherAreReportedOnceAsAGroup() {
+        val alerts = travel(GuardEngine(travelConfig, baseline = setOf("x")), listOf(dev("a"), dev("b")))
+        assertEquals(1, alerts.count { it.kind == GuardKind.GROUP })
+    }
+
+    @Test fun myUsualDevicesAreNotAGroupFollowingMe() {
+        val alerts = travel(GuardEngine(travelConfig, baseline = setOf("watch", "buds")), listOf(dev("watch"), dev("buds"), dev("a")))
+        assertTrue(alerts.none { it.kind == GuardKind.GROUP })
+    }
+
     @Test fun similarityIsJaccard() {
         assertEquals(1.0 / 3.0, GuardEngine.similarity(setOf("a", "b"), setOf("b", "c")), 1e-9)
         assertEquals(0.0, GuardEngine.similarity(emptySet(), setOf("a")), 0.0)

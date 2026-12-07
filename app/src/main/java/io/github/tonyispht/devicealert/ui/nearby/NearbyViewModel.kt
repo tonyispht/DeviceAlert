@@ -331,6 +331,7 @@ class NearbyViewModel(
 
     /** Receives the list on every refresh; the Guard uses it. Set by the screen that owns this model. */
     var guardSink: ((List<io.github.tonyispht.devicealert.core.guard.GuardDevice>) -> Unit)? = null
+    var clusterSink: ((List<NearbyDevice>) -> Unit)? = null
 
     private fun refresh() {
         val known = names.value
@@ -381,6 +382,7 @@ class NearbyViewModel(
 
     private fun trackNearby(all: List<NearbyDevice>) {
         val now = MonotonicClock.nowMillis()
+        clusterSink?.invoke(all)
         guardSink?.invoke(
             all.filter { it.rssi >= -95 }.map {
                 val fp = fingerprintOf(it)

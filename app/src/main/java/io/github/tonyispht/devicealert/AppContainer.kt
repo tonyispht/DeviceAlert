@@ -136,6 +136,19 @@ class AppContainer(context: Context) {
         onAlert = { appScope.launch { gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(io.github.tonyispht.devicealert.core.GameAction.GUARD_ALERT)) } },
     )
 
+    /** Works out what the mix of devices nearby suggests, such as a shop or a hacking kit. See the Clusters screen. */
+    val clusterController = io.github.tonyispht.devicealert.core.cluster.ClusterController(
+        context = context,
+        scope = mainScope,
+        clock = MonotonicClock,
+        identifier = { deviceIdentifier },
+        mine = ignoredDeviceRepository.ignored,
+        hidden = hiddenDeviceRepository.hidden,
+        hideRules = hiddenDeviceRepository.rules,
+        vehicleWifiOn = settingsRepository.settings.map { it.vehicleWifi },
+        raise = { alertCoordinator.onDetection(it) },
+    )
+
     /** Records a vehicle Wi-Fi network in the collection, from the Cars scan or the monitoring service. */
     fun logVehicle(network: io.github.tonyispht.devicealert.core.WifiNetwork) {
         val m = network.match ?: return

@@ -77,6 +77,7 @@ fun GuardScreen(onClose: () -> Unit) {
                 GuardKind.TRACKER -> Neon.Red
                 GuardKind.FOLLOWING -> Neon.Magenta
                 GuardKind.NEWCOMER -> Neon.Cyan
+                GuardKind.GROUP -> Neon.Red
             }
             Text("${fmt.format(Date(line.atMillis))} · ${line.alert.kind.name.lowercase()} · ${line.alert.label}", color = color, style = MaterialTheme.typography.labelMedium)
             Text(line.alert.detail, color = Neon.TextDim, style = MaterialTheme.typography.bodySmall)

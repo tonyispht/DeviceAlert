@@ -119,6 +119,8 @@ fun HomeScreen(
         wifiNetworks.filter { it.match != null }
     } else emptyList()
     val ui = rememberNearbyUiState()
+    val clusters by (context.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp)
+        .container.clusterController.state.collectAsStateWithLifecycle()
     val actions = rememberDeviceActions(nearby)
     val now by produceState(MonotonicClock.nowMillis()) {
         while (true) {
@@ -188,6 +190,11 @@ fun HomeScreen(
         io.github.tonyispht.devicealert.ui.nearby.RadarScreen(nearby, onOpenAnalysis = { ui.radar = false; ui.analyzing = it }, onClose = { ui.radar = false })
         return
     }
+    if (ui.clusters) {
+        BackHandler { ui.clusters = false }
+        io.github.tonyispht.devicealert.ui.cluster.ClustersScreen(onClose = { ui.clusters = false })
+        return
+    }
     if (ui.guard) {
         BackHandler { ui.guard = false }
         io.github.tonyispht.devicealert.ui.guard.GuardScreen(onClose = { ui.guard = false })
@@ -240,6 +247,16 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_clusters, { ui.clusters = true }, Modifier.weight(1f))
+                    }
+                }
+                items(clusters.hits.take(3), key = { "cluster-" + it.def.id }) { hit ->
+                    val color = io.github.tonyispht.devicealert.ui.cluster.clusterColor(hit.def.group)
+                    NeonPanel(modifier = Modifier.fillMaxWidth().clickable { ui.clusters = true }, accent = color) {
+                        Text(
+                            "${hit.confidence.label}: ${hit.def.title} · " + hit.evidence.joinToString(", ") { it.clue },
+                            Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium, color = color,
+                        )
                     }
                 }
                 if (showPlayerCard) item { playerCard() }
