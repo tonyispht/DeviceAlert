@@ -237,8 +237,9 @@ class MonitoringService : Service() {
         controller.setPlan(
             ScanPlanner.plan(
                 entries, screen, newSettings.trackerAlerts, newSettings.trackerScreenOff,
-                newDeviceSoundScreenOff = newSettings.newDeviceSound && newSettings.soundEnabled,
+                newDeviceSound = newSettings.newDeviceSound && newSettings.soundEnabled,
                 guard = guardOn,
+                recording = newSettings.locationLog,
             ),
             newSettings.scanMode, screen,
         )
@@ -323,13 +324,13 @@ class MonitoringService : Service() {
     }
 
     /**
-     * The new-device sound while the screen is off (the app screen plays it when it is on). Each device sounds once per
-     * service run; devices with a changing random address are skipped, or one Apple device would sound again and again.
+     * The new-device sound while the app is not on screen (it plays the sound itself while it is scanning). Each device
+     * sounds once per service run; devices with a changing random address are skipped, or one Apple device would sound again and again.
      */
     private fun playNewDeviceSound(o: io.github.tonyispht.devicealert.core.Observation) {
         if (heardAddresses.size > MAX_HEARD_ADDRESSES) heardAddresses.clear()
         if (!heardAddresses.add(o.address)) return
-        if (screenOn.value || !settings.newDeviceSound || !settings.soundEnabled) return
+        if (container.appScanning() || !settings.newDeviceSound || !settings.soundEnabled) return
         if (hidden.contains(o.address) || ignored.contains(o.address) || io.github.tonyispht.devicealert.core.AppleGrouping.isRandomAddress(o.address)) return
         if (!hideRules.isEmpty()) {
             val type = container.deviceIdentifier.identify(

@@ -196,7 +196,7 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
             settings?.locationLog != true -> null
             !ScanSupport.hasFineLocation(context) -> "Precise location is not allowed. Allow it from the Home checklist."
             context.getSystemService(LocationManager::class.java)?.isLocationEnabled == false -> "Location is switched off on this phone."
-            spots.isEmpty() -> "No spots yet. They are noted while monitoring is on or the main list is open, once GPS has a fix."
+            spots.isEmpty() -> "No spots yet. They are noted while monitoring is on or the app is open, once GPS has a fix."
             else -> null
         }
         if (note != null) Text(note, color = Neon.Magenta, style = MaterialTheme.typography.bodySmall)

@@ -398,6 +398,14 @@ All distances are in feet and speeds in mph.
 | T33-11 | Find more than 40 new devices in a day | XP keeps rising with each one. |
 | T33-10 | Start and stop monitoring | The panel stays two lines tall and the Start / Stop button works. |
 
+## 0.33.2 - Scanning off the main screen
+
+| ID | Step | Expected |
+|----|------|----------|
+| T33-12 | Monitoring off, new-device sound on, open Map or Settings and switch on a new Bluetooth device | The sound plays. |
+| T33-13 | Record on, keep the Map open while walking | New dots appear within a few seconds. |
+| T33-14 | Monitoring on, switch to another app with the screen on, switch on a new accessory | The sound plays once. |
+
 ## Log template
 
 ```

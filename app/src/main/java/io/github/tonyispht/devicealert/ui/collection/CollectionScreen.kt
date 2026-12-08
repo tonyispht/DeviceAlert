@@ -41,7 +41,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
 import kotlinx.coroutines.launch
@@ -98,12 +97,6 @@ fun CollectionScreen(
     var query by rememberSaveable { mutableStateOf(filter.query) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var showChecklist by rememberSaveable { mutableStateOf(false) }
-
-    // Scanning while this screen is open keeps the collection growing and lets the device sheet work for nearby devices.
-    LifecycleResumeEffect(Unit) {
-        nearby.onResume()
-        onPauseOrDispose { nearby.stop() }
-    }
 
     val analyzeTarget = ui.analyzing
     if (analyzeTarget != null) {

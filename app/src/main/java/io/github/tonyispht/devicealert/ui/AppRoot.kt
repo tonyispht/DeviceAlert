@@ -3,6 +3,7 @@ package io.github.tonyispht.devicealert.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -163,6 +164,13 @@ fun AppRoot() {
             }
         }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
+    }
+
+    // The scan runs while the app is on screen, whichever page is open, so the map, the sounds and the lists keep up.
+    LifecycleResumeEffect(nearbyVm) {
+        container.appScanning = { nearbyVm.status.value == io.github.tonyispht.devicealert.scan.NearbyStatus.SCANNING }
+        nearbyVm.onResume()
+        onPauseOrDispose { nearbyVm.stop() }
     }
 
     // One vehicle Wi-Fi scanner shared by Home (car rows in the main list) and the Cars screen.
