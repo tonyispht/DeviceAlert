@@ -188,6 +188,9 @@ class AppContainer(context: Context) {
 
     val appLock = io.github.tonyispht.devicealert.lock.AppLock(context)
 
+    /** Whether the app's own screen is scanning right now, and so handles the new-device sound itself. */
+    @Volatile var appScanning: () -> Boolean = { false }
+
     init {
         appScope.launch {
             runCatching {

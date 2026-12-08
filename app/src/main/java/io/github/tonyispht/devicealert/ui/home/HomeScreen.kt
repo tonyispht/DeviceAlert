@@ -150,11 +150,11 @@ fun HomeScreen(
     }
     val carNearby = carsOn && wifiNetworks.any { it.match != null && now - it.lastSeenMillis < io.github.tonyispht.devicealert.core.WifiNetworkBook.DEFAULT_FORGET_MILLIS }
 
-    // The nearby scan runs whenever this screen is visible, unless the user paused it.
+    // AppRoot runs the scan; coming back to Home also retries it, for example after a permission was just granted.
     LifecycleResumeEffect(Unit) {
         viewModel.refreshReadiness()
         nearby.onResume()
-        onPauseOrDispose { nearby.stop() }
+        onPauseOrDispose { }
     }
     LifecycleResumeEffect(carsOn, nearbyPaused) {
         if (carsOn && !nearbyPaused) vehicles?.onResume()

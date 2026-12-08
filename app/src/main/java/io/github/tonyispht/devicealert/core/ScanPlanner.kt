@@ -46,15 +46,18 @@ object ScanPlanner {
         screenOn: Boolean,
         trackerWatch: Boolean = false,
         trackerScreenOff: Boolean = false,
-        newDeviceSoundScreenOff: Boolean = false,
+        newDeviceSound: Boolean = false,
         guard: Boolean = false,
+        /** The map is recording where devices are heard. */
+        recording: Boolean = false,
     ): ScanPlan {
         val enabled = entries.filter { it.enabled }
-        if ((trackerWatch || guard) && screenOn) return ScanPlan.Broad
+        // The new-device sound and the map are about devices that are not on the watch list, so filters would hide them.
+        if ((trackerWatch || guard || newDeviceSound || recording) && screenOn) return ScanPlan.Broad
         val trackerFilters = if (trackerWatch && trackerScreenOff) TRACKER_FILTERS else emptyList()
-        // Android does not deliver unfiltered scan results with the screen off, so the new-device sound listens through
-        // hardware filters for the biggest phone and accessory makers instead.
-        val soundFilters = if ((newDeviceSoundScreenOff || guard) && !screenOn) NEW_DEVICE_FILTERS else emptyList()
+        // Android does not deliver unfiltered scan results with the screen off, so the new-device sound and the map listen
+        // through hardware filters for the biggest phone and accessory makers instead.
+        val soundFilters = if ((newDeviceSound || guard || recording) && !screenOn) NEW_DEVICE_FILTERS else emptyList()
         // Most tags announce themselves with a service rather than a company id, so the Guard needs these as well.
         val guardFilters = if (guard && !screenOn) TRACKER_FILTERS else emptyList()
         if (enabled.isEmpty() && trackerFilters.isEmpty() && soundFilters.isEmpty() && guardFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)

@@ -60,7 +60,7 @@ Each is requested step by step from the Home checklist, with an explanation.
 
 ## Map
 
-Home > Map shows where devices were heard. **Record** (off by default) notes the phone's GPS position while it is scanning: monitoring on, or the main list open. A dot is where your phone was, not the device's exact position. Positions stay on the phone, are not part of backup files, and are removed with old collection entries or by "Delete locations".
+Home > Map shows where devices were heard. **Record** (off by default) notes the phone's GPS position while it is scanning: monitoring on, or the app open on any page. A dot is where your phone was, not the device's exact position. Positions stay on the phone, are not part of backup files, and are removed with old collection entries or by "Delete locations".
 
 **Streets** (off by default) draws OpenStreetMap behind the dots. It downloads the map squares you are looking at from `tile.openstreetmap.org`, which tells that server roughly what area you are viewing. Map data (c) OpenStreetMap contributors.
 

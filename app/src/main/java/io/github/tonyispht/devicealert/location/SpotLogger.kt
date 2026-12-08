@@ -123,7 +123,7 @@ class SpotLogger(
 
     companion object {
         const val MAX_ROWS = 20_000
-        private const val FLUSH_MILLIS = 15_000L
+        private const val FLUSH_MILLIS = 5_000L
         private const val IDLE_MILLIS = 90_000L
         private const val UPDATE_MILLIS = 5_000L
         private const val MAX_FIX_AGE_NANOS = 30_000_000_000L
