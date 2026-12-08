@@ -369,6 +369,14 @@ All distances are in feet and speeds in mph.
 | M32-5 | Off | Record off, walk. | No new dots, no location icon in the status bar. | Not tested |
 | M32-6 | Update | Update over 0.31.0 or 0.30.0. | Watch list and history are kept. | Not tested |
 
+## 0.32.1 - Tracker fixes
+
+| # | Test | Steps | Expected | Result |
+|---|---|---|---|---|
+| T32-1 | Find Hub tag | Put a Google Find Hub tag near, open the main list. | Shown as a Google Find Hub tag, in Trackers. | Not tested |
+| T32-2 | Screen off | Tracker alert and screen-off watching on, monitoring on, carry a tag that is not marked as yours between two places. | One tracker alert. | Not tested |
+| T32-3 | Scan errors | Same settings plus Guard and several watch entries, screen off for 30 minutes, open Diagnostics. | No "Out of hardware filter resources" error. | Not tested |
+
 ## Log template
 
 ```

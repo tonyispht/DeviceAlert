@@ -181,7 +181,7 @@
     <string name="settings_new_device_sound">Sound when a new device is found</string>
     <string name="summary_rule_vendor">Any device from: %1$s</string>
     <string name="settings_tracker_switch">Unknown tracker alert</string>
-    <string name="settings_tracker_text">Alert when a tracker-type signal (Find My, Tile, SmartTag and similar) stays strongly near you for about 10 minutes. Scans broadly while the screen is on, which uses more battery; it does nothing with the screen off. It is a guess: a phone next to you can look the same, and a tracker whose address changes often can be missed.</string>
+    <string name="settings_tracker_text">Alert when a tracker-type signal (Find My, Google Find Hub, Tile, SmartTag and similar) stays strongly near you for about 10 minutes. Scans broadly while the screen is on, which uses more battery; it does nothing with the screen off. It is a guess: a phone next to you can look the same, and a tracker whose address changes often can be missed.</string>
     <string name="tracker_alert_label">Possible tracker nearby: %1$s</string>
     <string name="history_tab_alerts">Alerts</string>
     <string name="backup_button">Back up</string>
@@ -198,7 +198,7 @@
     <string name="nearby_mine_undo">Stop ignoring this device</string>
     <string name="nearby_mine_note">Marks this address as yours. It no longer raises any alert: not the tracker alert or TRACKING? badge, not watched categories, type, maker or address-prefix rules, and not the new-device sound. It still alerts if you add it to the watch list by its own address or name. It stays in the list with a MINE tag. It works for devices with a fixed address (Tile, SmartTag and many others). Find My devices, including AirTags, change address regularly, so this only covers the current address; Apple\'s own alerts cover your own AirTags.</string>
     <string name="settings_tracker_off_switch">Watch for trackers with the screen off</string>
-    <string name="settings_tracker_off_text">Uses hardware filters for Apple and Samsung devices so the tracker alert keeps working with the screen off. The app is woken for every Apple or Samsung device in range, so it uses noticeably more battery. Needs the unknown tracker alert on. Not every phone handles it well.</string>
+    <string name="settings_tracker_off_text">Uses hardware filters for Apple and Samsung devices, Google Find Hub tags, SmartTags and Tiles so the tracker alert keeps working with the screen off. The app is woken for every one of these in range, so it uses noticeably more battery. Needs the unknown tracker alert on. Not every phone handles it well.</string>
     <string name="settings_ignored_title">My devices (%1$d)</string>
     <string name="settings_ignored_text">Devices you marked "this is mine". They raise no alerts (tracker alert, watched categories, type, maker and address-prefix rules, new-device sound) unless a watch-list entry names them by address or name. Remove one to treat it like any other device again.</string>
     <string name="settings_keep_screen_on">Keep screen always on</string>

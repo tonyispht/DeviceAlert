@@ -70,6 +70,6 @@ class AlertAndBackupV31Test {
     @Test fun guardScansBroadlyOnScreenAndByMakerWithTheScreenOff() {
         assertEquals(ScanPlan.Broad, ScanPlanner.plan(emptyList(), screenOn = true, guard = true))
         val off = ScanPlanner.plan(emptyList(), screenOn = false, guard = true) as ScanPlan.Filtered
-        assertEquals(ScanPlanner.NEW_DEVICE_FILTERS.size, off.filters.size)
+        assertEquals((ScanPlanner.NEW_DEVICE_FILTERS + ScanPlanner.TRACKER_FILTERS).toSet(), off.filters.toSet())
     }
 }

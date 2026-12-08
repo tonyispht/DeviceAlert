@@ -1,5 +1,6 @@
 package io.github.tonyispht.devicealert.core.hci
 
+import io.github.tonyispht.devicealert.core.devicedb.FindHub
 import io.github.tonyispht.devicealert.core.Observation
 
 /**
@@ -28,7 +29,7 @@ class AdvertPacket(
         cachedName = null,
         rssi = rssi,
         manufacturerHex = manufacturerHex.mapValues { it.value.take(OBSERVATION_HEX_CHARS) },
-        serviceUuids = serviceUuids,
+        serviceUuids = serviceUuids + listOfNotNull(FindHub.marker(serviceDataHex)),
     )
 
     private companion object {

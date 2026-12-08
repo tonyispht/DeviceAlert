@@ -22,6 +22,13 @@ object Fingerprint {
         return "fp:$n|$cos|$svc"
     }
 
+    /**
+     * The Guard's key. Trackers are followed by address: unrelated tags (and Apple devices) advertise alike, so a shared
+     * fingerprint would make different ones look like one tag that came along. A separated tag keeps its address for hours.
+     */
+    fun guardKey(address: String, name: String?, companyIds: Collection<Int>, serviceUuids: Collection<String>, tracker: Boolean): String =
+        if (tracker) address else key(address, name, companyIds, serviceUuids)
+
     /** The key to follow a device by: its fingerprint if it has one, else the address. */
     fun key(address: String, name: String?, companyIds: Collection<Int>, serviceUuids: Collection<String>): String =
         of(address, name, companyIds, serviceUuids) ?: address
