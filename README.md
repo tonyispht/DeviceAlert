@@ -17,6 +17,13 @@ An Android app that watches for nearby Bluetooth devices, and optionally vehicle
 - Hide devices by address, name (exact, starts with, contains), type or whole category.
 - Teach the app what an unknown device is; an offline device database (IEEE vendors, Bluetooth SIG numbers, hand-written rules) guesses the rest.
 
+**Safety (anti-stalking)**
+- "Am I being tracked?" sweep, and a "followed me" list that remembers devices across days and scores them. Scores are guesses, never proof.
+- Ring tracker tags that are away from their owner, where the tag allows it.
+- Read the web link on a found tag with NFC.
+- Map replay of where a device was with you.
+- Optional PIN, fingerprint or face lock.
+
 **Vehicle Wi-Fi (optional, off by default)**
 - Lists nearby Wi-Fi networks that look like car hotspots, dash cams, CarPlay / Android Auto adapters and plug-in car hotspots, on a Cars screen and at the top of the Home list.
 - While monitoring, vehicle networks are saved to the collection, and a car you choose to watch raises an alert when it comes back (background Wi-Fi results are slow; see Known limits).
@@ -45,6 +52,8 @@ Each is requested step by step from the Home checklist, with an explanation.
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Run the scanner in the background. |
 | `FOREGROUND_SERVICE_LOCATION` | Optional map: lets monitoring note positions while the app is closed, only while Record is on. |
 | `USE_FULL_SCREEN_INTENT`, `SYSTEM_ALERT_WINDOW` | Optional. Let the neon red alert flash wake the screen over the lock screen and appear while the phone is in use. Granted from Settings, not at install. |
+| `NFC` | Optional. Read the link on a found tracker tag, only while that screen is open. |
+| `USE_BIOMETRIC` | Optional app lock: unlock with fingerprint or face. |
 | `INTERNET` | Checking and downloading updates from this project's public GitHub releases over HTTPS, the optional device-rule download, and map tiles while Streets is on. Automatic checks are off by default. |
 | `REQUEST_INSTALL_PACKAGES` | Lets the app hand a downloaded update to Android's installer. Android still asks you to confirm, and only accepts an APK signed with the same key. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Lets the app show the system prompt for a battery exemption. Optional; you can decline. |

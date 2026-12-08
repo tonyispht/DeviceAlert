@@ -66,4 +66,6 @@ data class AppSettings(
     val locationLog: Boolean = false,
     /** Draw OpenStreetMap streets behind the map. Off by default; downloads the area on screen from the internet. */
     val mapStreets: Boolean = false,
+    /** Follower memory on the Safety screen: remember what has been near, across days. */
+    val followMemory: Boolean = true,
 )

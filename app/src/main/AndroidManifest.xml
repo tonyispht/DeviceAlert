@@ -9,6 +9,14 @@
         android:name="android.hardware.usb.host"
         android:required="false" />
 
+    <!-- Optional: read the web link on a found tracker tag (Safety screen). -->
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false" />
+    <uses-permission android:name="android.permission.NFC" />
+    <!-- Optional app lock: unlock with a fingerprint or face. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- Scan for Bluetooth LE devices. Deliberately NOT marked neverForLocation: that flag can make Android
          filter out some BLE beacons, so location permission is requested instead. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
@@ -83,6 +91,11 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/usb_device_filter" />
         </activity>
+
+        <activity
+            android:name=".lock.LockActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DeviceAlert" />
 
         <activity
             android:name=".flash.FlashActivity"

@@ -67,6 +67,14 @@ class SpotLogger(
         }
     }
 
+    /** Where the phone is, only while recording and only when the fix is recent and accurate. */
+    fun position(): Pair<Double, Double>? {
+        val here = _fix.value ?: return null
+        if (SystemClock.elapsedRealtimeNanos() - here.elapsedRealtimeNanos > MAX_FIX_AGE_NANOS) return null
+        if (!here.hasAccuracy() || here.accuracy > MAX_ACCURACY_METERS) return null
+        return here.latitude to here.longitude
+    }
+
     /** A device heard just now. */
     fun offer(address: String, name: String?, rssi: Int) {
         if (!enabled) return

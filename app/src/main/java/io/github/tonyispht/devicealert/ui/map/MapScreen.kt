@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import io.github.tonyispht.devicealert.DeviceAlertApp
 import io.github.tonyispht.devicealert.core.DeviceNames
 import io.github.tonyispht.devicealert.core.MapMath
+import io.github.tonyispht.devicealert.core.follow.FollowPoint
 import io.github.tonyispht.devicealert.core.signal.Fingerprint
 import io.github.tonyispht.devicealert.data.SpotEntity
 import io.github.tonyispht.devicealert.scan.ScanSupport
@@ -71,7 +74,7 @@ private const val SHOWN_SPOTS = 5_000
 
 /** Where devices were heard. With [address], every spot for that device; without, each device where it was strongest. */
 @Composable
-fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit) {
+fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit, startReplay: Boolean = false) {
     val context = LocalContext.current
     val container = (context.applicationContext as DeviceAlertApp).container
     val scope = rememberCoroutineScope()
@@ -91,6 +94,25 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
 
     fun title(s: SpotEntity) = names.find(s.address, s.name)?.name ?: s.name ?: s.address
 
+    // Replay: the places this device was with you, in time order. Follower memory keeps revisits; spots are the fallback.
+    val followed by container.followController.records.collectAsState()
+    val trail = remember(address, followed, all) {
+        if (address == null) emptyList() else {
+            val record = followed.filter { it.address.equals(address, ignoreCase = true) }.maxByOrNull { it.points.size }
+            record?.points?.takeIf { it.size >= 2 }
+                ?: all.sortedBy { it.firstMillis }.map { FollowPoint(it.firstMillis, it.lat, it.lon) }
+        }
+    }
+    var replaying by remember(address) { mutableStateOf(startReplay) }
+    var playing by remember(address) { mutableStateOf(startReplay) }
+    var step by remember(address) { mutableIntStateOf(0) }
+    LaunchedEffect(playing, trail.size) {
+        while (playing && trail.size >= 2) {
+            kotlinx.coroutines.delay(600)
+            if (step >= trail.lastIndex) playing = false else step++
+        }
+    }
+
     var size by remember { mutableStateOf(IntSize.Zero) }
     var centerX by remember(address) { mutableDoubleStateOf(MapMath.worldX(-98.0)) }
     var centerY by remember(address) { mutableDoubleStateOf(MapMath.worldY(39.0)) }
@@ -102,11 +124,11 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
     val tilePx = 256f * density.coerceAtMost(2.5f)
 
     // Frame the spots (or where we are) the first time there is something to show.
-    LaunchedEffect(spots.isNotEmpty(), fix != null, size) {
+    LaunchedEffect(spots.isNotEmpty(), trail.isNotEmpty(), fix != null, size) {
         if (framed || size.width == 0) return@LaunchedEffect
-        if (spots.isNotEmpty()) {
-            val xs = spots.map { MapMath.worldX(it.lon) }
-            val ys = spots.map { MapMath.worldY(it.lat) }
+        if (spots.isNotEmpty() || trail.isNotEmpty()) {
+            val xs = spots.map { MapMath.worldX(it.lon) } + trail.map { MapMath.worldX(it.lon) }
+            val ys = spots.map { MapMath.worldY(it.lat) } + trail.map { MapMath.worldY(it.lat) }
             centerX = (xs.min() + xs.max()) / 2
             centerY = (ys.min() + ys.max()) / 2
             val wide = (xs.max() - xs.min()).coerceAtLeast(1e-6)
@@ -226,6 +248,12 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
                     drawCircle(color, 5.dp.toPx(), at)
                     if (spot == best) drawCircle(color, 13.dp.toPx(), at, style = Stroke(3.dp.toPx()))
                 }
+                if (replaying && trail.isNotEmpty()) {
+                    val shown = trail.take(step.coerceIn(0, trail.lastIndex) + 1).map { screen(it.lat, it.lon) }
+                    shown.zipWithNext().forEach { (a, b) -> drawLine(Color.Black, a, b, 6.dp.toPx()); drawLine(Color(0xFFFFE600), a, b, 3.dp.toPx()) }
+                    drawCircle(Color.Black, 11.dp.toPx(), shown.last())
+                    drawCircle(Color(0xFFFFE600), 8.dp.toPx(), shown.last())
+                }
                 fix?.let {
                     val at = screen(it.latitude, it.longitude)
                     drawCircle(Color.White, 9.dp.toPx(), at)
@@ -247,6 +275,32 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).clickable {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }
                     },
+                )
+            }
+        }
+        if (address != null && trail.size >= 2) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    if (playing) playing = false else {
+                        if (!replaying || step >= trail.lastIndex) step = 0
+                        replaying = true
+                        playing = true
+                    }
+                }) { Text(if (playing) "PAUSE" else "REPLAY") }
+                if (replaying) {
+                    Slider(
+                        value = step.coerceIn(0, trail.lastIndex).toFloat(),
+                        onValueChange = { playing = false; step = it.toInt() },
+                        valueRange = 0f..trail.lastIndex.toFloat(),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            if (replaying) {
+                Text(
+                    "With you here: " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                        .format(Date(trail[step.coerceIn(0, trail.lastIndex)].timeMillis)) + " · point ${step.coerceIn(0, trail.lastIndex) + 1} of ${trail.size}",
+                    color = Neon.Cyan, style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
@@ -291,6 +345,7 @@ fun MapScreen(address: String?, onDevice: (String?) -> Unit, onClose: () -> Unit
                 TextButton(onClick = {
                     confirmDelete = false
                     picked = emptyList()
+                    container.followController.forgetPositions(address)
                     scope.launch { if (address == null) container.spotDao.clear() else container.spotDao.deleteFor(address) }
                 }) { Text("Delete") }
             },

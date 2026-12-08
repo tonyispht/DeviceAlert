@@ -419,7 +419,7 @@ class FindMyIgnoreFilterTest {
     @Test fun trackerScreenOffPlansHardwareFilters() {
         assertTrue(io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = false, trackerWatch = true) is io.github.tonyispht.devicealert.core.ScanPlan.None)
         val p = io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = false, trackerWatch = true, trackerScreenOff = true)
-        assertEquals(io.github.tonyispht.devicealert.core.ScanPlanner.TRACKER_FILTERS, (p as io.github.tonyispht.devicealert.core.ScanPlan.Filtered).filters)
+        assertEquals(io.github.tonyispht.devicealert.core.ScanPlanner.TRACKER_FILTERS.toSet(), (p as io.github.tonyispht.devicealert.core.ScanPlan.Filtered).filters.toSet())
         assertTrue(io.github.tonyispht.devicealert.core.ScanPlanner.plan(emptyList(), screenOn = true, trackerWatch = true, trackerScreenOff = true) is io.github.tonyispht.devicealert.core.ScanPlan.Broad)
     }
 

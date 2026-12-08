@@ -50,6 +50,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val lock = (application as DeviceAlertApp).container.appLock
+        // With a lock set, the app's contents are also kept out of screenshots and the recent-apps preview.
+        if (lock.enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (lock.needsUnlock()) startActivity(Intent(this, io.github.tonyispht.devicealert.lock.LockActivity::class.java))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as DeviceAlertApp).container.appLock.leave()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

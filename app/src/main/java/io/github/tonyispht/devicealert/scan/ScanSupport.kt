@@ -9,11 +9,13 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import io.github.tonyispht.devicealert.core.FilterSpec
 import io.github.tonyispht.devicealert.core.Observation
 import io.github.tonyispht.devicealert.core.ScanModeSetting
+import io.github.tonyispht.devicealert.core.devicedb.FindHub
 
 /** Small Android helpers shared by the monitoring scanner and the Scan nearby screen. */
 object ScanSupport {
@@ -43,8 +45,14 @@ object ScanSupport {
             spec.address?.let { setDeviceAddress(it) }
             // Any data from this company: a one-byte pattern with an all-zero mask matches everything.
             spec.manufacturerId?.let { setManufacturerData(it, byteArrayOf(0), byteArrayOf(0)) }
+            spec.serviceId?.let { setServiceUuid(parcelUuid(it)) }
+            spec.serviceDataId?.let {
+                setServiceData(parcelUuid(it), byteArrayOf(spec.firstByte.toByte()), byteArrayOf(spec.firstByteMask.toByte()))
+            }
         }.build()
     }
+
+    private fun parcelUuid(shortId: String): ParcelUuid = ParcelUuid.fromString("0000$shortId-0000-1000-8000-00805f9b34fb")
 
     fun toScanSettings(mode: ScanModeSetting): ScanSettings = ScanSettings.Builder()
         .setScanMode(
@@ -76,7 +84,11 @@ object ScanSupport {
         }
         val uuids = LinkedHashSet<String>()
         record?.serviceUuids?.forEach { uuids += NearbyScanner.shortUuid(it.uuid.toString()) }
-        record?.serviceData?.keys?.forEach { uuids += NearbyScanner.shortUuid(it.uuid.toString()) }
+        record?.serviceData?.forEach { (key, value) ->
+            val id = NearbyScanner.shortUuid(key.uuid.toString())
+            uuids += id
+            FindHub.marker(mapOf(id to value.joinToString("") { "%02x".format(it) }))?.let { uuids += it }
+        }
         return Observation(
             address = device.address,
             scanRecordName = record?.deviceName,

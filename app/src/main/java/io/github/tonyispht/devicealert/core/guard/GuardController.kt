@@ -182,7 +182,7 @@ class GuardController(
         val identity = identifier().identify(AdvertisementInfo(address, h.name, h.manufacturerHex, h.serviceUuids))
         val tracker = TrackerWatch.isTracker(identity)
         return GuardDevice(
-            key = Fingerprint.key(address, h.name, h.manufacturerHex.keys, h.serviceUuids),
+            key = Fingerprint.guardKey(address, h.name, h.manufacturerHex.keys, h.serviceUuids, tracker),
             label = deviceNames.find(address, h.name)?.name ?: h.name ?: identity.title ?: address,
             rssi = h.rssi,
             tracker = tracker,

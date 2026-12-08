@@ -1,7 +1,18 @@
 package io.github.tonyispht.devicealert.core
 
-/** One hardware scan filter: a device name or a device address (never both, never empty). */
-data class FilterSpec(val name: String? = null, val address: String? = null, val manufacturerId: Int? = null)
+/** One hardware scan filter: exactly one of a name, an address, a company id, a service id or service data. */
+data class FilterSpec(
+    val name: String? = null,
+    val address: String? = null,
+    val manufacturerId: Int? = null,
+    /** 16-bit service id in the advertised service list, four hex digits. */
+    val serviceId: String? = null,
+    /** 16-bit service id that carries service data, four hex digits. */
+    val serviceDataId: String? = null,
+    /** With [serviceDataId]: the first data byte must equal this under [firstByteMask]. A zero mask accepts any data. */
+    val firstByte: Int = 0,
+    val firstByteMask: Int = 0,
+)
 
 enum class NoScanReason { NO_ENTRIES, WAITING_FOR_SCREEN_ON }
 
@@ -44,12 +55,14 @@ object ScanPlanner {
         // Android does not deliver unfiltered scan results with the screen off, so the new-device sound listens through
         // hardware filters for the biggest phone and accessory makers instead.
         val soundFilters = if ((newDeviceSoundScreenOff || guard) && !screenOn) NEW_DEVICE_FILTERS else emptyList()
-        if (enabled.isEmpty() && trackerFilters.isEmpty() && soundFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
+        // Most tags announce themselves with a service rather than a company id, so the Guard needs these as well.
+        val guardFilters = if (guard && !screenOn) TRACKER_FILTERS else emptyList()
+        if (enabled.isEmpty() && trackerFilters.isEmpty() && soundFilters.isEmpty() && guardFilters.isEmpty()) return ScanPlan.None(NoScanReason.NO_ENTRIES)
 
         if (screenOn && enabled.any { it.matchType == MatchType.MAC || it.needsSoftwareMatching }) {
             return ScanPlan.Broad
         }
-        val filters = (filterSpecs(enabled) + trackerFilters + soundFilters).distinct().sortedWith(FILTER_ORDER)
+        val filters = (filterSpecs(enabled) + trackerFilters + soundFilters + guardFilters).distinct().sortedWith(FILTER_ORDER)
         return if (filters.isEmpty()) ScanPlan.None(NoScanReason.WAITING_FOR_SCREEN_ON) else ScanPlan.Filtered(filters)
     }
 
@@ -75,10 +88,20 @@ object ScanPlanner {
     /** Number of hardware filters a screen-off scan needs. Many phones support only a few. */
     fun hardwareFilterCount(entries: List<WatchEntry>): Int = filterSpecs(entries).size
 
-    private val FILTER_ORDER = compareBy<FilterSpec>({ it.address ?: "" }, { it.name ?: "" }, { it.manufacturerId ?: -1 })
+    private val FILTER_ORDER = compareBy<FilterSpec>(
+        { it.address ?: "" }, { it.name ?: "" }, { it.manufacturerId ?: -1 }, { it.serviceId ?: "" }, { it.serviceDataId ?: "" },
+    )
 
-    /** Companies whose trackers the unknown-tracker alert watches for with the screen off: Apple (Find My) and Samsung (SmartTag). */
-    val TRACKER_FILTERS = listOf(FilterSpec(manufacturerId = 0x004C), FilterSpec(manufacturerId = 0x0075))
+    /**
+     * What the tracker alert listens for with the screen off: Apple (Find My) and Samsung company ids, Google Find Hub
+     * frames (first byte 0x40 or 0x41, so ordinary Eddystone beacons are left out), SmartTag and Tile services.
+     */
+    val TRACKER_FILTERS = listOf(
+        FilterSpec(manufacturerId = 0x004C), FilterSpec(manufacturerId = 0x0075),
+        FilterSpec(serviceDataId = "feaa", firstByte = 0x40, firstByteMask = 0xFE),
+        FilterSpec(serviceDataId = "fd5a"),
+        FilterSpec(serviceDataId = "feed"), FilterSpec(serviceId = "feed"), FilterSpec(serviceId = "feec"),
+    )
 
     /** Companies the screen-off new-device sound listens for: Apple, Samsung, Microsoft and Google. */
     val NEW_DEVICE_FILTERS = listOf(

@@ -1,5 +1,6 @@
 package io.github.tonyispht.devicealert.scan
 
+import io.github.tonyispht.devicealert.core.devicedb.FindHub
 import android.annotation.SuppressLint
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
@@ -122,6 +123,7 @@ class NearbyScanner(
         uuids.addAll(p.serviceUuids)
         val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
         svcData.putAll(p.serviceDataHex)
+        FindHub.marker(svcData)?.let { uuids += it }
         val now = clock.nowMillis()
         logSignal(p.address, p.rssi, io.github.tonyispht.devicealert.core.signal.SignalSource.USB, p.rawHex, p.txPower)
         found[p.address] = NearbyDevice(
@@ -181,6 +183,7 @@ class NearbyScanner(
                 record?.serviceData?.keys?.forEach { uuids += shortUuid(it.uuid.toString()) }
                 val svcData = HashMap<String, String>(previous?.serviceDataHex.orEmpty())
                 record?.serviceData?.forEach { (k, v) -> svcData[shortUuid(k.uuid.toString())] = v.joinToString("") { "%02x".format(it) } }
+                FindHub.marker(svcData)?.let { uuids += it }
                 logSignal(address, obs.rssi, io.github.tonyispht.devicealert.core.signal.SignalSource.PHONE, record?.bytes?.joinToString("") { "%02x".format(it) }, record?.txPowerLevel?.takeIf { it != Int.MIN_VALUE })
                 found[address] = NearbyDevice(
                     address = address,

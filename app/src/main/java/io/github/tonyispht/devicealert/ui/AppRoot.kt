@@ -63,7 +63,9 @@ fun AppRoot() {
     var collectionAddress by rememberSaveable { mutableStateOf("") }
     var mapAddress by rememberSaveable { mutableStateOf("") }
     var mapBack by rememberSaveable { mutableStateOf(Route.HOME) }
+    var replay by rememberSaveable { mutableStateOf(false) }
     fun openMap(address: String, from: Route) {
+        replay = false
         mapAddress = address
         mapBack = from
         route = Route.MAP
@@ -109,6 +111,8 @@ fun AppRoot() {
         }
     }
 
+    // Home keeps its own screen state while the map is open.
+    val savedScreens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     BackHandler(enabled = route != Route.HOME) {
         route = when (route) {
             Route.FORM -> Route.WATCH_LIST
@@ -152,7 +156,10 @@ fun AppRoot() {
                 container.clusterController.offerBluetooth(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
                 container.guardController.offer(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids, d.lastSeenMillis)
                 // The list holds devices for a while after they go quiet; only note a position for one heard just now.
-                if (MonotonicClock.nowMillis() - d.lastSeenMillis < 5_000L) container.spotLogger.offer(d.address, d.name, d.rssi)
+                if (MonotonicClock.nowMillis() - d.lastSeenMillis < 5_000L) {
+                    container.spotLogger.offer(d.address, d.name, d.rssi)
+                    container.followController.offer(d.address, d.name, d.rssi, d.manufacturerHex, d.serviceUuids)
+                }
             }
         }
         nearbyVm.gameSink = { a -> container.appScope.launch { container.gameRepository.record(io.github.tonyispht.devicealert.core.GameEvent.Action(a)) } }
@@ -186,7 +193,7 @@ fun AppRoot() {
     androidx.compose.runtime.CompositionLocalProvider(LocalMonitoringActive provides live.serviceRunning) {
     NeonBackdrop {
     when (route) {
-        Route.HOME -> {
+        Route.HOME -> savedScreens.SaveableStateProvider("home") {
             val vm = viewModel<HomeViewModel>(factory = viewModelFactory {
                 initializer { HomeViewModel(container, appContext) }
             })
@@ -210,6 +217,7 @@ fun AppRoot() {
                 onOpenCollection = { route = Route.COLLECTION },
                 onOpenVehicles = { route = Route.VEHICLES },
                 onOpenMap = { openMap("", Route.HOME) },
+                onReplay = { openMap(it, Route.HOME); replay = true },
                 showPlayerCard = gameProfile.visible,
                 playerCard = {
                     io.github.tonyispht.devicealert.ui.profile.PlayerCard(gameProfile, onClick = { route = Route.PROFILE })
@@ -353,8 +361,9 @@ fun AppRoot() {
         }
         Route.MAP -> io.github.tonyispht.devicealert.ui.map.MapScreen(
             address = mapAddress.ifEmpty { null },
-            onDevice = { mapAddress = it.orEmpty() },
-            onClose = { route = mapBack },
+            onDevice = { mapAddress = it.orEmpty(); replay = false },
+            onClose = { route = mapBack; replay = false },
+            startReplay = replay,
         )
         Route.PROFILE -> io.github.tonyispht.devicealert.ui.profile.ProfileScreen(
             profile = gameProfile,

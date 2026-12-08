@@ -29,6 +29,7 @@ object SettingsBackup {
         put("externalAdapterWakeLock", s.externalAdapterWakeLock.toString())
         put("locationLog", s.locationLog.toString())
         put("mapStreets", s.mapStreets.toString())
+        put("followMemory", s.followMemory.toString())
     }
 
     /** [base] with whatever [map] holds. Missing or unreadable values keep what [base] has. */
@@ -62,6 +63,7 @@ object SettingsBackup {
             externalAdapterWakeLock = bool("externalAdapterWakeLock", base.externalAdapterWakeLock),
             locationLog = bool("locationLog", base.locationLog),
             mapStreets = bool("mapStreets", base.mapStreets),
+            followMemory = bool("followMemory", base.followMemory),
         )
     }
 }

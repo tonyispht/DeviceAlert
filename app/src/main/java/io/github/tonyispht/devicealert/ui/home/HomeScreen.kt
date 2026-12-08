@@ -97,6 +97,7 @@ fun HomeScreen(
     onOpenCollection: () -> Unit = {},
     onOpenVehicles: () -> Unit = {},
     onOpenMap: () -> Unit = {},
+    onReplay: (String) -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenUpdates: () -> Unit,
     /** The level card from the player profile. Not drawn unless [showPlayerCard] is true. */
@@ -127,6 +128,9 @@ fun HomeScreen(
         wifiNetworks.filter { it.match != null }
     } else emptyList()
     val ui = rememberNearbyUiState()
+    // Coming back from a map replay lands on the Safety screen again.
+    var backToSafety by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (backToSafety) { ui.safety = true; backToSafety = false } }
     val sensorsNearby by nearby.sensorsNearby.collectAsStateWithLifecycle()
     val clusters by (context.applicationContext as io.github.tonyispht.devicealert.DeviceAlertApp)
         .container.clusterController.state.collectAsStateWithLifecycle()
@@ -231,6 +235,18 @@ fun HomeScreen(
         return
     }
     val locateTarget = ui.locating
+    // Safety stays "open" behind Locate, so closing Locate returns to it.
+    if (ui.safety && locateTarget == null) {
+        BackHandler { ui.safety = false }
+        io.github.tonyispht.devicealert.ui.safety.SafetyScreen(
+            nearby = nearby,
+            actions = actions,
+            onLocate = { actions.stopRing(); ui.locating = it },
+            onReplay = { backToSafety = true; onReplay(it) },
+            onClose = { ui.safety = false },
+        )
+        return
+    }
     if (locateTarget != null) {
         BackHandler { ui.locating = null }
         LocateScreen(viewModel = nearby, target = locateTarget, onClose = { ui.locating = null })
@@ -270,6 +286,7 @@ fun HomeScreen(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_radar, { ui.radar = true }, Modifier.weight(1f))
+                        NavTile(R.string.nav_tile_safety, { ui.safety = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_guard, { ui.guard = true }, Modifier.weight(1f))
                         NavTile(R.string.nav_tile_map, onOpenMap, Modifier.weight(1f))
                         NavTile(
