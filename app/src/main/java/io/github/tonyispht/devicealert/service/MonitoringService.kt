@@ -312,6 +312,10 @@ class MonitoringService : Service() {
             observation.manufacturerHex, observation.serviceUuids,
         )
         container.spotLogger.offer(observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi)
+        container.followController.offer(
+            observation.address, observation.scanRecordName ?: observation.cachedName, observation.rssi,
+            observation.manufacturerHex, observation.serviceUuids,
+        )
         if (settings.trackerAlerts) checkTracker(observation)
         playNewDeviceSound(observation)
         val detection = processor.process(observation) ?: return

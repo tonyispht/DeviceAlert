@@ -377,6 +377,19 @@ All distances are in feet and speeds in mph.
 | T32-2 | Screen off | Tracker alert and screen-off watching on, monitoring on, carry a tag that is not marked as yours between two places. | One tracker alert. | Not tested |
 | T32-3 | Scan errors | Same settings plus Guard and several watch entries, screen off for 30 minutes, open Diagnostics. | No "Out of hardware filter resources" error. | Not tested |
 
+## 0.33.0 - Safety screen, ringing tags, NFC, map replay, app lock
+
+| ID | Step | Expected |
+|----|------|----------|
+| T33-1 | Home, SAFETY, START SWEEP near a tracker tag | The tag is listed. The result says tracker-type signals are nearby. |
+| T33-2 | During a sweep, leave the app for 5 minutes, then return | The sweep has not finished by itself. |
+| T33-3 | Turn on Record location and carry a tag on a drive past several places | It appears under FOLLOWED ME with a rising score and distance in feet. |
+| T33-4 | On that entry press Replay on map | The path plays back in time order. Back returns to SAFETY. |
+| T33-5 | Ring an AirTag or Find Hub tag that is away from its owner | It beeps, or the app says why not. |
+| T33-6 | READ IT WITH NFC and hold the phone to a tag | The maker and link are shown. Nothing opens by itself. |
+| T33-7 | Settings, set a PIN, force stop, reopen | The lock screen appears. A wrong PIN is refused. Back leaves the app. |
+| T33-8 | Turn on fingerprint, reopen | Fingerprint unlocks; Use PIN still works. |
+
 ## Log template
 
 ```

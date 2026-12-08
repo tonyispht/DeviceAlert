@@ -85,6 +85,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(onClick = onOpenUpdates) { Text(stringResource(R.string.settings_open_updates)) }
+            AppLockSection()
             gameSection()
             TitleWithTip(stringResource(R.string.settings_categories_title), stringResource(R.string.settings_categories_note))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

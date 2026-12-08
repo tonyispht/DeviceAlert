@@ -451,7 +451,7 @@
     <string name="locate_compass_reset">Reset directions</string>
     <string name="locate_walk">Walk map</string>
     <string name="locate_walk_wait">Walk around. The map fills in as the GPS finds you and the signal changes.</string>
-    <string name="nearby_ring_note">Makes the device beep using the standard Immediate Alert service, which keyfobs, some watches and some trackers support. It connects to the device and may fail if it is paired to another phone, needs pairing, or does not support it (AirTag, Tile and Fast Pair devices use their own apps). Not every device that shows the Ring button supports it.</string>
+    <string name="nearby_ring_note">Makes the device beep. The app connects and tries the shared anti-stalking sound command, then the AirTag one, then the standard Immediate Alert service. Tags usually obey only while away from their owner. Tile and many headphones only ring from their own apps. A ring is not guaranteed.</string>
     <string name="locate_ring">Ring</string>
     <string name="locate_ring_stop">Stop ring</string>
     <string name="locate_done">Done</string>
@@ -552,6 +552,7 @@
     <string name="nav_tile_collection">Collect</string>
     <string name="nav_tile_settings">Settings</string>
     <string name="nav_tile_radar">Radar</string>
+    <string name="nav_tile_safety">Safety</string>
     <string name="nav_tile_guard">Guard</string>
     <string name="nav_tile_map">Map</string>
     <string name="nav_tile_clusters">Clusters</string>

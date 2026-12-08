@@ -61,6 +61,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             externalAdapterWakeLock = p[Keys.EXTERNAL_ADAPTER_WAKE] ?: defaults.externalAdapterWakeLock,
             locationLog = p[Keys.LOCATION_LOG] ?: defaults.locationLog,
             mapStreets = p[Keys.MAP_STREETS] ?: defaults.mapStreets,
+            followMemory = p[Keys.FOLLOW_MEMORY] ?: defaults.followMemory,
         )
     }
 
@@ -92,6 +93,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         setExternalAdapterWakeLock(s.externalAdapterWakeLock)
         setLocationLog(s.locationLog)
         setMapStreets(s.mapStreets)
+        setFollowMemory(s.followMemory)
     }
 
     suspend fun setLocationLog(value: Boolean) {
@@ -207,6 +209,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.SCREEN_FLASH] = value }
     }
 
+    suspend fun setFollowMemory(value: Boolean) {
+        store.edit { it[Keys.FOLLOW_MEMORY] = value }
+    }
+
     private object Keys {
         val LOCATION_LOG = booleanPreferencesKey("location_log")
         val MAP_STREETS = booleanPreferencesKey("map_streets")
@@ -218,6 +224,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val COLLECTION_CAP = intPreferencesKey("collection_cap")
         val COLLECTION_AGE = intPreferencesKey("collection_max_age_days")
         val TRACKER_OFF = booleanPreferencesKey("tracker_screen_off")
+        val FOLLOW_MEMORY = booleanPreferencesKey("follow_memory")
         val TRACKER = booleanPreferencesKey("tracker_alerts")
         val WATCHED_CATEGORIES = stringSetPreferencesKey("watched_categories")
         val SCREEN_FLASH = booleanPreferencesKey("screen_flash")

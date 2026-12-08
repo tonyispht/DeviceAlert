@@ -173,6 +173,21 @@ class AppContainer(context: Context) {
         context, mainScope, spotDao, settingsRepository.settings.map { it.locationLog }, MonotonicClock,
     )
 
+    /** Follower memory for the Safety screen: what has been near, across restarts and days. */
+    val followController = io.github.tonyispht.devicealert.core.follow.FollowController(
+        context = context,
+        scope = mainScope,
+        identifier = { deviceIdentifier },
+        mine = ignoredDeviceRepository.ignored,
+        hidden = hiddenDeviceRepository.hidden,
+        names = deviceNameRepository.names,
+        wanted = settingsRepository.settings.map { it.followMemory },
+        position = { spotLogger.position() },
+        place = { guardController.placeFix?.takeIf { it.saved }?.name },
+    )
+
+    val appLock = io.github.tonyispht.devicealert.lock.AppLock(context)
+
     init {
         appScope.launch {
             runCatching {

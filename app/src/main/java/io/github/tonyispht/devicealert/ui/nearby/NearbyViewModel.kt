@@ -458,6 +458,11 @@ class NearbyViewModel(
     fun identityOf(device: NearbyDevice): Pair<String?, Boolean> =
         identify(device).let { it.title to (it.vendor?.contains("Apple", ignoreCase = true) == true) }
 
+    val sweep = io.github.tonyispht.devicealert.ui.safety.SweepState()
+
+    /** Everything the scan holds right now, before filters and hiding. Used by the safety sweep. */
+    fun allNow(): List<NearbyDevice> = scanner.devices.value
+
     /** Every reading for one device, not throttled. Used by the locate screen. */
     /** The device if the scan sees it right now, else null. */
     fun nearbyNow(address: String): NearbyDevice? = scanner.devices.value.firstOrNull { it.address == address }?.let { withResolved(it) }

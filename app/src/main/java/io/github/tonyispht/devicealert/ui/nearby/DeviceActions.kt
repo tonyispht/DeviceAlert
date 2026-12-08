@@ -45,10 +45,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Whether it is worth offering "Ring" for a device. Ringing uses the standard Immediate Alert service (0x1802), which a device
- * either has or has not; the only certain sign is the service being advertised, so for everything else this is a best guess:
- * connectable, and not a kind of device known to use its own app for that (Apple devices, Tile/AirTag-style trackers).
- * A device that answered "no Immediate Alert service" once is not offered again.
+ * Whether it is worth offering "Ring" for a device. Which sound command a device has is only known after connecting, so this
+ * is a best guess: connectable, and either a tracker tag or not an Apple device (phones and laptops cannot be rung).
+ * A device that answered "no sound command" once is not offered again.
  */
 object RingSupport {
     const val IMMEDIATE_ALERT_SHORT = "1802"
@@ -59,8 +58,9 @@ object RingSupport {
     fun likely(device: NearbyDevice, identity: DeviceIdentity?, knownUnsupported: Boolean = false): Boolean {
         if (knownUnsupported || !device.connectable) return false
         if (advertisesRing(device)) return true
+        // Many tags accept a "play sound" command from anyone while they are away from their owner.
+        if (identity != null && TrackerWatch.isTracker(identity)) return true
         if (device.manufacturerHex.containsKey(AppleGrouping.APPLE_COMPANY_ID)) return false
-        if (identity != null && TrackerWatch.isTracker(identity)) return false
         return true
     }
 }
