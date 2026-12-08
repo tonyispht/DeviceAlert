@@ -1,6 +1,13 @@
 package io.github.tonyispht.devicealert.ui.home
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -8,81 +15,81 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import kotlinx.coroutines.delay
-import io.github.tonyispht.devicealert.ui.nearby.rememberNearbyUiState
-import io.github.tonyispht.devicealert.ui.nearby.rememberDeviceActions
-import io.github.tonyispht.devicealert.ui.nearby.matchesFor
-import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
-import io.github.tonyispht.devicealert.ui.nearby.NearbyDialogs
-import io.github.tonyispht.devicealert.ui.nearby.NearbyControls
-import io.github.tonyispht.devicealert.ui.nearby.LocateScreen
-import io.github.tonyispht.devicealert.ui.nearby.CompactDeviceRow
-import io.github.tonyispht.devicealert.core.MonotonicClock
-import io.github.tonyispht.devicealert.core.MatchType
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import io.github.tonyispht.devicealert.ui.common.LiveBadge
-import io.github.tonyispht.devicealert.ui.common.NeonPanel
-import io.github.tonyispht.devicealert.ui.common.PulseDot
-import io.github.tonyispht.devicealert.ui.common.RadarPulse
-import io.github.tonyispht.devicealert.ui.common.SectionLabel
-import io.github.tonyispht.devicealert.ui.common.SignalBars
-import io.github.tonyispht.devicealert.ui.theme.Neon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import io.github.tonyispht.devicealert.ui.common.NeonPanel
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tonyispht.devicealert.R
+import io.github.tonyispht.devicealert.core.MatchType
+import io.github.tonyispht.devicealert.core.MonotonicClock
 import io.github.tonyispht.devicealert.core.ReadinessId
 import io.github.tonyispht.devicealert.core.ReadinessItem
 import io.github.tonyispht.devicealert.core.ScanPlanner
 import io.github.tonyispht.devicealert.service.ServiceNotifications
+import io.github.tonyispht.devicealert.ui.common.LiveBadge
+import io.github.tonyispht.devicealert.ui.common.NeonPanel
+import io.github.tonyispht.devicealert.ui.common.PulseDot
+import io.github.tonyispht.devicealert.ui.common.RadarPulse
+import io.github.tonyispht.devicealert.ui.common.SectionLabel
+import io.github.tonyispht.devicealert.ui.common.SignalBars
+import io.github.tonyispht.devicealert.ui.nearby.CompactDeviceRow
+import io.github.tonyispht.devicealert.ui.nearby.LocateScreen
+import io.github.tonyispht.devicealert.ui.nearby.NearbyControls
+import io.github.tonyispht.devicealert.ui.nearby.NearbyDialogs
+import io.github.tonyispht.devicealert.ui.nearby.NearbyViewModel
+import io.github.tonyispht.devicealert.ui.nearby.matchesFor
+import io.github.tonyispht.devicealert.ui.nearby.rememberDeviceActions
+import io.github.tonyispht.devicealert.ui.nearby.rememberNearbyUiState
+import io.github.tonyispht.devicealert.ui.theme.Neon
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -273,6 +280,7 @@ fun HomeScreen(
                         LiveBadge()
                     }
                 }
+                if (showPlayerCard) item { playerCard() }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         NavTile(R.string.nav_tile_watch, onOpenWatchList, Modifier.weight(1f))
@@ -305,7 +313,6 @@ fun HomeScreen(
                         )
                     }
                 }
-                if (showPlayerCard) item { playerCard() }
                 item { StatusCard(state, onToggle = { if (state.snapshot.serviceRunning) viewModel.stop() else viewModel.start() }) }
                 if (!state.snapshot.serviceRunning) {
                     if (!state.canStart) item { Text(stringResource(R.string.home_start_blocked), style = MaterialTheme.typography.bodySmall) }
@@ -443,46 +450,49 @@ private fun NavTile(label: Int, onClick: () -> Unit, modifier: Modifier = Modifi
 private fun fixEnabled(item: ReadinessItem, all: List<ReadinessItem>): Boolean =
     item.id != ReadinessId.BACKGROUND_LOCATION || all.firstOrNull { it.id == ReadinessId.LOCATION_PERMISSION }?.ok == true
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StatusCard(state: HomeUiState, onToggle: () -> Unit) {
     val running = state.snapshot.serviceRunning
     NeonPanel(modifier = Modifier.fillMaxWidth(), accent = if (running) Neon.Green else Neon.Line) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RadarPulse(active = running, size = 38.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (running) Neon.Green else Neon.Red,
-                    )
-                    io.github.tonyispht.devicealert.ui.common.InfoTip(stringResource(R.string.tip_home_status))
-                }
-                if (running) {
-                    Text(
-                        stringResource(R.string.home_scanner_label, stringResource(ServiceNotifications.statusLabelRes(state.snapshot.scanner))) +
-                            " · " + stringResource(R.string.home_entries_label, state.snapshot.enabledEntryCount),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
+        Row(Modifier.padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RadarPulse(active = running, size = 24.dp)
+            Column(Modifier.weight(1f)) {
+                val title = stringResource(if (running) R.string.home_running else R.string.home_status_stopped).uppercase()
+                val detail = if (!running) "" else " · " +
+                    stringResource(R.string.home_scanner_label, stringResource(ServiceNotifications.statusLabelRes(state.snapshot.scanner))) +
+                    " · " + stringResource(R.string.home_entries_label, state.snapshot.enabledEntryCount)
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = if (running) Neon.Green else Neon.Red, fontWeight = FontWeight.Bold)) { append(title) }
+                        append(detail)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val last = state.snapshot.lastDetection
                 Text(
                     stringResource(R.string.home_last_detection_title) + ": " +
                         if (last == null) stringResource(R.string.home_last_detection_none) else {
-                            last.label + " · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(last.wallTimeMillis))
+                            last.label + " · " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(last.wallTimeMillis))
                         },
                     style = MaterialTheme.typography.labelSmall,
                     color = Neon.TextDim,
-                    maxLines = 3,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Button(
-                onClick = onToggle,
-                enabled = running || state.canStart,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier.height(32.dp),
-            ) { Text(stringResource(if (running) R.string.home_stop else R.string.home_start).uppercase(), style = MaterialTheme.typography.labelMedium) }
+            io.github.tonyispht.devicealert.ui.common.InfoTip(stringResource(R.string.tip_home_status), Modifier.size(24.dp))
+            // Without this, Material reserves a 48 dp tall slot around the button and the panel cannot get shorter.
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 32.dp) {
+                Button(
+                    onClick = onToggle,
+                    enabled = running || state.canStart,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier.height(30.dp),
+                ) { Text(stringResource(if (running) R.string.home_stop_short else R.string.home_start_short).uppercase(), style = MaterialTheme.typography.labelMedium) }
+            }
         }
     }
 }

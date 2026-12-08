@@ -390,6 +390,13 @@ All distances are in feet and speeds in mph.
 | T33-7 | Settings, set a PIN, force stop, reopen | The lock screen appears. A wrong PIN is refused. Back leaves the app. |
 | T33-8 | Turn on fingerprint, reopen | Fingerprint unlocks; Use PIN still works. |
 
+## 0.33.1 - Compact Home
+
+| ID | Step | Expected |
+|----|------|----------|
+| T33-9 | Open Home with game features on | The level card is directly under the app name; tapping it opens the profile. |
+| T33-10 | Start and stop monitoring | The panel stays two lines tall and the Start / Stop button works. |
+
 ## Log template
 
 ```
