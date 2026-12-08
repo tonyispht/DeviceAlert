@@ -6,14 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameActionsTest {
-    @Test fun actionsCountAndPayWithDailyLimit() {
+    @Test fun everyActionCountsAndPays() {
         var s = PlayerState(initialized = true, lastActiveDay = 10, startedDay = 10, daysActive = 1, streak = 1, bestStreak = 1)
-        repeat(20) { s = GameEngine.apply(s, GameEvent.Action(GameAction.LOCATE), 10).state }
-        assertEquals(20L, s.locates)
-        assertEquals(GameEngine.ACTION_REWARDS_PER_DAY, s.dayActionRewards)
-        assertEquals(15L * GameEngine.XP_PER_ACTION, s.xp)
-        s = GameEngine.apply(s, GameEvent.Action(GameAction.RING), 11).state
-        assertEquals(1, s.dayActionRewards) // a new day starts the count again
+        repeat(200) { s = GameEngine.apply(s, GameEvent.Action(GameAction.LOCATE), 10).state }
+        assertEquals(200L, s.locates)
+        assertEquals(200L * GameEngine.XP_PER_ACTION, s.xp)
     }
 
     @Test fun newAchievementsUnlock() {

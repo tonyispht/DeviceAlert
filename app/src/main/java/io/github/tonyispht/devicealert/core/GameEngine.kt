@@ -9,7 +9,7 @@ data class PlayerState(
     val initialized: Boolean = false,
     val name: String = "",
     val xp: Long = 0L,
-    /** Devices added to the collection. Counts every new device, even past the daily XP limit. */
+    /** Devices added to the collection. Counts every new device. */
     val discoveries: Long = 0L,
     /** Watch-list detections. */
     val alerts: Long = 0L,
@@ -21,20 +21,15 @@ data class PlayerState(
     val lastActiveDay: Long = 0L,
     /** Highest detection history row already counted, so a row is never counted twice. */
     val lastDetectionId: Long = 0L,
-    /** Daily counters. They start again at zero on the first activity of a new day. */
-    val dayDiscoveryRewards: Int = 0,
-    val dayAlertRewards: Int = 0,
-    val dayMonitorXp: Int = 0,
     /** Monitored minutes not yet worth XP. */
     val minuteRemainder: Int = 0,
-    /** Things done with a device, counted for goals. Each is also worth a little XP, with a daily limit. */
+    /** Things done with a device, counted for goals. Each is also worth a little XP. */
     val locates: Long = 0L,
     val connects: Long = 0L,
     val rings: Long = 0L,
     val learned: Long = 0L,
     val analyses: Long = 0L,
     val guardAlerts: Long = 0L,
-    val dayActionRewards: Int = 0,
 )
 
 /** What the UI shows: the stored state plus the switch that hides the game. Progress counts either way. */
@@ -90,21 +85,17 @@ data class Achievement(
  * The rules of the game. Pure functions: the same state, event and day always give the same result.
  *
  * XP comes from things the app does anyway: finding new devices, alerts, monitoring time, and coming back each day.
- * Daily limits stop devices that change address (phones, watches) from farming XP.
+ * There are no daily limits: everything earns XP every time.
  */
 object GameEngine {
     const val XP_PER_DISCOVERY = 5
-    const val DISCOVERY_REWARDS_PER_DAY = 40
     const val XP_PER_ALERT = 25
-    const val ALERT_REWARDS_PER_DAY = 10
     const val MINUTES_PER_XP_BLOCK = 5
     const val XP_PER_MONITOR_BLOCK = 2
-    const val MONITOR_XP_PER_DAY = 100
     const val DAILY_BONUS_XP = 20
     const val STREAK_BONUS_XP = 5
     const val STREAK_BONUS_MAX_STEPS = 6
     const val XP_PER_ACTION = 3
-    const val ACTION_REWARDS_PER_DAY = 15
     const val MAX_LEVEL = 100
     const val MAX_NAME = 20
 
@@ -184,10 +175,6 @@ object GameEngine {
                 streak = streak,
                 bestStreak = maxOf(s.bestStreak, streak),
                 startedDay = if (s.startedDay == 0L) today else s.startedDay,
-                dayDiscoveryRewards = 0,
-                dayAlertRewards = 0,
-                dayMonitorXp = 0,
-                dayActionRewards = 0,
             )
             gained += DAILY_BONUS_XP + STREAK_BONUS_XP * minOf(streak - 1, STREAK_BONUS_MAX_STEPS)
         }
@@ -195,27 +182,20 @@ object GameEngine {
         when (event) {
             is GameEvent.Discoveries -> {
                 val n = event.count.coerceAtLeast(0)
-                val rewarded = minOf(n, DISCOVERY_REWARDS_PER_DAY - s.dayDiscoveryRewards).coerceAtLeast(0)
-                s = s.copy(discoveries = s.discoveries + n, dayDiscoveryRewards = s.dayDiscoveryRewards + rewarded)
-                gained += rewarded.toLong() * XP_PER_DISCOVERY
+                s = s.copy(discoveries = s.discoveries + n)
+                gained += n.toLong() * XP_PER_DISCOVERY
             }
             is GameEvent.Detections -> {
                 val fresh = event.ids.count { it > s.lastDetectionId }
                 val newest = event.ids.maxOrNull() ?: s.lastDetectionId
-                val rewarded = minOf(fresh, ALERT_REWARDS_PER_DAY - s.dayAlertRewards).coerceAtLeast(0)
-                s = s.copy(
-                    alerts = s.alerts + fresh,
-                    lastDetectionId = maxOf(s.lastDetectionId, newest),
-                    dayAlertRewards = s.dayAlertRewards + rewarded,
-                )
-                gained += rewarded.toLong() * XP_PER_ALERT
+                s = s.copy(alerts = s.alerts + fresh, lastDetectionId = maxOf(s.lastDetectionId, newest))
+                gained += fresh.toLong() * XP_PER_ALERT
             }
             GameEvent.MonitoringMinute -> {
                 s = s.copy(monitoringMinutes = s.monitoringMinutes + 1, minuteRemainder = s.minuteRemainder + 1)
                 if (s.minuteRemainder >= MINUTES_PER_XP_BLOCK) {
-                    val give = minOf(XP_PER_MONITOR_BLOCK, MONITOR_XP_PER_DAY - s.dayMonitorXp).coerceAtLeast(0)
-                    s = s.copy(minuteRemainder = 0, dayMonitorXp = s.dayMonitorXp + give)
-                    gained += give
+                    s = s.copy(minuteRemainder = 0)
+                    gained += XP_PER_MONITOR_BLOCK
                 }
             }
             GameEvent.AppOpened -> Unit
@@ -228,10 +208,7 @@ object GameEngine {
                     GameAction.ANALYZE -> s.copy(analyses = s.analyses + 1)
                     GameAction.GUARD_ALERT -> s.copy(guardAlerts = s.guardAlerts + 1)
                 }
-                if (s.dayActionRewards < ACTION_REWARDS_PER_DAY) {
-                    s = s.copy(dayActionRewards = s.dayActionRewards + 1)
-                    gained += XP_PER_ACTION
-                }
+                gained += XP_PER_ACTION
             }
         }
 

@@ -395,6 +395,7 @@ All distances are in feet and speeds in mph.
 | ID | Step | Expected |
 |----|------|----------|
 | T33-9 | Open Home with game features on | The level card is directly under the app name; tapping it opens the profile. |
+| T33-11 | Find more than 40 new devices in a day | XP keeps rising with each one. |
 | T33-10 | Start and stop monitoring | The panel stays two lines tall and the Start / Stop button works. |
 
 ## Log template

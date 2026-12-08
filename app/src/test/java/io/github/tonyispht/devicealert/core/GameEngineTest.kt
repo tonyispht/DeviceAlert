@@ -95,23 +95,13 @@ class GameEngineTest {
         assertEquals(0L, b.xpGained)
     }
 
-    @Test fun discoveriesGiveXpUpToTheDailyLimit() {
+    @Test fun everyDiscoveryGivesXpWithNoDailyLimit() {
         var s = apply(PlayerState(), GameEvent.AppOpened).state
         val start = s.xp
-        s = apply(s, GameEvent.Discoveries(30)).state
-        assertEquals(30L, s.discoveries)
-        assertEquals(start + 30L * GameEngine.XP_PER_DISCOVERY, s.xp)
-        s = apply(s, GameEvent.Discoveries(30)).state
-        assertEquals(60L, s.discoveries)
-        assertEquals(start + GameEngine.DISCOVERY_REWARDS_PER_DAY.toLong() * GameEngine.XP_PER_DISCOVERY, s.xp)
-    }
-
-    @Test fun discoveryLimitStartsAgainTheNextDay() {
-        var s = apply(PlayerState(), GameEvent.Discoveries(100), day).state
-        val afterDay1 = s.xp
-        s = apply(s, GameEvent.Discoveries(10), day + 1).state
-        val bonus = (GameEngine.DAILY_BONUS_XP + GameEngine.STREAK_BONUS_XP).toLong()
-        assertEquals(afterDay1 + bonus + 10L * GameEngine.XP_PER_DISCOVERY, s.xp)
+        s = apply(s, GameEvent.Discoveries(300)).state
+        s = apply(s, GameEvent.Discoveries(300)).state
+        assertEquals(600L, s.discoveries)
+        assertEquals(start + 600L * GameEngine.XP_PER_DISCOVERY, s.xp)
     }
 
     @Test fun onlyNewDetectionRowsCount() {
@@ -132,12 +122,11 @@ class GameEngineTest {
         assertEquals(12L, s.lastDetectionId)
     }
 
-    @Test fun alertXpHasADailyLimitButAlertsStillCount() {
-        val ids = (1L..15L).toList()
+    @Test fun everyAlertGivesXp() {
         val s0 = apply(PlayerState(), GameEvent.AppOpened).state
-        val r = apply(s0, GameEvent.Detections(ids))
-        assertEquals(15L, r.state.alerts)
-        assertEquals(GameEngine.ALERT_REWARDS_PER_DAY.toLong() * GameEngine.XP_PER_ALERT, r.xpGained)
+        val r = apply(s0, GameEvent.Detections((1L..50L).toList()))
+        assertEquals(50L, r.state.alerts)
+        assertEquals(50L * GameEngine.XP_PER_ALERT, r.xpGained)
     }
 
     @Test fun monitoringPaysPerBlockOfMinutes() {
@@ -150,11 +139,12 @@ class GameEngineTest {
         assertEquals(GameEngine.MINUTES_PER_XP_BLOCK.toLong(), s.monitoringMinutes)
     }
 
-    @Test fun monitoringXpHasADailyLimitButTimeStillCounts() {
+    @Test fun aWholeDayOfMonitoringAllPays() {
         var s = apply(PlayerState(), GameEvent.AppOpened).state
         val start = s.xp
         repeat(24 * 60) { s = apply(s, GameEvent.MonitoringMinute).state }
-        assertEquals(start + GameEngine.MONITOR_XP_PER_DAY, s.xp)
+        val blocks = 24 * 60 / GameEngine.MINUTES_PER_XP_BLOCK
+        assertEquals(start + blocks.toLong() * GameEngine.XP_PER_MONITOR_BLOCK, s.xp)
         assertEquals(24L * 60, s.monitoringMinutes)
     }
 
