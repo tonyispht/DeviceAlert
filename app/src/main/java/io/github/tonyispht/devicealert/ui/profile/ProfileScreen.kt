@@ -228,13 +228,13 @@ fun ProfileScreen(
 
             SectionLabel("How XP works")
             Text(
-                "+${GameEngine.XP_PER_DISCOVERY} XP for each new device found (first ${GameEngine.DISCOVERY_REWARDS_PER_DAY} a day).\n" +
-                    "+${GameEngine.XP_PER_ALERT} XP for each alert (first ${GameEngine.ALERT_REWARDS_PER_DAY} a day).\n" +
-                    "+${GameEngine.XP_PER_MONITOR_BLOCK} XP for every ${GameEngine.MINUTES_PER_XP_BLOCK} minutes of monitoring " +
-                    "(up to ${GameEngine.MONITOR_XP_PER_DAY} a day).\n" +
+                "+${GameEngine.XP_PER_DISCOVERY} XP for each new device found.\n" +
+                    "+${GameEngine.XP_PER_ALERT} XP for each alert.\n" +
+                    "+${GameEngine.XP_PER_MONITOR_BLOCK} XP for every ${GameEngine.MINUTES_PER_XP_BLOCK} minutes of monitoring.\n" +
+                    "+${GameEngine.XP_PER_ACTION} XP for each thing you do with a device, such as locating or ringing it.\n" +
                     "+${GameEngine.DAILY_BONUS_XP} XP for the first visit of each day, plus a streak bonus.\n" +
-                    "The daily limits stop devices that change address from filling the bar. Progress counts in the " +
-                    "background, and it keeps counting while the game is hidden. It is stored on this phone only.",
+                    "There are no daily limits. Progress counts in the background, and it keeps counting while the game " +
+                    "is hidden. It is stored on this phone only.",
                 style = MaterialTheme.typography.bodySmall,
                 color = Neon.TextDim,
             )

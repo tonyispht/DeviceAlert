@@ -84,6 +84,8 @@
     <string name="status_retrying">Scan problem, retrying</string>
     <string name="status_hardware_limit">Too many filters for this phone\'s Bluetooth chip</string>
 
+    <string name="home_start_short">Start</string>
+    <string name="home_stop_short">Stop</string>
     <string name="home_running">Running</string>
     <string name="home_stop">Stop monitoring</string>
     <string name="home_start_blocked">Fix the required items below to start.</string>

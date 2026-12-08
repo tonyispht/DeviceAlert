@@ -5,22 +5,22 @@ Progress keeps counting while it is hidden.
 
 ## What the player sees
 
-- **Home:** a level card under the navigation tiles (level, title, XP bar). Tap it to open the profile.
+- **Home:** a level card under the app name and battery line (level, title, XP bar). Tap it to open the profile.
 - **Profile screen:** name, level and XP bar, stats, achievements, a short "How XP works" note, **Hide game features** and **Reset progress**.
 - **Settings > Game:** the **Show game features** switch. Off hides the Home card, the profile and the level-up message.
 - A short message appears when a level is reached, only while the game is visible.
 
 ## How XP is earned
 
-| Source | XP | Daily limit |
-|---|---|---|
-| New device added to the collection | 5 each | first 40 a day |
-| Alert (a detection saved to history) | 25 each | first 10 a day |
-| Monitoring | 2 per 5 minutes | 100 a day |
-| First visit of a day | 20, plus 5 per streak day (up to 6 extra steps) | once a day |
+| Source | XP |
+|---|---|
+| New device added to the collection | 5 each |
+| Alert (a detection saved to history) | 25 each |
+| Monitoring | 2 per 5 minutes |
+| Doing something with a device (locate, connect, ring, teach, analyse, Guard alert) | 3 each |
+| First visit of a day | 20, plus 5 per streak day (up to 6 extra steps) |
 
-The limits exist because many phones and watches change their Bluetooth address, which would otherwise count as a new
-device again and again. Devices and alerts still count in the stats past the limit; only the XP stops.
+There are no daily limits. Phones and watches that change their Bluetooth address count as new devices each time.
 
 Level `n` needs `100 * (n-1) + 25 * (n-1) * (n-2)` XP in total (level 2 at 100, level 3 at 250, level 10 at 2,700).
 The maximum is level 100.
